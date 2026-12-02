@@ -1,0 +1,687 @@
+<!doctype html>
+<html lang="ko" translate="no">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="google" content="notranslate">
+<meta http-equiv="Content-Language" content="ko">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#FFFCF0">
+<title>핏자 쪽지함</title>
+<meta name="description" content="회사 PC에서 질문을 남기면 폰의 피클이 답을 달아 주는 쪽지함">
+<link rel="icon" href="./favicon.png" sizes="32x32">
+<link rel="apple-touch-icon" href="./apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="쪽지함">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href="./manifest.json">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+  :root{
+    --bg:#FFFCF0;              /* 페이지 배경 — 따뜻한 크림 */
+    --card:#FFFFFF;            /* 카드·입력칸 */
+    --butter:#FACC15;          /* 메인 버터 옐로우 */
+    --butter-deep:#CA8A04;     /* 진한 앰버 — 링크·포커스·보조 글자 */
+    --butter-soft:#FEF9C3;     /* 옅은 버터 — 배지·요약칸 */
+    --butter-tint:#FFFBEA;
+    --ink:#2A2416;             /* 본문 글자 */
+    --ink-strong:#1F1A10;
+    --muted:#8B8164;           /* 보조 글자 */
+    --line:#F0E5C4;            /* 카드 테두리 */
+    --hair:rgba(139,129,100,.18);
+    --hair-2:rgba(139,129,100,.30);
+    --ok:#2F7D46;              /* 답변 완료 — 차분한 초록 */
+    --ok-soft:#E7F5EB;
+    --warn:#B4472F;
+    --warn-soft:#FDECE7;
+    --shadow:0 1px 2px rgba(96,76,16,.035),0 8px 22px rgba(96,76,16,.055);
+    --shadow-lg:0 18px 44px rgba(60,48,10,.16);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0}
+  body{
+    background:
+      radial-gradient(1100px 520px at 50% -220px, #FEF6D6 0%, rgba(254,246,214,0) 70%),
+      var(--bg);
+    color:var(--ink);
+    font-family:"Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,system-ui,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+    font-size:16px;line-height:1.5;-webkit-font-smoothing:antialiased;letter-spacing:-.012em;
+    min-height:100vh;
+  }
+  button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;touch-action:manipulation}
+  input,textarea,select{font:inherit;color:inherit}
+  a{color:var(--butter-deep);text-decoration:underline;text-underline-offset:2px;word-break:break-all}
+  [hidden]{display:none !important}
+  :focus-visible{outline:2.5px solid var(--butter);outline-offset:2px}
+
+  .app{width:100%;max-width:760px;margin:0 auto;padding:0 16px 56px}
+
+  /* ── 상단 바 ─────────────────────────── */
+  .top{position:sticky;top:0;z-index:30;background:rgba(255,252,240,.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+  .top-in{max-width:760px;margin:0 auto;padding:12px 16px;display:flex;align-items:center;gap:12px}
+  .brand{display:flex;align-items:center;gap:11px;min-width:0}
+  .brand-icon{width:40px;height:40px;border-radius:13px;display:block;box-shadow:0 2px 8px rgba(202,138,4,.22)}
+  .brand h1{margin:0;font-size:17.5px;font-weight:700;letter-spacing:-.03em;color:var(--ink-strong)}
+  .brand p{margin:1px 0 0;font-size:12.5px;color:var(--muted);font-weight:500}
+  .top-actions{margin-left:auto;display:flex;align-items:center;gap:8px}
+  .icon-btn{width:38px;height:38px;border-radius:11px;display:grid;place-items:center;border:1px solid var(--line);background:var(--card);color:var(--muted)}
+  .icon-btn:hover{background:var(--butter-tint);color:var(--butter-deep)}
+  .icon-btn svg{width:18px;height:18px}
+  .icon-btn.spin svg{animation:spin .8s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+
+  /* ── 공통 카드·버튼 ──────────────────── */
+  .card{background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow)}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;border-radius:12px;font-weight:600;min-height:44px;transition:transform .12s ease,filter .16s ease,background .16s ease}
+  .btn:active{transform:scale(.985)}
+  .btn-primary{background:var(--butter);color:#3A2E05;padding:13px 20px;font-size:15.5px;box-shadow:0 2px 0 rgba(202,138,4,.35)}
+  .btn-primary:hover{filter:brightness(.97)}
+  .btn-primary:disabled{background:#F2EACB;color:#A99B72;box-shadow:none;cursor:default}
+  .btn-ghost{background:var(--card);border:1.4px solid var(--hair-2);color:var(--muted);padding:10px 14px;font-size:14px;font-weight:600}
+  .btn-ghost:hover{background:var(--butter-tint);color:var(--butter-deep)}
+  .btn-soft{background:var(--butter-soft);color:#7A5A05;padding:9px 13px;font-size:13.5px;font-weight:600}
+  .btn-soft:hover{background:#FDF3B8}
+  .btn-tiny{min-height:32px;border-radius:9px;padding:6px 10px;font-size:12.5px;font-weight:600}
+
+  /* ── 잠금 화면 ───────────────────────── */
+  #lock{padding:34px 0 0}
+  .lock-card{max-width:430px;margin:0 auto;padding:28px 22px 22px;text-align:center}
+  .lock-icon{width:76px;height:76px;border-radius:22px;margin:0 auto 14px;display:block;box-shadow:0 6px 18px rgba(202,138,4,.24)}
+  .lock-title{margin:0;font-size:22px;font-weight:700;letter-spacing:-.035em;color:var(--ink-strong)}
+  .lock-sub{margin:8px 0 0;font-size:14px;line-height:1.6;color:var(--muted);font-weight:500}
+  .pin-wrap{position:relative;margin:22px 0 0}
+  .pin-input{position:absolute;inset:0;width:100%;height:100%;opacity:0;border:0;padding:0;font-size:16px}
+  .pin-row{display:flex;justify-content:center;gap:10px;pointer-events:none}
+  .pin-box{width:56px;height:62px;border-radius:15px;border:1.6px solid var(--hair-2);background:var(--butter-tint);display:grid;place-items:center;transition:border-color .16s,box-shadow .16s,background .16s}
+  .pin-box .pip{width:13px;height:13px;border-radius:50%;background:var(--ink);opacity:0;transform:scale(.4);transition:opacity .12s,transform .12s}
+  .pin-box.filled{background:#FFF6CB;border-color:var(--butter)}
+  .pin-box.filled .pip{opacity:1;transform:scale(1)}
+  .pin-box.active{border-color:var(--butter);box-shadow:0 0 0 4px rgba(250,204,21,.28)}
+  .pin-box.bad{border-color:var(--warn);background:var(--warn-soft)}
+  .pin-msg{min-height:22px;margin:10px 0 0;font-size:13.5px;font-weight:600;color:var(--warn)}
+  .pin-msg.ok{color:var(--ok)}
+  .shake{animation:shake .34s ease}
+  @keyframes shake{0%,100%{transform:translateX(0)}22%{transform:translateX(-7px)}45%{transform:translateX(6px)}68%{transform:translateX(-3px)}}
+  .keypad{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin:18px auto 0;max-width:330px}
+  .key{height:54px;border-radius:14px;border:1px solid var(--line);background:var(--card);font-size:21px;font-weight:600;color:var(--ink);display:grid;place-items:center}
+  .key:hover{background:var(--butter-tint)}
+  .key:active{transform:scale(.97)}
+  .key.fn{font-size:14px;font-weight:600;color:var(--muted);background:var(--butter-tint);border-color:transparent}
+  .key.ok{background:var(--butter);color:#3A2E05;border-color:var(--butter);font-size:15px}
+  .lock-foot{margin:16px 0 0;font-size:12.5px;color:var(--muted)}
+
+  /* ── 질문 입력 ───────────────────────── */
+  #app{padding-top:18px}
+  .ask{padding:16px 16px 14px}
+  .ask-head{display:flex;align-items:center;gap:8px;margin:0 0 10px}
+  .ask-head h2{margin:0;font-size:15px;font-weight:700;letter-spacing:-.02em;color:var(--ink-strong)}
+  .ask-head .hint{margin-left:auto;font-size:12px;color:var(--muted);font-weight:500}
+  textarea#q{
+    width:100%;min-height:132px;max-height:52vh;resize:vertical;
+    padding:13px 14px;border-radius:14px;border:1.5px solid var(--line);
+    background:var(--butter-tint);font-size:15px;line-height:1.62;
+    transition:border-color .16s,box-shadow .16s,background .16s;
+  }
+  textarea#q::placeholder{color:#B4AA8C}
+  textarea#q:focus{outline:none;background:#fff;border-color:var(--butter);box-shadow:0 0 0 4px rgba(250,204,21,.22)}
+  .ask-foot{display:flex;align-items:center;gap:10px;margin:11px 0 0;flex-wrap:wrap}
+  .count{font-size:12.5px;color:var(--muted);font-weight:500}
+  .ask-foot .btn-primary{margin-left:auto;min-width:134px}
+
+  /* ── 목록 ────────────────────────────── */
+  .list-head{display:flex;align-items:center;gap:10px;margin:24px 2px 12px;flex-wrap:wrap}
+  .list-head h2{margin:0;font-size:16px;font-weight:700;letter-spacing:-.025em;color:var(--ink-strong)}
+  .chips{display:flex;gap:6px;margin-left:auto;background:var(--butter-soft);padding:4px;border-radius:12px}
+  .chip{padding:6px 12px;border-radius:9px;font-size:13px;font-weight:600;color:#8A7220}
+  .chip[aria-pressed="true"]{background:var(--card);color:var(--ink-strong);box-shadow:0 1px 3px rgba(120,96,20,.14)}
+  .auto{display:flex;align-items:center;gap:7px;font-size:12.5px;color:var(--muted);font-weight:600;user-select:none;cursor:pointer}
+  .switch{position:relative;width:38px;height:22px;border-radius:999px;background:#E7DEBF;transition:background .18s}
+  .switch::after{content:"";position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.18);transition:transform .18s}
+  .auto input{position:absolute;opacity:0;pointer-events:none}
+  .auto input:checked + .switch{background:var(--butter)}
+  .auto input:checked + .switch::after{transform:translateX(16px)}
+
+  .note{display:flex;gap:10px;align-items:flex-start;padding:13px 15px;border-radius:15px;background:var(--butter-soft);border:1px solid #F6ECB4;font-size:13px;line-height:1.6;color:#6E5A0F;font-weight:500}
+  .note b{font-weight:700}
+
+  .item{padding:15px 16px;margin:0 0 12px}
+  .item-top{display:flex;align-items:center;gap:8px;margin:0 0 9px}
+  .badge{display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border-radius:999px;font-size:12px;font-weight:700;letter-spacing:-.01em}
+  .badge.pending{background:var(--butter-soft);color:#8A6A05}
+  .badge.done{background:var(--ok-soft);color:var(--ok)}
+  .time{font-size:12.5px;color:var(--muted);font-weight:500}
+  .item-top .right{margin-left:auto;display:flex;gap:6px;align-items:center}
+  .q-text{white-space:pre-wrap;word-break:break-word;font-size:15px;line-height:1.62;color:var(--ink)}
+  .q-text.clamp{display:-webkit-box;-webkit-line-clamp:6;-webkit-box-orient:vertical;overflow:hidden}
+  .more{margin-top:6px;font-size:12.5px;font-weight:700;color:var(--butter-deep)}
+  .ans{margin:12px 0 0;padding:13px 14px;border-radius:14px;background:#FCFBF4;border:1px solid var(--line)}
+  .ans-head{display:flex;align-items:center;gap:7px;margin:0 0 7px;font-size:12.5px;font-weight:700;color:var(--ok)}
+  .ans-head .time{color:var(--muted);font-weight:500}
+  .ans-head .btn{margin-left:auto}
+  .ans-body{white-space:pre-wrap;word-break:break-word;font-size:14.5px;line-height:1.66;color:var(--ink)}
+  .waiting{margin:11px 0 0;font-size:13px;color:var(--muted);font-weight:500}
+
+  .empty{padding:30px 18px;text-align:center;color:var(--muted);font-size:14px;font-weight:500}
+  .empty img{width:64px;height:64px;border-radius:18px;opacity:.9;margin:0 auto 12px;display:block}
+
+  /* ── 토스트 ──────────────────────────── */
+  #toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);z-index:60;
+    display:flex;align-items:center;gap:9px;max-width:min(92vw,560px);
+    padding:13px 18px;border-radius:14px;background:#2E2718;color:#FFF8E1;
+    font-size:13.8px;font-weight:600;line-height:1.45;box-shadow:var(--shadow-lg);
+    opacity:0;pointer-events:none;transition:opacity .2s ease,transform .2s ease}
+  #toast.show{opacity:1;transform:translate(-50%,0)}
+  #toast.warn{background:#8C3524;color:#FFEDE7}
+  #toast .ic{font-size:16px;line-height:1}
+
+  @media (max-width:520px){
+    .app{padding:0 12px 44px}
+    .top-in{padding:10px 12px}
+    .brand p{display:none}
+    .ask{padding:14px}
+    .chips{margin-left:0;width:100%}
+    .chip{flex:1}
+    .item{padding:13px 13px}
+  }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="top-in">
+    <div class="brand">
+      <img class="brand-icon" src="./icon.png" alt="">
+      <div>
+        <h1>핏자 쪽지함</h1>
+        <p>질문을 올려 두면 폰의 피클이 답을 달아 줘요</p>
+      </div>
+    </div>
+    <div class="top-actions" id="topActions" hidden>
+      <button class="icon-btn" id="btnRefresh" title="새로고침" aria-label="새로고침">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 6.3"/><path d="M20 5v6h-6"/></svg>
+      </button>
+      <button class="icon-btn" id="btnLock" title="잠그기" aria-label="잠그기">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="10" rx="2.5"/><path d="M8 10V7.5a4 4 0 0 1 8 0V10"/></svg>
+      </button>
+    </div>
+  </div>
+</header>
+
+<!-- ── 잠금 화면 ── -->
+<section class="app" id="lock">
+  <div class="card lock-card">
+    <img class="lock-icon" src="./icon.png" alt="">
+    <h2 class="lock-title">핏자 쪽지함</h2>
+    <p class="lock-sub">4자리 PIN을 입력하면 열려요.<br>한 번 열면 이 PC에서는 계속 기억해 둘게요.</p>
+
+    <div class="pin-wrap">
+      <input class="pin-input" id="pinInput" type="password" inputmode="numeric" autocomplete="one-time-code" maxlength="4" aria-label="4자리 PIN">
+      <div class="pin-row" id="pinRow" aria-hidden="true">
+        <div class="pin-box"><span class="pip"></span></div>
+        <div class="pin-box"><span class="pip"></span></div>
+        <div class="pin-box"><span class="pip"></span></div>
+        <div class="pin-box"><span class="pip"></span></div>
+      </div>
+    </div>
+    <p class="pin-msg" id="pinMsg"></p>
+
+    <div class="keypad" id="keypad">
+      <button class="key" data-k="1">1</button>
+      <button class="key" data-k="2">2</button>
+      <button class="key" data-k="3">3</button>
+      <button class="key" data-k="4">4</button>
+      <button class="key" data-k="5">5</button>
+      <button class="key" data-k="6">6</button>
+      <button class="key" data-k="7">7</button>
+      <button class="key" data-k="8">8</button>
+      <button class="key" data-k="9">9</button>
+      <button class="key fn" data-k="del">지우기</button>
+      <button class="key" data-k="0">0</button>
+      <button class="key ok" data-k="ok">열기</button>
+    </div>
+    <p class="lock-foot">가족 기프티콘 페이지와 같은 PIN이에요</p>
+  </div>
+</section>
+
+<!-- ── 본문 ── -->
+<div class="app" id="app" hidden>
+  <section class="card ask">
+    <div class="ask-head">
+      <h2>무엇이든 물어보세요</h2>
+      <span class="hint">Ctrl + Enter 로 바로 올리기</span>
+    </div>
+    <textarea id="q" placeholder="궁금한 것, 정리해 달라는 자료, 기사 링크… 길게 붙여넣어도 돼요."></textarea>
+    <div class="ask-foot">
+      <span class="count" id="qCount">0자</span>
+      <button class="btn btn-primary" id="btnAsk">질문 올리기</button>
+    </div>
+  </section>
+
+  <div class="list-head">
+    <h2>주고받은 쪽지</h2>
+    <label class="auto" title="30초마다 새 쪽지를 확인해요">
+      <input type="checkbox" id="autoToggle">
+      <span class="switch"></span>
+      자동 새로고침
+    </label>
+    <div class="chips" role="group" aria-label="쪽지 필터">
+      <button class="chip" data-f="all" aria-pressed="true">전체</button>
+      <button class="chip" data-f="pending" aria-pressed="false">대기</button>
+      <button class="chip" data-f="done" aria-pressed="false">완료</button>
+    </div>
+  </div>
+
+  <p class="note" id="note">
+    <span>💡</span>
+    <span>질문을 올린 뒤 <b>폰에서 피클에게 “1”</b>이라고 보내면, 답이 이 페이지에 달려요.</span>
+  </p>
+
+  <div id="list" style="margin-top:12px"></div>
+  <p class="empty" id="empty" hidden><img src="./icon.png" alt="">아직 주고받은 쪽지가 없어요.<br>위에 첫 질문을 남겨 보세요.</p>
+</div>
+
+<div id="toast" role="status" aria-live="polite"><span class="ic">✓</span><span id="toastText"></span></div>
+
+<script>
+(function () {
+  "use strict";
+
+  // ── 연결 설정 ──────────────────────────────
+  var EXEC = "https://script.google.com/macros/s/AKfycbyHqVt4HJjj7znQ24_ND9laPiLduDIZUo5SjEuorVbbrzJt8vA14F1JM7wUDIocBTh3bA/exec";
+  var PIN_KEY = "ask.pin";
+  var AUTO_KEY = "ask.auto";
+
+  var state = { pin: "", items: [], pending: 0, filter: "all", auto: true, busy: false, at: null };
+
+  var $ = function (id) { return document.getElementById(id); };
+  var lockEl = $("lock"), appEl = $("app"), listEl = $("list"), emptyEl = $("empty");
+  var pinInput = $("pinInput"), pinMsg = $("pinMsg"), pinRow = $("pinRow");
+  var ta = $("q"), qCount = $("qCount"), btnAsk = $("btnAsk");
+  var toastEl = $("toast"), toastText = $("toastText");
+
+  function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+  function linkify(s) {
+    return esc(s).replace(/(https?:\/\/[^\s<]+)/g, function (u) {
+      return '<a href="' + u + '" target="_blank" rel="noopener noreferrer">' + u + "</a>";
+    });
+  }
+  function fmtTime(iso) {
+    if (!iso) return "";
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) return String(iso);
+    var now = new Date();
+    var diff = (now - d) / 1000;
+    if (diff >= 0 && diff < 60) return "방금 전";
+    if (diff >= 0 && diff < 3600) return Math.floor(diff / 60) + "분 전";
+    if (diff >= 0 && diff < 86400) return Math.floor(diff / 3600) + "시간 전";
+    var p = function (n) { return (n < 10 ? "0" : "") + n; };
+    return (d.getMonth() + 1) + "." + p(d.getDate()) + " " + p(d.getHours()) + ":" + p(d.getMinutes());
+  }
+
+  var toastTimer = null;
+  function toast(msg, kind) {
+    toastText.textContent = msg;
+    toastEl.className = "show" + (kind === "warn" ? " warn" : "");
+    toastEl.querySelector(".ic").textContent = kind === "warn" ? "!" : "✓";
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { toastEl.className = kind === "warn" ? "warn" : ""; }, kind === "warn" ? 5200 : 4600);
+  }
+
+  // ── 서버 호출 ──────────────────────────────
+  function jsonp(params, timeout) {
+    return new Promise(function (resolve, reject) {
+      var cb = "__askcb" + Math.random().toString(36).slice(2);
+      var s = document.createElement("script");
+      var done = false;
+      var t = setTimeout(function () { finish(); reject(new Error("timeout")); }, timeout || 18000);
+      function finish() { if (done) return; done = true; clearTimeout(t); try { delete window[cb]; } catch (e) { window[cb] = undefined; } if (s.parentNode) s.parentNode.removeChild(s); }
+      window[cb] = function (data) { finish(); resolve(data); };
+      s.onerror = function () { finish(); reject(new Error("network")); };
+      s.src = EXEC + "?" + new URLSearchParams(Object.assign({}, params, { callback: cb })).toString();
+      document.head.appendChild(s);
+    });
+  }
+
+  // 쓰기는 POST(본문이 길어도 안 잘림). 응답 읽기는 CORS로 막혀도 실제 저장은 되므로,
+  // 성공 여부는 항상 목록을 다시 받아 확인한다.
+  function post(params) {
+    return fetch(EXEC, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify(params),
+      redirect: "follow"
+    }).then(function (r) { return r.text(); }).catch(function () { return ""; });
+  }
+
+  async function fetchList(pin) {
+    var d = await jsonp({ pin: pin, action: "qna_list" });
+    if (!d) throw new Error("empty");
+    return d;
+  }
+
+  // ── 화면 전환 ──────────────────────────────
+  function showApp() {
+    lockEl.hidden = true;
+    appEl.hidden = false;
+    $("topActions").hidden = false;
+    $("autoToggle").checked = state.auto;
+  }
+  function showLock(msg) {
+    appEl.hidden = true;
+    lockEl.hidden = false;
+    $("topActions").hidden = true;
+    setPin("");
+    setTimeout(function () { pinMsg.textContent = msg || ""; pinMsg.className = "pin-msg" + (msg && msg.indexOf("열렸") === 0 ? " ok" : ""); }, 10);
+  }
+
+  // ── PIN ────────────────────────────────────
+  function paintPin() {
+    var v = pinInput.value;
+    var boxes = pinRow.children;
+    for (var i = 0; i < boxes.length; i++) {
+      boxes[i].classList.toggle("filled", i < v.length);
+      boxes[i].classList.toggle("active", i === v.length && !lockEl.hidden);
+      boxes[i].classList.remove("bad");
+    }
+  }
+  function setPin(v) { pinInput.value = v; paintPin(); }
+
+  function pressKey(k) {
+    if (k === "del") { setPin(pinInput.value.slice(0, -1)); pinMsg.textContent = ""; return; }
+    if (k === "ok") { tryUnlock(); return; }
+    if (pinInput.value.length >= 4) return;
+    setPin(pinInput.value + k);
+    pinMsg.textContent = "";
+    if (pinInput.value.length === 4) setTimeout(tryUnlock, 120);
+  }
+
+  var unlocking = false;
+  async function tryUnlock() {
+    var pin = pinInput.value;
+    if (pin.length !== 4 || unlocking) return;
+    unlocking = true;
+    pinMsg.textContent = "확인 중…";
+    pinMsg.className = "pin-msg";
+    try {
+      var d = await fetchList(pin);
+      if (d.ok) {
+        state.pin = pin;
+        try { localStorage.setItem(PIN_KEY, pin); } catch (e) {}
+        state.items = d.items || [];
+        state.pending = d.pending || 0;
+        state.at = new Date();
+        pinMsg.textContent = "열렸어요";
+        pinMsg.className = "pin-msg ok";
+        showApp();
+        render();
+      } else if (d.error === "INVALID_PIN") {
+        pinWrong("PIN이 맞지 않아요. 다시 입력해 주세요.");
+      } else {
+        pinMsg.textContent = "잠시 문제가 생겼어요. 다시 시도해 주세요.";
+        pinMsg.className = "pin-msg";
+      }
+    } catch (e) {
+      pinMsg.textContent = "연결이 안 됐어요. 잠시 뒤 다시 시도해 주세요.";
+      pinMsg.className = "pin-msg";
+    }
+    unlocking = false;
+  }
+  function pinWrong(msg) {
+    pinMsg.textContent = msg;
+    pinMsg.className = "pin-msg";
+    for (var i = 0; i < pinRow.children.length; i++) pinRow.children[i].classList.add("bad");
+    pinRow.classList.add("shake");
+    setTimeout(function () { pinRow.classList.remove("shake"); }, 400);
+    setTimeout(function () { setPin(""); }, 650);
+  }
+
+  // ── 목록 ───────────────────────────────────
+  function render() {
+    var items = state.items.slice();
+    if (state.filter === "pending") items = items.filter(function (x) { return x.status !== "done"; });
+    if (state.filter === "done") items = items.filter(function (x) { return x.status === "done"; });
+
+    listEl.innerHTML = items.map(function (it) {
+      var done = it.status === "done";
+      var long = (it.question || "").length > 320 || (it.question || "").split("\n").length > 6;
+      var h = '<article class="card item" data-id="' + esc(it.id) + '">';
+      h += '<div class="item-top">';
+      h += '<span class="badge ' + (done ? "done" : "pending") + '">' + (done ? "✅ 답변 완료" : "⏳ 답변 대기") + "</span>";
+      h += '<span class="time">' + esc(fmtTime(it.created_at)) + "</span>";
+      h += '<span class="right"><button class="btn btn-ghost btn-tiny js-del" data-id="' + esc(it.id) + '">삭제</button></span>';
+      h += "</div>";
+      h += '<div class="q-text' + (long ? " clamp" : "") + '">' + linkify(it.question) + "</div>";
+      if (long) h += '<button class="more js-more">더 보기</button>';
+      if (done) {
+        h += '<div class="ans"><div class="ans-head"><span>피클의 답</span>';
+        h += '<span class="time">' + esc(fmtTime(it.answered_at)) + "</span>";
+        h += '<button class="btn btn-soft js-copy" data-id="' + esc(it.id) + '">답변 복사</button></div>';
+        h += '<div class="ans-body">' + linkify(it.answer) + "</div></div>";
+      } else {
+        h += '<p class="waiting">아직 답이 없어요 · 폰에서 피클에게 “1”을 보내면 답이 달려요</p>';
+      }
+      h += "</article>";
+      return h;
+    }).join("");
+
+    emptyEl.hidden = items.length > 0;
+    if (state.items.length > 0 && items.length === 0) {
+      emptyEl.innerHTML = '이 조건에 해당하는 쪽지가 없어요.';
+    } else if (state.items.length === 0) {
+      emptyEl.innerHTML = '<img src="./icon.png" alt="">아직 주고받은 쪽지가 없어요.<br>위에 첫 질문을 남겨 보세요.';
+    }
+    document.querySelectorAll(".chip").forEach(function (c) {
+      c.setAttribute("aria-pressed", c.dataset.f === state.filter ? "true" : "false");
+    });
+  }
+
+  async function refresh(silent) {
+    if (!state.pin || state.busy) return;
+    state.busy = true;
+    var btn = $("btnRefresh");
+    btn.classList.add("spin");
+    try {
+      var d = await fetchList(state.pin);
+      if (d.ok) {
+        state.items = d.items || [];
+        state.pending = d.pending || 0;
+        state.at = new Date();
+        render();
+        if (!silent) toast("새로고침했어요" + (state.pending ? " · 답변 대기 " + state.pending + "건" : ""));
+      } else if (d.error === "INVALID_PIN") {
+        try { localStorage.removeItem(PIN_KEY); } catch (e) {}
+        state.pin = "";
+        showLock("다시 PIN을 입력해 주세요.");
+      }
+    } catch (e) {
+      if (!silent) toast("연결이 안 됐어요. 잠시 뒤 다시 시도해 주세요.", "warn");
+    }
+    btn.classList.remove("spin");
+    state.busy = false;
+  }
+
+  // ── 질문 올리기 ────────────────────────────
+  async function submit() {
+    var q = ta.value.trim();
+    if (!q) { ta.focus(); return; }
+    if (state.busy) return;
+    state.busy = true;
+    btnAsk.disabled = true;
+    btnAsk.textContent = "올리는 중…";
+    var before = state.items.map(function (x) { return x.id; });
+    try {
+      await post({ pin: state.pin, action: "qna_add", question: q });
+      var found = null, d = null;
+      for (var i = 0; i < 4 && !found; i++) {
+        await sleep(i ? 700 : 400);
+        try {
+          d = await fetchList(state.pin);
+        } catch (e) { d = null; }
+        if (d && d.ok) {
+          state.items = d.items || [];
+          state.pending = d.pending || 0;
+          state.at = new Date();
+          found = state.items.filter(function (x) { return before.indexOf(x.id) < 0 && (x.question || "").trim() === q; })[0] || null;
+        }
+      }
+      render();
+      if (found) {
+        ta.value = "";
+        updateCount();
+        toast("질문 올렸어요! 폰에서 피클에게 “1”을 보내면 바로 답을 달아드려요");
+      } else {
+        toast("저장을 바로 확인하지 못했어요. 잠시 뒤 새로고침해 확인해 주세요.", "warn");
+      }
+    } catch (e) {
+      toast("올리지 못했어요. 연결을 확인하고 다시 시도해 주세요.", "warn");
+    }
+    btnAsk.disabled = false;
+    btnAsk.textContent = "질문 올리기";
+    state.busy = false;
+  }
+
+  // ── 삭제 ───────────────────────────────────
+  async function del(id) {
+    var it = state.items.filter(function (x) { return x.id === id; })[0];
+    var q = it ? (it.question || "").trim().slice(0, 40) : "";
+    if (!confirm("이 쪽지를 지울까요?" + (q ? "\n\n" + q + (q.length >= 40 ? "…" : "") : ""))) return;
+    var prev = state.items;
+    state.items = state.items.filter(function (x) { return x.id !== id; });
+    render();
+    await post({ pin: state.pin, action: "qna_delete", id: id });
+    var gone = false;
+    for (var i = 0; i < 3 && !gone; i++) {
+      await sleep(i ? 700 : 400);
+      try {
+        var d = await fetchList(state.pin);
+        if (d && d.ok) {
+          state.items = d.items || [];
+          state.pending = d.pending || 0;
+          gone = !state.items.some(function (x) { return x.id === id; });
+        }
+      } catch (e) {}
+    }
+    render();
+    if (gone) toast("쪽지를 지웠어요");
+    else { state.items = prev; render(); toast("지우지 못했어요. 잠시 뒤 다시 시도해 주세요.", "warn"); }
+  }
+
+  function copyText(text) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      return navigator.clipboard.writeText(text);
+    }
+    return new Promise(function (res, rej) {
+      var t = document.createElement("textarea");
+      t.value = text;
+      t.style.position = "fixed"; t.style.opacity = "0";
+      document.body.appendChild(t); t.select();
+      try { document.execCommand("copy") ? res() : rej(new Error("copy")); } catch (e) { rej(e); }
+      document.body.removeChild(t);
+    });
+  }
+
+  function updateCount() { qCount.textContent = ta.value.length.toLocaleString() + "자"; }
+
+  // ── 이벤트 ─────────────────────────────────
+  $("keypad").addEventListener("click", function (e) {
+    var b = e.target.closest(".key");
+    if (b) pressKey(b.dataset.k);
+  });
+  pinRow.parentNode.addEventListener("click", function () { pinInput.focus(); });
+  pinInput.addEventListener("input", function () {
+    this.value = this.value.replace(/\D/g, "").slice(0, 4);
+    pinMsg.textContent = ""; pinMsg.className = "pin-msg";
+    paintPin();
+    if (this.value.length === 4) setTimeout(tryUnlock, 120);
+  });
+  pinInput.addEventListener("keydown", function (e) {
+    if (e.key === "Enter") { e.preventDefault(); tryUnlock(); }
+    else if (e.key === "Backspace" && !this.value) { e.preventDefault(); pinMsg.textContent = ""; }
+  });
+
+  document.addEventListener("keydown", function (e) {
+    if (!lockEl.hidden && /^[0-9]$/.test(e.key) && document.activeElement !== pinInput) {
+      pressKey(e.key);
+    }
+    if (!appEl.hidden && (e.ctrlKey || e.metaKey) && e.key === "Enter") { e.preventDefault(); submit(); }
+  });
+
+  document.addEventListener("click", function (e) {
+    var t = e.target;
+    var delBtn = t.closest(".js-del");
+    if (delBtn) { del(delBtn.dataset.id); return; }
+    var copyBtn = t.closest(".js-copy");
+    if (copyBtn) {
+      var it = state.items.filter(function (x) { return x.id === copyBtn.dataset.id; })[0];
+      if (!it) return;
+      copyText(it.answer || "").then(function () {
+        copyBtn.textContent = "복사됨";
+        setTimeout(function () { copyBtn.textContent = "답변 복사"; }, 1600);
+        toast("답변을 복사했어요");
+      }).catch(function () { toast("복사가 안 됐어요. 답을 길게 눌러 선택해 주세요.", "warn"); });
+      return;
+    }
+    var more = t.closest(".js-more");
+    if (more) {
+      var qEl = more.parentNode.querySelector(".q-text");
+      qEl.classList.remove("clamp");
+      more.remove();
+    }
+  });
+
+  ta.addEventListener("input", updateCount);
+  btnAsk.addEventListener("click", submit);
+  $("btnRefresh").addEventListener("click", function () { refresh(false); });
+  $("btnLock").addEventListener("click", function () {
+    try { localStorage.removeItem(PIN_KEY); } catch (e) {}
+    state.pin = ""; state.items = []; state.pending = 0;
+    showLock("잠갔어요");
+  });
+  $("autoToggle").addEventListener("change", function () {
+    state.auto = this.checked;
+    try { localStorage.setItem(AUTO_KEY, state.auto ? "1" : "0"); } catch (e) {}
+  });
+  document.querySelectorAll(".chip").forEach(function (c) {
+    c.addEventListener("click", function () { state.filter = c.dataset.f; render(); });
+  });
+
+  setInterval(function () {
+    if (state.auto && state.pin && !document.hidden) refresh(true);
+  }, 30000);
+
+  // ── 시작 ───────────────────────────────────
+  (async function init() {
+    try { var a = localStorage.getItem(AUTO_KEY); if (a === "0") state.auto = false; } catch (e) {}
+    $("autoToggle").checked = state.auto;
+    var saved = null;
+    try { saved = localStorage.getItem(PIN_KEY); } catch (e) {}
+    if (saved && /^\d{4}$/.test(saved)) {
+      pinMsg.textContent = "여는 중…";
+      pinMsg.className = "pin-msg";
+      try {
+        var d = await fetchList(saved);
+        if (d && d.ok) {
+          state.pin = saved; state.items = d.items || []; state.pending = d.pending || 0; state.at = new Date();
+          showApp(); render();
+          return;
+        }
+        if (d && d.error === "INVALID_PIN") { try { localStorage.removeItem(PIN_KEY); } catch (e) {} }
+      } catch (e) { /* 오프라인이면 잠금 화면에서 다시 시도 */ }
+      pinMsg.textContent = "";
+      pinMsg.className = "pin-msg";
+    }
+    showLock("");
+    if (window.matchMedia && window.matchMedia("(pointer:fine)").matches) {
+      try { pinInput.focus({ preventScroll: true }); } catch (e) {}
+    }
+  })();
+})();
+</script>
+</body>
+</html>
