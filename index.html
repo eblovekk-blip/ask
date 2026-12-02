@@ -99,7 +99,8 @@
   .pin-box.filled .pip{opacity:1;transform:scale(1)}
   .pin-box.active{border-color:var(--butter);box-shadow:0 0 0 4px rgba(250,204,21,.28)}
   .pin-box.bad{border-color:var(--warn);background:var(--warn-soft)}
-  .pin-msg{min-height:22px;margin:10px 0 0;font-size:13.5px;font-weight:600;color:var(--warn)}
+  .pin-msg{min-height:22px;margin:10px 0 0;font-size:13.5px;font-weight:600;color:var(--muted)}
+  .pin-msg.err{color:var(--warn)}
   .pin-msg.ok{color:var(--ok)}
   .shake{animation:shake .34s ease}
   @keyframes shake{0%,100%{transform:translateX(0)}22%{transform:translateX(-7px)}45%{transform:translateX(6px)}68%{transform:translateX(-3px)}}
@@ -424,17 +425,17 @@
         pinWrong("PIN이 맞지 않아요. 다시 입력해 주세요.");
       } else {
         pinMsg.textContent = "잠시 문제가 생겼어요. 다시 시도해 주세요.";
-        pinMsg.className = "pin-msg";
+        pinMsg.className = "pin-msg err";
       }
     } catch (e) {
       pinMsg.textContent = "연결이 안 됐어요. 잠시 뒤 다시 시도해 주세요.";
-      pinMsg.className = "pin-msg";
+      pinMsg.className = "pin-msg err";
     }
     unlocking = false;
   }
   function pinWrong(msg) {
     pinMsg.textContent = msg;
-    pinMsg.className = "pin-msg";
+    pinMsg.className = "pin-msg err";
     for (var i = 0; i < pinRow.children.length; i++) pinRow.children[i].classList.add("bad");
     pinRow.classList.add("shake");
     setTimeout(function () { pinRow.classList.remove("shake"); }, 400);
