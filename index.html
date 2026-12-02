@@ -508,6 +508,24 @@
   }
 
   // ── 질문 올리기 ────────────────────────────
+  // 짧은 글은 GET(JSONP)로 바로 결과를 받고, 아주 긴 글만 POST + 목록 확인으로 처리한다.
+  async function confirmAdded(q, before) {
+    for (var i = 0; i < 4; i++) {
+      if (i) await sleep(700);
+      try {
+        var d = await fetchList(state.pin);
+        if (d && d.ok) {
+          state.items = d.items || [];
+          state.pending = d.pending || 0;
+          state.at = new Date();
+          var hit = state.items.filter(function (x) { return before.indexOf(x.id) < 0 && (x.question || "").trim() === q; })[0];
+          if (hit) return true;
+        }
+      } catch (e) {}
+    }
+    return false;
+  }
+
   async function submit() {
     var q = ta.value.trim();
     if (!q) { ta.focus(); return; }
@@ -516,26 +534,26 @@
     btnAsk.disabled = true;
     btnAsk.textContent = "올리는 중…";
     var before = state.items.map(function (x) { return x.id; });
+    var saved = false, tooLong = false, failed = false;
     try {
-      await post({ pin: state.pin, action: "qna_add", question: q });
-      var found = null, d = null;
-      for (var i = 0; i < 4 && !found; i++) {
-        await sleep(i ? 700 : 400);
-        try {
-          d = await fetchList(state.pin);
-        } catch (e) { d = null; }
-        if (d && d.ok) {
-          state.items = d.items || [];
-          state.pending = d.pending || 0;
-          state.at = new Date();
-          found = state.items.filter(function (x) { return before.indexOf(x.id) < 0 && (x.question || "").trim() === q; })[0] || null;
-        }
+      if (encodeURIComponent(q).length < 6000) {
+        var d = await jsonp({ pin: state.pin, action: "qna_add", question: q }, 30000);
+        saved = !!(d && d.ok);
+        if (d && d.error === "TOO_LONG") tooLong = true;
+        else if (d && !d.ok) failed = true;
+      } else {
+        await post({ pin: state.pin, action: "qna_add", question: q });
+        saved = await confirmAdded(q, before);
       }
-      render();
-      if (found) {
+      if (saved) {
         ta.value = "";
         updateCount();
+        try { await refresh(true); } catch (e) {}
         toast("질문 올렸어요! 폰에서 피클에게 “1”을 보내면 바로 답을 달아드려요");
+      } else if (tooLong) {
+        toast("글이 너무 길어요(4만 5천 자까지). 나눠서 올려 주세요.", "warn");
+      } else if (failed) {
+        toast("올리지 못했어요. 잠시 뒤 다시 시도해 주세요.", "warn");
       } else {
         toast("저장을 바로 확인하지 못했어요. 잠시 뒤 새로고침해 확인해 주세요.", "warn");
       }
@@ -555,22 +573,32 @@
     var prev = state.items;
     state.items = state.items.filter(function (x) { return x.id !== id; });
     render();
-    await post({ pin: state.pin, action: "qna_delete", id: id });
     var gone = false;
-    for (var i = 0; i < 3 && !gone; i++) {
-      await sleep(i ? 700 : 400);
-      try {
-        var d = await fetchList(state.pin);
-        if (d && d.ok) {
-          state.items = d.items || [];
-          state.pending = d.pending || 0;
-          gone = !state.items.some(function (x) { return x.id === id; });
-        }
-      } catch (e) {}
+    try {
+      var d = await jsonp({ pin: state.pin, action: "qna_delete", id: id }, 25000);
+      gone = !!(d && d.ok);
+    } catch (e) {
+      await post({ pin: state.pin, action: "qna_delete", id: id });
+      for (var i = 0; i < 3 && !gone; i++) {
+        await sleep(i ? 700 : 400);
+        try {
+          var d2 = await fetchList(state.pin);
+          if (d2 && d2.ok) {
+            state.items = d2.items || [];
+            state.pending = d2.pending || 0;
+            gone = !state.items.some(function (x) { return x.id === id; });
+          }
+        } catch (e2) {}
+      }
     }
-    render();
-    if (gone) toast("쪽지를 지웠어요");
-    else { state.items = prev; render(); toast("지우지 못했어요. 잠시 뒤 다시 시도해 주세요.", "warn"); }
+    if (gone) {
+      try { await refresh(true); } catch (e) {}
+      toast("쪽지를 지웠어요");
+    } else {
+      state.items = prev;
+      render();
+      toast("지우지 못했어요. 잠시 뒤 다시 시도해 주세요.", "warn");
+    }
   }
 
   function copyText(text) {
