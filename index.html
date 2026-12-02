@@ -293,7 +293,7 @@
   var PIN_KEY = "ask.pin";
   var AUTO_KEY = "ask.auto";
 
-  var state = { pin: "", items: [], pending: 0, filter: "all", auto: true, busy: false, at: null };
+  var state = { pin: "", items: [], pending: 0, filter: "all", auto: true, busy: false, loading: false, at: null };
 
   var $ = function (id) { return document.getElementById(id); };
   var lockEl = $("lock"), appEl = $("app"), listEl = $("list"), emptyEl = $("empty");
@@ -360,10 +360,23 @@
     }).then(function (r) { return r.text(); }).catch(function () { return ""; });
   }
 
+  var listSeq = 0, appliedSeq = 0;
   async function fetchList(pin) {
+    var my = ++listSeq;
     var d = await jsonp({ pin: pin, action: "qna_list" });
     if (!d) throw new Error("empty");
+    d.__seq = my;
     return d;
+  }
+  // 늦게 도착한 옛 응답이 새 결과를 덮어쓰지 않게 순서를 지켜 반영한다
+  function applyList(d) {
+    if (!d || !d.ok) return false;
+    if (d.__seq && d.__seq < appliedSeq) return false;
+    if (d.__seq) appliedSeq = d.__seq;
+    state.items = d.items || [];
+    state.pending = d.pending || 0;
+    state.at = new Date();
+    return true;
   }
 
   // ── 화면 전환 ──────────────────────────────
@@ -414,9 +427,7 @@
       if (d.ok) {
         state.pin = pin;
         try { localStorage.setItem(PIN_KEY, pin); } catch (e) {}
-        state.items = d.items || [];
-        state.pending = d.pending || 0;
-        state.at = new Date();
+        applyList(d);
         pinMsg.textContent = "열렸어요";
         pinMsg.className = "pin-msg ok";
         showApp();
@@ -483,19 +494,16 @@
   }
 
   async function refresh(silent) {
-    if (!state.pin || state.busy) return;
-    state.busy = true;
+    if (!state.pin || state.loading) return;
+    state.loading = true;
     var btn = $("btnRefresh");
     btn.classList.add("spin");
     try {
       var d = await fetchList(state.pin);
-      if (d.ok) {
-        state.items = d.items || [];
-        state.pending = d.pending || 0;
-        state.at = new Date();
+      if (applyList(d)) {
         render();
         if (!silent) toast("새로고침했어요" + (state.pending ? " · 답변 대기 " + state.pending + "건" : ""));
-      } else if (d.error === "INVALID_PIN") {
+      } else if (d && d.error === "INVALID_PIN") {
         try { localStorage.removeItem(PIN_KEY); } catch (e) {}
         state.pin = "";
         showLock("다시 PIN을 입력해 주세요.");
@@ -504,7 +512,7 @@
       if (!silent) toast("연결이 안 됐어요. 잠시 뒤 다시 시도해 주세요.", "warn");
     }
     btn.classList.remove("spin");
-    state.busy = false;
+    state.loading = false;
   }
 
   // ── 질문 올리기 ────────────────────────────
@@ -514,10 +522,7 @@
       if (i) await sleep(700);
       try {
         var d = await fetchList(state.pin);
-        if (d && d.ok) {
-          state.items = d.items || [];
-          state.pending = d.pending || 0;
-          state.at = new Date();
+        if (applyList(d)) {
           var hit = state.items.filter(function (x) { return before.indexOf(x.id) < 0 && (x.question || "").trim() === q; })[0];
           if (hit) return true;
         }
@@ -538,17 +543,24 @@
     try {
       if (encodeURIComponent(q).length < 6000) {
         var d = await jsonp({ pin: state.pin, action: "qna_add", question: q }, 30000);
-        saved = !!(d && d.ok);
-        if (d && d.error === "TOO_LONG") tooLong = true;
-        else if (d && !d.ok) failed = true;
+        if (d && d.ok) {
+          saved = true;
+          state.items.unshift({ id: d.id, status: "pending", question: q, answer: "", created_at: d.created_at || new Date().toISOString(), answered_at: "" });
+          state.pending = (state.pending || 0) + 1;
+          render();
+        } else if (d && d.error === "TOO_LONG") {
+          tooLong = true;
+        } else {
+          failed = true;
+        }
       } else {
         await post({ pin: state.pin, action: "qna_add", question: q });
         saved = await confirmAdded(q, before);
+        render();
       }
       if (saved) {
         ta.value = "";
         updateCount();
-        try { await refresh(true); } catch (e) {}
         toast("질문 올렸어요! 폰에서 피클에게 “1”을 보내면 바로 답을 달아드려요");
       } else if (tooLong) {
         toast("글이 너무 길어요(4만 5천 자까지). 나눠서 올려 주세요.", "warn");
@@ -592,7 +604,7 @@
       }
     }
     if (gone) {
-      try { await refresh(true); } catch (e) {}
+      state.pending = state.items.filter(function (x) { return x.status !== "done"; }).length;
       toast("쪽지를 지웠어요");
     } else {
       state.items = prev;
@@ -696,7 +708,8 @@
       try {
         var d = await fetchList(saved);
         if (d && d.ok) {
-          state.pin = saved; state.items = d.items || []; state.pending = d.pending || 0; state.at = new Date();
+          state.pin = saved;
+          applyList(d);
           showApp(); render();
           return;
         }
