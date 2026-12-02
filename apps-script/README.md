@@ -7,8 +7,8 @@
 
 - `../Qna.gs` → 프로젝트에 **새 스크립트 파일 `Qna.gs`** 로 추가. `pc_qna` 탭을 자동으로 만들고
   `qna_list` · `qna_add` · `qna_answer` · `qna_delete` 를 처리합니다.
-- `Code.gs-맨앞에-붙이는-연결부.js` → 기존 `Code.gs` **맨 앞**에 붙입니다. 기프티콘 코드는 그대로 두고
-  `qna_` 로 시작하는 요청만 `Qna.gs` 로 넘깁니다(PIN 검사는 기존handle_ 와 동일).
+- `Code-prefix.js` → 기존 `Code.gs` **맨 앞**에 붙입니다. 기프티콘 코드는 그대로 두고
+  `qna_` 로 시작하는 요청만 `Qna.gs` 로 넘깁니다(PIN 검사는 기존 handle_ 와 동일).
 
 ## 고친 뒤
 
