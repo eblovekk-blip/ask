@@ -32,6 +32,7 @@ button:disabled{opacity:.5}
 .thumb{max-width:100%;border-radius:10px;margin-top:8px;display:block}
 #prev img{max-width:140px;border-radius:8px;display:block;margin-top:6px}
 label.auto{display:flex;align-items:center;gap:4px;cursor:pointer;font-size:12px;color:#888;user-select:none}
+#sq{border:1.5px solid #d6d9e6;border-radius:10px;padding:5px 10px;font:inherit;font-size:13px;width:130px;min-width:0}
 </style>
 </head>
 <body>
@@ -44,7 +45,7 @@ label.auto{display:flex;align-items:center;gap:4px;cursor:pointer;font-size:12px
   <div id="pinErr" class="err"></div>
 </div>
 <div id="main" hidden>
-  <div class="row" style="margin:0 0 2px"><h1 style="margin:0">레미 쪽지함</h1><span class="sp"></span><button class="ghost" id="refTop" type="button">🔄 새로고침</button></div>
+  <div class="row" style="margin:0 0 2px"><h1 style="margin:0">레미 쪽지함</h1></div>
   <p class="meta" style="margin:0 0 12px">질문을 남기면 폰의 레미가 답해줘요</p>
   <div class="card">
     <textarea id="q" placeholder="질문이나 긴 글을 붙여넣으세요 (Ctrl+Enter로 보내기)"></textarea>
@@ -57,7 +58,7 @@ label.auto{display:flex;align-items:center;gap:4px;cursor:pointer;font-size:12px
     <div class="row"><span class="meta" id="cnt">0자</span><span class="sp"></span><button id="send">보내기</button></div>
     <div id="msg" class="err"></div>
   </div>
-  <div class="row" style="margin:0 0 8px"><b>내 질문</b><button class="ghost on" id="fltAll" type="button">전체</button><button class="ghost" id="fltStar" type="button">⭐ 중요</button><span class="sp"></span><label class="auto"><input type="checkbox" id="auto"> 30초 자동</label><span class="meta" id="upd"></span><button class="ghost" id="ref">새로고침</button></div>
+  <div class="row" style="margin:0 0 8px"><b>내 질문</b><button class="ghost on" id="fltAll" type="button">전체</button><button class="ghost" id="fltStar" type="button">⭐ 중요</button><input id="sq" type="search" placeholder="검색"><button class="ghost" id="sgo" type="button">검색</button><span class="sp"></span><label class="auto"><input type="checkbox" id="auto"> 30초 자동</label><span class="meta" id="upd"></span><button class="ghost" id="ref">새로고침</button></div>
   <div id="list"></div>
 </div>
 </div>
@@ -69,6 +70,7 @@ var pin = "";
 var imgData = null;
 var imgc = {};
 var filterStar = false;
+var searchTerm = "";
 var autoTimer = null;
 function $(i){return document.getElementById(i)}
 function api(body){
@@ -80,6 +82,7 @@ function imgId(u){var m=String(u||"").match(/\/d\/([^\/]+)/);return m?m[1]:""}
 function render(items){
   window._items = items;
   var shown = filterStar ? items.filter(function(it){return it.star}) : items;
+  if(searchTerm){var tl=searchTerm.toLowerCase();shown=shown.filter(function(it){return String(it.text||"").toLowerCase().indexOf(tl)>=0||String(it.answer||"").toLowerCase().indexOf(tl)>=0})}
   var h="";
   shown.forEach(function(it){
     var done = it.status==="답변완료";
@@ -90,7 +93,7 @@ function render(items){
       +(it.image?'<div class="meta" data-img="'+imgId(it.image)+'">이미지 불러오는 중…</div>':'')
       +(done?'<div class="a" id="a_'+it.id+'">'+esc(it.answer)+'</div>':'')+'</div>';
   });
-  $("list").innerHTML = h || (filterStar ? '<p class="meta">중요 표시한 질문이 없어요.</p>' : '<p class="meta">아직 질문이 없어요.</p>');
+  $("list").innerHTML = h || (searchTerm ? '<p class="meta">검색 결과가 없어요.</p>' : filterStar ? '<p class="meta">중요 표시한 질문이 없어요.</p>' : '<p class="meta">아직 질문이 없어요.</p>');
   loadImages();
 }
 function loadImages(){
@@ -185,9 +188,12 @@ $("send").onclick=send;
 $("q").addEventListener("keydown",function(e){if(e.key==="Enter"&&(e.ctrlKey||e.metaKey))send()});
 $("q").addEventListener("input",function(){$("cnt").textContent=$("q").value.length+"자"});
 $("ref").onclick=load;
-$("refTop").onclick=load;
 $("fltAll").onclick=function(){filterStar=false;$("fltAll").classList.add("on");$("fltStar").classList.remove("on");render(window._items||[])};
 $("fltStar").onclick=function(){filterStar=true;$("fltStar").classList.add("on");$("fltAll").classList.remove("on");render(window._items||[])};
+function doSearch(){searchTerm=$("sq").value.trim();render(window._items||[])}
+$("sgo").onclick=doSearch;
+$("sq").addEventListener("keydown",function(e){if(e.key==="Enter")doSearch()});
+$("sq").addEventListener("input",function(){if(!this.value.trim()&&searchTerm){searchTerm="";render(window._items||[])}});
 $("auto").addEventListener("change",function(){setAuto(this.checked)});
 $("list").addEventListener("click",function(e){
   var c=e.target.getAttribute("data-copy"),d=e.target.getAttribute("data-del"),s=e.target.getAttribute("data-star");
@@ -203,3 +209,4 @@ try{var s=localStorage.getItem(KEY);if(s){pin=s;enter()}}catch(e){}
 </script>
 </body>
 </html>
+
