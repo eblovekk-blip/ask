@@ -121,10 +121,11 @@ function qnaPrune_(sh, force) {
 }
 
 // 목록 (최신 글이 위로)
-function qnaList_() {
+function qnaList_(p) {
   var sh = qnaSheet_();
   var pruned = 0;
   try { pruned = qnaPrune_(sh, false); } catch (e) { pruned = 0; }
+  var noImage = String((p && p.noimage) || '') === '1';   // 자동 새로고침은 사진 빼고 가볍게
 
   var last = sh.getLastRow();
   var items = [];
@@ -139,6 +140,7 @@ function qnaList_() {
       if (st !== 'done') st = 'pending';
       var star = qnaStarred_(row[qnaCol_('starred') - 1]);
       if (star) starred++;
+      var img = String(row[qnaCol_('image') - 1] || '');
       items.push({
         id: id,
         status: st,
@@ -147,7 +149,8 @@ function qnaList_() {
         created_at: qnaDate_(row[4]),
         answered_at: qnaDate_(row[5]),
         starred: star,
-        image: String(row[qnaCol_('image') - 1] || '')
+        has_image: !!img,
+        image: noImage ? '' : img
       });
     }
   }
@@ -259,7 +262,7 @@ function qnaDelete_(p) {
 // Code.gs 의 handle_() 기본 분기에서 부른다. 모르는 action 이면 원래 오류를 돌려준다.
 function qnaDispatch_(action, p) {
   switch (action) {
-    case 'qna_list':   return qnaList_();
+    case 'qna_list':   return qnaList_(p);
     case 'qna_add':    return qnaAdd_(p);
     case 'qna_answer': return qnaAnswer_(p);
     case 'qna_star':   return qnaStar_(p);

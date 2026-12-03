@@ -356,7 +356,7 @@
   var PIN_KEY = "ask.pin";
   var AUTO_KEY = "ask.auto";
 
-  var state = { pin: "", items: [], pending: 0, filter: "all", auto: true, busy: false, loading: false, at: null, q: "", img: "", imgBusy: false };
+  var state = { pin: "", items: [], pending: 0, filter: "all", auto: true, busy: false, loading: false, at: null, q: "", img: "", imgBusy: false, images: {} };
 
   var MAX_IMAGE_CHARS = 44000;   // 시트 한 칸(50,000자)보다 여유 있게
 
@@ -427,19 +427,31 @@
   }
 
   var listSeq = 0, appliedSeq = 0;
-  async function fetchList(pin) {
+  async function fetchList(pin, opts) {
     var my = ++listSeq;
-    var d = await jsonp({ pin: pin, action: "qna_list" });
+    var params = { pin: pin, action: "qna_list" };
+    if (opts && opts.noimages) params.noimage = "1";
+    var d = await jsonp(params);
     if (!d) throw new Error("empty");
     d.__seq = my;
     return d;
   }
   // 늦게 도착한 옛 응답이 새 결과를 덮어쓰지 않게 순서를 지켜 반영한다
+  // (사진은 한 번 받은 것을 기억해 두고, 자동 새로고침처럼 사진 없이 온 응답에 다시 붙인다)
   function applyList(d) {
     if (!d || !d.ok) return false;
     if (d.__seq && d.__seq < appliedSeq) return false;
     if (d.__seq) appliedSeq = d.__seq;
-    state.items = d.items || [];
+    var items = d.items || [];
+    var keep = {};
+    for (var i = 0; i < items.length; i++) {
+      var it = items[i];
+      if (it.image) state.images[it.id] = it.image;
+      else if (it.has_image && state.images[it.id]) it.image = state.images[it.id];
+      keep[it.id] = 1;
+    }
+    Object.keys(state.images).forEach(function (k) { if (!keep[k]) delete state.images[k]; });
+    state.items = items;
     state.pending = d.pending || 0;
     state.at = new Date();
     return true;
@@ -575,7 +587,7 @@
       for (var i = 0; i < 2 && !ok; i++) {
         await sleep(i ? 700 : 350);
         try {
-          var d2 = await fetchList(state.pin);
+          var d2 = await fetchList(state.pin, { noimages: true });
           if (d2 && d2.ok) {
             var hit = (d2.items || []).filter(function (x) { return x.id === id; })[0];
             if (hit) { it.starred = !!hit.starred; ok = it.starred === want; }
@@ -584,7 +596,7 @@
       }
     }
     if (ok) {
-      applyList(await fetchList(state.pin).catch(function () { return null; }));
+      applyList(await fetchList(state.pin, { noimages: true }).catch(function () { return null; }));
       render();
       toast(want ? "⭐ 중요로 표시했어요 · 이 쪽지는 자동으로 지우지 않아요" : "중요 표시를 풀었어요");
     } else {
@@ -656,7 +668,7 @@
     var btn = $("btnRefresh");
     btn.classList.add("spin");
     try {
-      var d = await fetchList(state.pin);
+      var d = await fetchList(state.pin, { noimages: !!silent });
       if (applyList(d)) {
         render();
         if (!silent) toast("새로고침했어요" + (state.pending ? " · 답변 대기 " + state.pending + "건" : ""));
@@ -747,34 +759,53 @@
   }
 
   // ── 사진 붙이기 ────────────────────────────
+  var __imgFmt = null;
+  function imageFormat() {
+    if (__imgFmt) return __imgFmt;
+    __imgFmt = "image/jpeg";
+    try {
+      var c = document.createElement("canvas");
+      c.width = 2; c.height = 2;
+      if (c.toDataURL("image/webp", 0.8).indexOf("data:image/webp") === 0) __imgFmt = "image/webp";
+    } catch (e) { __imgFmt = "image/jpeg"; }
+    return __imgFmt;
+  }
+
   function compressImage(file) {
     return new Promise(function (resolve, reject) {
       if (!file || !/^image\//.test(file.type || "")) { reject(new Error("NOT_IMAGE")); return; }
       var url = URL.createObjectURL(file);
+      var fmt = imageFormat();
       var img = new Image();
       img.onload = function () {
         try {
           var w = img.naturalWidth || img.width;
           var h = img.naturalHeight || img.height;
           if (!w || !h) throw new Error("BAD_IMAGE");
-          var maxW = 1200;
+          var maxW = 1400;
           var scale = Math.min(1, maxW / w);
           var cw = Math.max(1, Math.round(w * scale));
           var ch = Math.max(1, Math.round(h * scale));
           var canvas = document.createElement("canvas");
           var ctx = canvas.getContext("2d");
-          var quality = 0.75;
+          var quality = 0.8;
           var data = "";
-          for (var pass = 0; pass < 9; pass++) {
+          var budget = MAX_IMAGE_CHARS - 3000;
+          for (var pass = 0; pass < 16; pass++) {
             canvas.width = cw; canvas.height = ch;
             ctx.clearRect(0, 0, cw, ch);
             ctx.fillStyle = "#ffffff";
             ctx.fillRect(0, 0, cw, ch);
             ctx.drawImage(img, 0, 0, cw, ch);
-            data = canvas.toDataURL("image/jpeg", quality);
-            if (data.length <= MAX_IMAGE_CHARS - 3000) break;
-            if (quality > 0.45) { quality -= 0.08; }
-            else { cw = Math.max(320, Math.round(cw * 0.8)); ch = Math.max(1, Math.round(ch * 0.8)); quality = 0.6; }
+            data = canvas.toDataURL(fmt, quality);
+            if (data.length <= budget) break;
+            if (quality > 0.44) { quality -= 0.06; }
+            else {
+              // 화질은 그만 줄이고 가로 폭을 줄여 글이 읽히는 한도를 살린다
+              cw = Math.max(320, Math.round(cw * 0.85));
+              ch = Math.max(1, Math.round(ch * 0.85));
+              quality = 0.58;
+            }
           }
           URL.revokeObjectURL(url);
           if (data.length > MAX_IMAGE_CHARS) { reject(new Error("TOO_BIG")); return; }
@@ -850,10 +881,8 @@
       for (var i = 0; i < 3 && !gone; i++) {
         await sleep(i ? 700 : 400);
         try {
-          var d2 = await fetchList(state.pin);
-          if (d2 && d2.ok) {
-            state.items = d2.items || [];
-            state.pending = d2.pending || 0;
+          var d2 = await fetchList(state.pin, { noimages: true });
+          if (applyList(d2)) {
             gone = !state.items.some(function (x) { return x.id === id; });
           }
         } catch (e2) {}
