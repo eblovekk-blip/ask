@@ -69,6 +69,21 @@
   .icon-btn svg{width:18px;height:18px}
   .icon-btn.spin svg{animation:spin .8s linear infinite}
   @keyframes spin{to{transform:rotate(360deg)}}
+  .icon-btn.sm{width:34px;height:34px;border-radius:10px}
+  .icon-btn.sm svg{width:16.5px;height:16.5px}
+  .icon-btn[aria-expanded="true"]{background:var(--butter-soft);border-color:#F3DFA0;color:var(--butter-deep)}
+
+  /* ── 검색 줄 ─────────────────────────── */
+  .search-row{max-width:760px;margin:0 auto;padding:0 16px 11px;display:flex;align-items:center;gap:9px}
+  .search-box{position:relative;flex:1;display:flex;align-items:center}
+  .search-box .ic{position:absolute;left:12px;width:15px;height:15px;color:var(--muted);pointer-events:none}
+  #searchInput{width:100%;height:42px;border-radius:12px;border:1.5px solid var(--line);background:var(--butter-tint);padding:0 38px 0 34px;font-size:14.5px}
+  #searchInput::placeholder{color:#B4AA8C}
+  #searchInput:focus{outline:none;background:#fff;border-color:var(--butter);box-shadow:0 0 0 4px rgba(250,204,21,.20)}
+  #searchInput::-webkit-search-cancel-button{display:none}
+  .search-clear{position:absolute;right:5px;width:30px;height:30px;border-radius:9px;display:grid;place-items:center;color:var(--muted);font-size:15px;line-height:1}
+  .search-clear:hover{background:var(--butter-soft);color:var(--butter-deep)}
+  .search-count{font-size:12.5px;font-weight:700;color:var(--butter-deep);white-space:nowrap;min-width:8px;text-align:right}
 
   /* ── 공통 카드·버튼 ──────────────────── */
   .card{background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow)}
@@ -128,6 +143,13 @@
   .ask-foot{display:flex;align-items:center;gap:10px;margin:11px 0 0;flex-wrap:wrap}
   .count{font-size:12.5px;color:var(--muted);font-weight:500}
   .ask-foot .btn-primary{margin-left:auto;min-width:134px}
+  .img-pick{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 11px;border-radius:10px;border:1.4px dashed var(--hair-2);color:var(--muted);font-size:12.8px;font-weight:600;background:var(--card)}
+  .img-pick:hover{background:var(--butter-tint);color:var(--butter-deep);border-color:var(--butter)}
+  .img-pick svg{width:16px;height:16px}
+  .compose-img{position:relative;display:inline-block;margin:10px 0 0;max-width:100%}
+  .compose-img img{display:block;max-height:158px;max-width:100%;border-radius:12px;border:1px solid var(--line);background:#fff}
+  .compose-img .x{position:absolute;top:-8px;right:-8px;width:27px;height:27px;border-radius:50%;background:#2E2718;color:#FFF8E1;font-size:13px;display:grid;place-items:center;box-shadow:0 2px 8px rgba(0,0,0,.24)}
+  .img-busy{margin:9px 0 0;font-size:12.5px;color:var(--butter-deep);font-weight:600}
 
   /* ── 목록 ────────────────────────────── */
   .list-head{display:flex;align-items:center;gap:10px;margin:24px 2px 12px;flex-wrap:wrap}
@@ -152,6 +174,13 @@
   .badge.done{background:var(--ok-soft);color:var(--ok)}
   .time{font-size:12.5px;color:var(--muted);font-weight:500}
   .item-top .right{margin-left:auto;display:flex;gap:6px;align-items:center}
+  .star-btn{width:33px;height:33px;border-radius:9px;display:grid;place-items:center;border:1px solid var(--line);background:var(--card);color:#C9BF9E;font-size:18px;line-height:1;transition:transform .12s,color .16s,background .16s,border-color .16s}
+  .star-btn:hover{background:var(--butter-tint)}
+  .star-btn.on{color:#E9A100;background:#FFF7DE;border-color:#F0D98A}
+  .star-btn:active{transform:scale(.92)}
+  .item.starred{border-color:#EFD98C;box-shadow:0 1px 2px rgba(96,76,16,.05),0 8px 22px rgba(202,138,4,.12)}
+  .thumb-wrap{margin:10px 0 0}
+  .thumb{display:block;max-width:min(280px,100%);max-height:210px;border-radius:12px;border:1px solid var(--line);background:#fff;cursor:zoom-in}
   .q-text{white-space:pre-wrap;word-break:break-word;font-size:15px;line-height:1.62;color:var(--ink)}
   .q-text.clamp{display:-webkit-box;-webkit-line-clamp:6;-webkit-box-orient:vertical;overflow:hidden}
   .more{margin-top:6px;font-size:12.5px;font-weight:700;color:var(--butter-deep)}
@@ -164,6 +193,12 @@
 
   .empty{padding:30px 18px;text-align:center;color:var(--muted);font-size:14px;font-weight:500}
   .empty img{width:64px;height:64px;border-radius:18px;opacity:.9;margin:0 auto 12px;display:block}
+
+  /* ── 사진 크게 보기 ───────────────────── */
+  #light{position:fixed;inset:0;z-index:80;background:rgba(24,20,10,.88);display:flex;align-items:center;justify-content:center;padding:16px}
+  #light img{max-width:100%;max-height:92vh;border-radius:12px;background:#fff;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+  #light .close{position:absolute;top:12px;right:12px;width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.18);color:#fff;font-size:20px;display:grid;place-items:center}
+  #light .close:hover{background:rgba(255,255,255,.3)}
 
   /* ── 토스트 ──────────────────────────── */
   #toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);z-index:60;
@@ -178,6 +213,8 @@
   @media (max-width:520px){
     .app{padding:0 12px 44px}
     .top-in{padding:10px 12px}
+    .search-row{padding:0 12px 9px}
+    .item-top .right{gap:5px}
     .brand p{display:none}
     .ask{padding:14px}
     .chips{margin-left:0;width:100%}
@@ -198,6 +235,9 @@
       </div>
     </div>
     <div class="top-actions" id="topActions" hidden>
+      <button class="icon-btn sm" id="btnSearch" title="검색" aria-label="검색" aria-expanded="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7.2"/><path d="m16.4 16.4 4.4 4.4"/></svg>
+      </button>
       <button class="icon-btn" id="btnRefresh" title="새로고침" aria-label="새로고침">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 6.3"/><path d="M20 5v6h-6"/></svg>
       </button>
@@ -205,6 +245,14 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="10" rx="2.5"/><path d="M8 10V7.5a4 4 0 0 1 8 0V10"/></svg>
       </button>
     </div>
+  </div>
+  <div class="search-row" id="searchRow" hidden>
+    <div class="search-box">
+      <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7.2"/><path d="m16.4 16.4 4.4 4.4"/></svg>
+      <input id="searchInput" type="search" placeholder="질문·답변 검색" autocomplete="off" spellcheck="false" aria-label="질문·답변 검색">
+      <button class="search-clear" id="searchClear" aria-label="검색어 지우기" title="지우기">✕</button>
+    </div>
+    <span class="search-count" id="searchCount"></span>
   </div>
 </header>
 
@@ -249,10 +297,20 @@
   <section class="card ask">
     <div class="ask-head">
       <h2>무엇이든 물어보세요</h2>
-      <span class="hint">Ctrl + Enter 로 바로 올리기</span>
+      <span class="hint">Ctrl + Enter 올리기 · Ctrl + V 사진</span>
     </div>
     <textarea id="q" placeholder="궁금한 것, 정리해 달라는 자료, 기사 링크… 길게 붙여넣어도 돼요."></textarea>
+    <div class="compose-img" id="imgPreview" hidden>
+      <img id="imgPreviewImg" alt="첨부한 사진">
+      <button class="x" id="imgRemove" aria-label="첨부한 사진 빼기" title="사진 빼기">✕</button>
+    </div>
+    <p class="img-busy" id="imgBusy" hidden>사진 준비하는 중…</p>
     <div class="ask-foot">
+      <button class="img-pick" id="btnImg" title="이미지 첨부">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="8.6" cy="10.2" r="1.6"/><path d="m4.4 17.2 4.7-4.5a2 2 0 0 1 2.7 0l2 1.9 1.7-1.6a2 2 0 0 1 2.7 0l3 2.9"/></svg>
+        사진
+      </button>
+      <input type="file" id="imgInput" accept="image/*" hidden>
       <span class="count" id="qCount">0자</span>
       <button class="btn btn-primary" id="btnAsk">질문 올리기</button>
     </div>
@@ -269,16 +327,22 @@
       <button class="chip" data-f="all" aria-pressed="true">전체</button>
       <button class="chip" data-f="pending" aria-pressed="false">대기</button>
       <button class="chip" data-f="done" aria-pressed="false">완료</button>
+      <button class="chip" data-f="starred" aria-pressed="false">⭐ 중요</button>
     </div>
   </div>
 
   <p class="note" id="note">
     <span>💡</span>
-    <span>질문을 올린 뒤 <b>폰에서 피클에게 “1”</b>이라고 보내면, 답이 이 페이지에 달려요.</span>
+    <span>질문을 올린 뒤 <b>폰에서 피클에게 “1”</b>이라고 보내면, 답이 이 페이지에 달려요. <b>별(★)</b>을 켠 쪽지는 1달이 지나도 지워지지 않아요.</span>
   </p>
 
   <div id="list" style="margin-top:12px"></div>
   <p class="empty" id="empty" hidden><img src="./icon-192.png?v=2" alt="">아직 주고받은 쪽지가 없어요.<br>위에 첫 질문을 남겨 보세요.</p>
+</div>
+
+<div id="light" hidden role="dialog" aria-modal="true" aria-label="첨부한 사진 크게 보기">
+  <button class="close" id="lightClose" aria-label="닫기">✕</button>
+  <img id="lightImg" alt="첨부한 사진">
 </div>
 
 <div id="toast" role="status" aria-live="polite"><span class="ic">✓</span><span id="toastText"></span></div>
@@ -292,13 +356,16 @@
   var PIN_KEY = "ask.pin";
   var AUTO_KEY = "ask.auto";
 
-  var state = { pin: "", items: [], pending: 0, filter: "all", auto: true, busy: false, loading: false, at: null };
+  var state = { pin: "", items: [], pending: 0, filter: "all", auto: true, busy: false, loading: false, at: null, q: "", img: "", imgBusy: false };
+
+  var MAX_IMAGE_CHARS = 44000;   // 시트 한 칸(50,000자)보다 여유 있게
 
   var $ = function (id) { return document.getElementById(id); };
   var lockEl = $("lock"), appEl = $("app"), listEl = $("list"), emptyEl = $("empty");
   var pinInput = $("pinInput"), pinMsg = $("pinMsg"), pinRow = $("pinRow");
   var ta = $("q"), qCount = $("qCount"), btnAsk = $("btnAsk");
   var toastEl = $("toast"), toastText = $("toastText");
+  var searchInput = $("searchInput"), searchRow = $("searchRow"), searchCount = $("searchCount");
 
   function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
   function esc(s) {
@@ -389,6 +456,8 @@
     appEl.hidden = true;
     lockEl.hidden = false;
     $("topActions").hidden = true;
+    closeSearch();
+    if (!$("light").hidden) closeLight();
     setPin("");
     setTimeout(function () { pinMsg.textContent = msg || ""; pinMsg.className = "pin-msg" + (msg && msg.indexOf("열렸") === 0 ? " ok" : ""); }, 10);
   }
@@ -452,23 +521,108 @@
     setTimeout(function () { setPin(""); }, 650);
   }
 
+  // ── 검색 ───────────────────────────────────
+  function openSearch() {
+    searchRow.hidden = false;
+    $("btnSearch").setAttribute("aria-expanded", "true");
+    setTimeout(function () { try { searchInput.focus(); } catch (e) {} }, 20);
+  }
+  function clearSearch() {
+    searchInput.value = "";
+    state.q = "";
+    render();
+  }
+  function closeSearch() {
+    searchRow.hidden = true;
+    $("btnSearch").setAttribute("aria-expanded", "false");
+    clearSearch();
+  }
+  function matchesSearch(it) {
+    var q = (state.q || "").trim().toLowerCase();
+    if (!q) return true;
+    var hay = ((it.question || "") + "\n" + (it.answer || "")).toLowerCase();
+    return hay.indexOf(q) >= 0;
+  }
+
+  // ── 사진 크게 보기 ─────────────────────────
+  function openLight(src) {
+    if (!src) return;
+    $("lightImg").src = src.replace(/["']/g, "");
+    $("light").hidden = false;
+    document.body.style.overflow = "hidden";
+  }
+  function closeLight() {
+    $("light").hidden = true;
+    $("lightImg").removeAttribute("src");
+    document.body.style.overflow = "";
+  }
+
+  // ── 중요(별) 표시 ─────────────────────────
+  async function toggleStar(id) {
+    var it = state.items.filter(function (x) { return x.id === id; })[0];
+    if (!it || !state.pin) return;
+    var want = !it.starred;
+    it.starred = want;
+    render();
+    var ok = false;
+    try {
+      var d = await jsonp({ pin: state.pin, action: "qna_star", id: id, starred: want ? "1" : "0" }, 20000);
+      ok = !!(d && d.ok);
+    } catch (e) {
+      try {
+        await post({ pin: state.pin, action: "qna_star", id: id, starred: want ? "1" : "0" });
+      } catch (e2) {}
+      for (var i = 0; i < 2 && !ok; i++) {
+        await sleep(i ? 700 : 350);
+        try {
+          var d2 = await fetchList(state.pin);
+          if (d2 && d2.ok) {
+            var hit = (d2.items || []).filter(function (x) { return x.id === id; })[0];
+            if (hit) { it.starred = !!hit.starred; ok = it.starred === want; }
+          }
+        } catch (e3) {}
+      }
+    }
+    if (ok) {
+      applyList(await fetchList(state.pin).catch(function () { return null; }));
+      render();
+      toast(want ? "⭐ 중요로 표시했어요 · 이 쪽지는 자동으로 지우지 않아요" : "중요 표시를 풀었어요");
+    } else {
+      it.starred = !want;
+      render();
+      toast("별 표시를 저장하지 못했어요. 잠시 뒤 다시 시도해 주세요.", "warn");
+    }
+  }
+
   // ── 목록 ───────────────────────────────────
   function render() {
     var items = state.items.slice();
     if (state.filter === "pending") items = items.filter(function (x) { return x.status !== "done"; });
     if (state.filter === "done") items = items.filter(function (x) { return x.status === "done"; });
+    if (state.filter === "starred") items = items.filter(function (x) { return !!x.starred; });
+    var filtered = (state.q || "").trim() !== "";
+    if (filtered) items = items.filter(matchesSearch);
+    if (searchCount) searchCount.textContent = filtered ? items.length + "건" : "";
 
     listEl.innerHTML = items.map(function (it) {
       var done = it.status === "done";
-      var long = (it.question || "").length > 320 || (it.question || "").split("\n").length > 6;
-      var h = '<article class="card item" data-id="' + esc(it.id) + '">';
+      var qText = it.question || "";
+      var long = qText.length > 320 || qText.split("\n").length > 6;
+      var h = '<article class="card item' + (it.starred ? " starred" : "") + '" data-id="' + esc(it.id) + '">';
       h += '<div class="item-top">';
       h += '<span class="badge ' + (done ? "done" : "pending") + '">' + (done ? "✅ 답변 완료" : "⏳ 답변 대기") + "</span>";
       h += '<span class="time">' + esc(fmtTime(it.created_at)) + "</span>";
-      h += '<span class="right"><button class="btn btn-ghost btn-tiny js-del" data-id="' + esc(it.id) + '">삭제</button></span>';
-      h += "</div>";
-      h += '<div class="q-text' + (long ? " clamp" : "") + '">' + linkify(it.question) + "</div>";
-      if (long) h += '<button class="more js-more">더 보기</button>';
+      h += '<span class="right">';
+      h += '<button class="star-btn' + (it.starred ? " on" : "") + ' js-star" data-id="' + esc(it.id) + '" aria-pressed="' + (it.starred ? "true" : "false") + '" title="' + (it.starred ? "중요 해제" : "중요 표시") + '">' + (it.starred ? "★" : "☆") + "</button>";
+      h += '<button class="btn btn-ghost btn-tiny js-del" data-id="' + esc(it.id) + '">삭제</button>';
+      h += "</span></div>";
+      if (qText.trim()) {
+        h += '<div class="q-text' + (long ? " clamp" : "") + '">' + linkify(qText) + "</div>";
+        if (long) h += '<button class="more js-more">더 보기</button>';
+      }
+      if (it.image) {
+        h += '<div class="thumb-wrap"><img class="thumb js-thumb" data-id="' + esc(it.id) + '" src="' + esc(it.image) + '" alt="첨부한 사진 · 누르면 크게 보기" loading="lazy"></div>';
+      }
       if (done) {
         h += '<div class="ans"><div class="ans-head"><span>피클의 답</span>';
         h += '<span class="time">' + esc(fmtTime(it.answered_at)) + "</span>";
@@ -482,10 +636,14 @@
     }).join("");
 
     emptyEl.hidden = items.length > 0;
-    if (state.items.length > 0 && items.length === 0) {
-      emptyEl.innerHTML = '이 조건에 해당하는 쪽지가 없어요.';
-    } else if (state.items.length === 0) {
+    if (state.items.length === 0) {
       emptyEl.innerHTML = '<img src="./icon-192.png?v=2" alt="">아직 주고받은 쪽지가 없어요.<br>위에 첫 질문을 남겨 보세요.';
+    } else if (filtered) {
+      emptyEl.innerHTML = '‘' + esc(state.q.trim()) + '’ 검색 결과가 없어요.';
+    } else if (state.filter === "starred") {
+      emptyEl.innerHTML = '아직 ⭐ 중요로 표시한 쪽지가 없어요.<br>쪽지 오른쪽 위의 ☆를 누르면 중요로 남겨둘 수 있어요.';
+    } else {
+      emptyEl.innerHTML = '이 조건에 해당하는 쪽지가 없어요.';
     }
     document.querySelectorAll(".chip").forEach(function (c) {
       c.setAttribute("aria-pressed", c.dataset.f === state.filter ? "true" : "false");
@@ -515,14 +673,18 @@
   }
 
   // ── 질문 올리기 ────────────────────────────
-  // 짧은 글은 GET(JSONP)로 바로 결과를 받고, 아주 긴 글만 POST + 목록 확인으로 처리한다.
-  async function confirmAdded(q, before) {
-    for (var i = 0; i < 4; i++) {
+  // 짧은 글은 GET(JSONP)로 바로 결과를 받고, 사진이 있거나 아주 긴 글은 POST + 목록 확인으로 처리한다.
+  async function confirmAdded(q, before, hasImage) {
+    for (var i = 0; i < 5; i++) {
       if (i) await sleep(700);
       try {
         var d = await fetchList(state.pin);
         if (applyList(d)) {
-          var hit = state.items.filter(function (x) { return before.indexOf(x.id) < 0 && (x.question || "").trim() === q; })[0];
+          var hit = state.items.filter(function (x) {
+            if (before.indexOf(x.id) >= 0) return false;
+            if (hasImage) return true;                       // 사진만 올린 경우
+            return (x.question || "").trim() === q;
+          })[0];
           if (hit) return true;
         }
       } catch (e) {}
@@ -532,19 +694,21 @@
 
   async function submit() {
     var q = ta.value.trim();
-    if (!q) { ta.focus(); return; }
+    var hasImg = !!state.img;
+    if (!q && !hasImg) { ta.focus(); return; }
     if (state.busy) return;
+    if (state.imgBusy) { toast("사진을 아직 준비하고 있어요. 잠깐만 기다려 주세요.", "warn"); return; }
     state.busy = true;
     btnAsk.disabled = true;
-    btnAsk.textContent = "올리는 중…";
+    btnAsk.textContent = hasImg ? "사진 올리는 중…" : "올리는 중…";
     var before = state.items.map(function (x) { return x.id; });
-    var saved = false, tooLong = false, failed = false;
+    var saved = false, tooLong = false, imgTooBig = false, failed = false;
     try {
-      if (encodeURIComponent(q).length < 6000) {
+      if (!hasImg && encodeURIComponent(q).length < 6000) {
         var d = await jsonp({ pin: state.pin, action: "qna_add", question: q }, 30000);
         if (d && d.ok) {
           saved = true;
-          state.items.unshift({ id: d.id, status: "pending", question: q, answer: "", created_at: d.created_at || new Date().toISOString(), answered_at: "" });
+          state.items.unshift({ id: d.id, status: "pending", question: q, answer: "", created_at: d.created_at || new Date().toISOString(), answered_at: "", starred: false, image: "" });
           state.pending = (state.pending || 0) + 1;
           render();
         } else if (d && d.error === "TOO_LONG") {
@@ -553,16 +717,22 @@
           failed = true;
         }
       } else {
-        await post({ pin: state.pin, action: "qna_add", question: q });
-        saved = await confirmAdded(q, before);
+        var payload = { pin: state.pin, action: "qna_add", question: q };
+        if (hasImg) payload.image = state.img;
+        await post(payload);
+        saved = await confirmAdded(q, before, hasImg);
         render();
       }
       if (saved) {
         ta.value = "";
+        state.img = "";
+        paintImg();
         updateCount();
-        toast("질문 올렸어요! 폰에서 피클에게 “1”을 보내면 바로 답을 달아드려요");
+        toast(hasImg ? "질문과 사진을 올렸어요! 폰에서 피클에게 “1”을 보내면 바로 답을 달아드려요" : "질문 올렸어요! 폰에서 피클에게 “1”을 보내면 바로 답을 달아드려요");
       } else if (tooLong) {
         toast("글이 너무 길어요(4만 5천 자까지). 나눠서 올려 주세요.", "warn");
+      } else if (imgTooBig) {
+        toast("사진이 너무 커요. 더 작은 사진으로 다시 시도해 주세요.", "warn");
       } else if (failed) {
         toast("올리지 못했어요. 잠시 뒤 다시 시도해 주세요.", "warn");
       } else {
@@ -574,6 +744,93 @@
     btnAsk.disabled = false;
     btnAsk.textContent = "질문 올리기";
     state.busy = false;
+  }
+
+  // ── 사진 붙이기 ────────────────────────────
+  function compressImage(file) {
+    return new Promise(function (resolve, reject) {
+      if (!file || !/^image\//.test(file.type || "")) { reject(new Error("NOT_IMAGE")); return; }
+      var url = URL.createObjectURL(file);
+      var img = new Image();
+      img.onload = function () {
+        try {
+          var w = img.naturalWidth || img.width;
+          var h = img.naturalHeight || img.height;
+          if (!w || !h) throw new Error("BAD_IMAGE");
+          var maxW = 1200;
+          var scale = Math.min(1, maxW / w);
+          var cw = Math.max(1, Math.round(w * scale));
+          var ch = Math.max(1, Math.round(h * scale));
+          var canvas = document.createElement("canvas");
+          var ctx = canvas.getContext("2d");
+          var quality = 0.75;
+          var data = "";
+          for (var pass = 0; pass < 9; pass++) {
+            canvas.width = cw; canvas.height = ch;
+            ctx.clearRect(0, 0, cw, ch);
+            ctx.fillStyle = "#ffffff";
+            ctx.fillRect(0, 0, cw, ch);
+            ctx.drawImage(img, 0, 0, cw, ch);
+            data = canvas.toDataURL("image/jpeg", quality);
+            if (data.length <= MAX_IMAGE_CHARS - 3000) break;
+            if (quality > 0.45) { quality -= 0.08; }
+            else { cw = Math.max(320, Math.round(cw * 0.8)); ch = Math.max(1, Math.round(ch * 0.8)); quality = 0.6; }
+          }
+          URL.revokeObjectURL(url);
+          if (data.length > MAX_IMAGE_CHARS) { reject(new Error("TOO_BIG")); return; }
+          resolve(data);
+        } catch (e) {
+          URL.revokeObjectURL(url);
+          reject(e);
+        }
+      };
+      img.onerror = function () { URL.revokeObjectURL(url); reject(new Error("LOAD_FAIL")); };
+      img.src = url;
+    });
+  }
+
+  function paintImg() {
+    var has = !!state.img;
+    $("imgPreview").hidden = !has;
+    $("imgBusy").hidden = !state.imgBusy;
+    if (has) $("imgPreviewImg").src = state.img;
+    else $("imgPreviewImg").removeAttribute("src");
+    updateCount();
+  }
+
+  function attachImage(file) {
+    if (!file) return;
+    if (state.imgBusy) return;
+    if (!/^image\//.test(file.type || "")) { toast("이미지 파일만 붙일 수 있어요", "warn"); return; }
+    state.imgBusy = true;
+    paintImg();
+    compressImage(file).then(function (data) {
+      state.imgBusy = false;
+      state.img = data;
+      paintImg();
+      try { ta.focus(); } catch (e) {}
+    }).catch(function (err) {
+      state.imgBusy = false;
+      paintImg();
+      toast(err && err.message === "TOO_BIG" ? "사진이 너무 커요. 조금 작은 사진으로 해 주세요" : "이 사진은 열 수 없어요. JPG/PNG로 다시 시도해 주세요", "warn");
+    });
+  }
+
+  function findClipboardImage(e) {
+    var dt = (e && (e.clipboardData || window.clipboardData)) || null;
+    if (!dt) return null;
+    var items = dt.items || [];
+    for (var i = 0; i < items.length; i++) {
+      if (items[i].kind === "file" && /^image\//.test(items[i].type || "")) {
+        var f = items[i].getAsFile();
+        if (f) return f;
+      }
+    }
+    var files = dt.files || [];
+    for (var j = 0; j < files.length; j++) {
+      if (/^image\//.test(files[j].type || "")) return files[j];
+    }
+    return null;
   }
 
   // ── 삭제 ───────────────────────────────────
@@ -626,7 +883,12 @@
     });
   }
 
-  function updateCount() { qCount.textContent = ta.value.length.toLocaleString() + "자"; }
+  function updateCount() {
+    var t = ta.value.length.toLocaleString() + "자";
+    if (state.img) t += " · 사진 1장";
+    if (state.imgBusy) t += " · 사진 준비 중";
+    qCount.textContent = t;
+  }
 
   // ── 이벤트 ─────────────────────────────────
   $("keypad").addEventListener("click", function (e) {
@@ -672,11 +934,47 @@
       var qEl = more.parentNode.querySelector(".q-text");
       qEl.classList.remove("clamp");
       more.remove();
+      return;
     }
+    var starBtn = t.closest(".js-star");
+    if (starBtn) { toggleStar(starBtn.dataset.id); return; }
+    var thumb = t.closest(".js-thumb");
+    if (thumb) { openLight(thumb.getAttribute("src")); return; }
+    if (t.id === "light" || t.id === "lightClose") { closeLight(); return; }
   });
 
   ta.addEventListener("input", updateCount);
   btnAsk.addEventListener("click", submit);
+
+  // 검색
+  $("btnSearch").addEventListener("click", function () {
+    if (searchRow.hidden) openSearch(); else closeSearch();
+  });
+  searchInput.addEventListener("input", function () { state.q = this.value; render(); });
+  searchInput.addEventListener("keydown", function (e) {
+    if (e.key === "Escape") { e.preventDefault(); closeSearch(); }
+    else if (e.key === "Enter") { e.preventDefault(); }
+  });
+  $("searchClear").addEventListener("click", function () { clearSearch(); try { searchInput.focus(); } catch (e) {} });
+
+  // 사진 붙이기(버튼·Ctrl+V)
+  $("btnImg").addEventListener("click", function () { $("imgInput").click(); });
+  $("imgInput").addEventListener("change", function () {
+    var f = this.files && this.files[0];
+    this.value = "";
+    if (f) attachImage(f);
+  });
+  $("imgRemove").addEventListener("click", function () { state.img = ""; paintImg(); });
+  document.addEventListener("paste", function (e) {
+    if (appEl.hidden) return;
+    var f = findClipboardImage(e);
+    if (!f) return;
+    e.preventDefault();
+    attachImage(f);
+  });
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape" && !$("light").hidden) { closeLight(); return; }
+  });
   $("btnRefresh").addEventListener("click", function () { refresh(false); });
   $("btnLock").addEventListener("click", function () {
     try { localStorage.removeItem(PIN_KEY); } catch (e) {}
