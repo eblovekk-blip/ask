@@ -115,6 +115,10 @@ $("pick").onclick=function(){$("file").click()};
 $("file").addEventListener("change",function(){
   var f=this.files[0];if(!f)return;
   if(!/^image\//.test(f.type)){$("msg").textContent="이미지 파일만 첨부할 수 있어요";this.value="";return}
+  attachFile(f);
+});
+function attachFile(f){
+  $("msg").textContent="";
   var rd=new FileReader();
   rd.onload=function(){
     var im=new Image();
@@ -132,6 +136,18 @@ $("file").addEventListener("change",function(){
     im.src=rd.result;
   };
   rd.readAsDataURL(f);
+}
+$("q").addEventListener("paste",function(e){
+  var cd=e.clipboardData;if(!cd||!cd.items)return;
+  for(var i=0;i<cd.items.length;i++){
+    var it=cd.items[i];
+    if(it.kind==="file"&&/^image\//.test(it.type)){
+      var f=it.getAsFile();if(!f)continue;
+      e.preventDefault();
+      if(!f.name||f.name==="image.png")try{f=new File([f],"붙여넣은 이미지.png",{type:f.type})}catch(x){}
+      attachFile(f);return;
+    }
+  }
 });
 function clearImg(){imgData=null;$("prev").innerHTML="";$("fname").textContent="";$("file").value=""}
 function send(){
@@ -160,3 +176,4 @@ try{var s=localStorage.getItem(KEY);if(s){pin=s;enter()}}catch(e){}
 </script>
 </body>
 </html>
+
