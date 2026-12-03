@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="ko" translate="no">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>레미 쪽지함</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,"Malgun Gothic","Apple SD Gothic Neo",sans-serif;background:#f6f7fb;color:#222;line-height:1.5}
+.app{max-width:760px;margin:0 auto;padding:16px}
+h1{font-size:19px;margin:6px 0 14px}
+.card{background:#fff;border:1px solid #e3e5ee;border-radius:14px;padding:14px;margin-bottom:12px}
+textarea{width:100%;min-height:130px;border:1.5px solid #d6d9e6;border-radius:10px;padding:10px;font:inherit;font-size:15px;resize:vertical}
+button{font:inherit;border:0;border-radius:10px;padding:10px 16px;background:#5b6bf0;color:#fff;font-weight:600;cursor:pointer}
+button.ghost{background:#eceefb;color:#454fb8;padding:6px 10px;font-size:13px}
+button:disabled{opacity:.5}
+.row{display:flex;gap:8px;align-items:center;margin-top:10px;flex-wrap:wrap}
+.sp{flex:1}
+.meta{font-size:12px;color:#888}
+.q{white-space:pre-wrap;word-break:break-word;margin:6px 0}
+.a{white-space:pre-wrap;word-break:break-word;background:#eef8f0;border-radius:10px;padding:10px;margin-top:8px}
+.badge{font-size:12px;border-radius:20px;padding:2px 9px;font-weight:600}
+.wait{background:#fff3cd;color:#8a6a00}.done{background:#d9f2df;color:#256b3a}
+#lock input{font-size:22px;letter-spacing:8px;text-align:center;width:180px;padding:10px;border:1.5px solid #d6d9e6;border-radius:10px}
+.err{color:#c0392b;font-size:13px;min-height:18px}
+</style>
+</head>
+<body>
+<div class="app">
+<div id="lock" class="card" style="text-align:center;margin-top:40px">
+  <h1>레미 쪽지함</h1>
+  <p class="meta">PIN을 입력하세요 (한 번만 치면 기억해요)</p>
+  <input id="pin" type="password" inputmode="numeric" autocomplete="off" maxlength="12">
+  <div class="row" style="justify-content:center"><button id="pinGo">열기</button></div>
+  <div id="pinErr" class="err"></div>
+</div>
+<div id="main" hidden>
+  <h1>레미 쪽지함 <span class="meta">질문을 남기면 폰의 레미가 답해줘요</span></h1>
+  <div class="card">
+    <textarea id="q" placeholder="질문이나 긴 글을 붙여넣으세요 (Ctrl+Enter로 보내기)"></textarea>
+    <div class="row"><span class="meta" id="cnt">0자</span><span class="sp"></span><button id="send">보내기</button></div>
+    <div id="msg" class="err"></div>
+  </div>
+  <div class="row" style="margin:0 0 8px"><b>내 질문</b><span class="sp"></span><span class="meta" id="upd"></span><button class="ghost" id="ref">새로고침</button></div>
+  <div id="list"></div>
+</div>
+</div>
+<script>
+var EXEC = "https://script.google.com/macros/s/AKfycbxHE446cMniMAjClXGqFelZdcQFntRpFQIkK6u7XNcOk0HX0Aq0I6t8XsHViybafSgL/exec";
+var KEY = "remi_pin_v1";
+var pin = "";
+function $(i){return document.getElementById(i)}
+function api(body){
+  body.pin = pin;
+  return fetch(EXEC,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(body)}).then(function(r){return r.json()});
+}
+function esc(s){return String(s).replace(/[&<>]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c]})}
+function render(items){
+  var h="";
+  items.forEach(function(it){
+    var done = it.status==="답변완료";
+    h+='<div class="card"><div class="row" style="margin:0"><span class="badge '+(done?"done":"wait")+'">'+(done?"답변 완료":"대기 중")+'</span><span class="meta">'+esc(it.time)+'</span><span class="sp"></span>'
+      +(done?'<button class="ghost" data-copy="'+it.id+'">답변 복사</button>':'')
+      +'<button class="ghost" data-del="'+it.id+'">삭제</button></div>'
+      +'<div class="q">'+esc(it.text)+'</div>'
+      +(done?'<div class="a" id="a_'+it.id+'">'+esc(it.answer)+'</div>':'')+'</div>';
+  });
+  $("list").innerHTML = h || '<p class="meta">아직 질문이 없어요.</p>';
+  window._items = items;
+}
+function load(){
+  return api({action:"list"}).then(function(d){
+    if(d.error==="INVALID_PIN"){localStorage.removeItem(KEY);location.reload();return}
+    if(d.items){render(d.items);$("upd").textContent=new Date().toLocaleTimeString("ko-KR")+" 갱신"}
+  }).catch(function(){$("upd").textContent="불러오기 실패"});
+}
+function enter(){
+  $("lock").hidden=true;$("main").hidden=false;load();
+  setInterval(function(){if(!document.hidden)load()},30000);
+}
+$("pinGo").onclick=function(){
+  pin=$("pin").value.trim();
+  api({action:"list"}).then(function(d){
+    if(d.error){$("pinErr").textContent="PIN이 달라요";return}
+    try{localStorage.setItem(KEY,pin)}catch(e){}
+    enter();
+  }).catch(function(){$("pinErr").textContent="연결 실패"});
+};
+$("pin").addEventListener("keydown",function(e){if(e.key==="Enter")$("pinGo").click()});
+function send(){
+  var t=$("q").value.trim(); if(!t)return;
+  $("send").disabled=true;$("msg").textContent="";
+  api({action:"add",text:t}).then(function(d){
+    $("send").disabled=false;
+    if(d.ok){$("q").value="";$("cnt").textContent="0자";$("msg").textContent="";load()}
+    else $("msg").textContent="실패: "+(d.error||"");
+  }).catch(function(){$("send").disabled=false;$("msg").textContent="전송 실패, 다시 눌러주세요"});
+}
+$("send").onclick=send;
+$("q").addEventListener("keydown",function(e){if(e.key==="Enter"&&(e.ctrlKey||e.metaKey))send()});
+$("q").addEventListener("input",function(){$("cnt").textContent=$("q").value.length+"자"});
+$("ref").onclick=load;
+$("list").addEventListener("click",function(e){
+  var c=e.target.getAttribute("data-copy"),d=e.target.getAttribute("data-del");
+  if(c){var it=window._items.filter(function(x){return x.id===c})[0];
+    var ta=document.createElement("textarea");ta.value=it.answer;document.body.appendChild(ta);ta.select();
+    try{document.execCommand("copy");e.target.textContent="복사됨"}catch(x){}document.body.removeChild(ta)}
+  if(d&&confirm("삭제할까요?"))api({action:"delete",id:d}).then(load);
+});
+try{var s=localStorage.getItem(KEY);if(s){pin=s;enter()}}catch(e){}
+</script>
+</body>
+</html>
