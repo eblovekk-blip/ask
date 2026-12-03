@@ -5,15 +5,20 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <title>레미 쪽지함</title>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <style>
 *{box-sizing:border-box}
-body{margin:0;font-family:-apple-system,"Malgun Gothic","Apple SD Gothic Neo",sans-serif;background:#f6f7fb;color:#222;line-height:1.5}
+body{margin:0;font-family:"Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,system-ui,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;background:#f6f7fb;color:#222;line-height:1.5;letter-spacing:-.012em;-webkit-font-smoothing:antialiased}
 .app{max-width:760px;margin:0 auto;padding:16px}
 h1{font-size:19px;margin:6px 0 14px}
 .card{background:#fff;border:1px solid #e3e5ee;border-radius:14px;padding:14px;margin-bottom:12px}
 textarea{width:100%;min-height:130px;border:1.5px solid #d6d9e6;border-radius:10px;padding:10px;font:inherit;font-size:15px;resize:vertical}
 button{font:inherit;border:0;border-radius:10px;padding:10px 16px;background:#5b6bf0;color:#fff;font-weight:600;cursor:pointer}
 button.ghost{background:#eceefb;color:#454fb8;padding:6px 10px;font-size:13px}
+button.ghost.on{background:#5b6bf0;color:#fff}
+button.star{background:none;color:#c9cede;padding:6px 8px;font-size:18px;line-height:1}
+button.star.on{color:#f5a623}
 button:disabled{opacity:.5}
 .row{display:flex;gap:8px;align-items:center;margin-top:10px;flex-wrap:wrap}
 .sp{flex:1}
@@ -26,6 +31,7 @@ button:disabled{opacity:.5}
 .err{color:#c0392b;font-size:13px;min-height:18px}
 .thumb{max-width:100%;border-radius:10px;margin-top:8px;display:block}
 #prev img{max-width:140px;border-radius:8px;display:block;margin-top:6px}
+label.auto{display:flex;align-items:center;gap:4px;cursor:pointer;font-size:12px;color:#888;user-select:none}
 </style>
 </head>
 <body>
@@ -38,7 +44,8 @@ button:disabled{opacity:.5}
   <div id="pinErr" class="err"></div>
 </div>
 <div id="main" hidden>
-  <h1>레미 쪽지함 <span class="meta">질문을 남기면 폰의 레미가 답해줘요</span></h1>
+  <div class="row" style="margin:0 0 2px"><h1 style="margin:0">레미 쪽지함</h1><span class="sp"></span><button class="ghost" id="refTop" type="button">🔄 새로고침</button></div>
+  <p class="meta" style="margin:0 0 12px">질문을 남기면 폰의 레미가 답해줘요</p>
   <div class="card">
     <textarea id="q" placeholder="질문이나 긴 글을 붙여넣으세요 (Ctrl+Enter로 보내기)"></textarea>
     <div class="row">
@@ -50,16 +57,19 @@ button:disabled{opacity:.5}
     <div class="row"><span class="meta" id="cnt">0자</span><span class="sp"></span><button id="send">보내기</button></div>
     <div id="msg" class="err"></div>
   </div>
-  <div class="row" style="margin:0 0 8px"><b>내 질문</b><span class="sp"></span><span class="meta" id="upd"></span><button class="ghost" id="ref">새로고침</button></div>
+  <div class="row" style="margin:0 0 8px"><b>내 질문</b><button class="ghost on" id="fltAll" type="button">전체</button><button class="ghost" id="fltStar" type="button">⭐ 중요</button><span class="sp"></span><label class="auto"><input type="checkbox" id="auto"> 30초 자동</label><span class="meta" id="upd"></span><button class="ghost" id="ref">새로고침</button></div>
   <div id="list"></div>
 </div>
 </div>
 <script>
 var EXEC = "https://script.google.com/macros/s/AKfycbxHE446cMniMAjClXGqFelZdcQFntRpFQIkK6u7XNcOk0HX0Aq0I6t8XsHViybafSgL/exec";
 var KEY = "remi_pin_v1";
+var AUTO_KEY = "remi_auto_v1";
 var pin = "";
 var imgData = null;
 var imgc = {};
+var filterStar = false;
+var autoTimer = null;
 function $(i){return document.getElementById(i)}
 function api(body){
   body.pin = pin;
@@ -68,18 +78,19 @@ function api(body){
 function esc(s){return String(s).replace(/[&<>]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c]})}
 function imgId(u){var m=String(u||"").match(/\/d\/([^\/]+)/);return m?m[1]:""}
 function render(items){
+  window._items = items;
+  var shown = filterStar ? items.filter(function(it){return it.star}) : items;
   var h="";
-  items.forEach(function(it){
+  shown.forEach(function(it){
     var done = it.status==="답변완료";
-    h+='<div class="card"><div class="row" style="margin:0"><span class="badge '+(done?"done":"wait")+'">'+(done?"답변 완료":"대기 중")+'</span><span class="meta">'+esc(it.time)+'</span><span class="sp"></span>'
+    h+='<div class="card"><div class="row" style="margin:0"><button class="star'+(it.star?' on':'')+'" data-star="'+it.id+'" title="중요 표시">'+(it.star?'★':'☆')+'</button><span class="badge '+(done?"done":"wait")+'">'+(done?"답변 완료":"대기 중")+'</span><span class="meta">'+esc(it.time)+'</span><span class="sp"></span>'
       +(done?'<button class="ghost" data-copy="'+it.id+'">답변 복사</button>':'')
       +'<button class="ghost" data-del="'+it.id+'">삭제</button></div>'
       +(it.text?'<div class="q">'+esc(it.text)+'</div>':'')
       +(it.image?'<div class="meta" data-img="'+imgId(it.image)+'">이미지 불러오는 중…</div>':'')
       +(done?'<div class="a" id="a_'+it.id+'">'+esc(it.answer)+'</div>':'')+'</div>';
   });
-  $("list").innerHTML = h || '<p class="meta">아직 질문이 없어요.</p>';
-  window._items = items;
+  $("list").innerHTML = h || (filterStar ? '<p class="meta">중요 표시한 질문이 없어요.</p>' : '<p class="meta">아직 질문이 없어요.</p>');
   loadImages();
 }
 function loadImages(){
@@ -99,8 +110,17 @@ function load(){
     if(d.items){render(d.items);$("upd").textContent=new Date().toLocaleTimeString("ko-KR")+" 갱신"}
   }).catch(function(){$("upd").textContent="불러오기 실패"});
 }
+function setAuto(on){
+  if(autoTimer){clearInterval(autoTimer);autoTimer=null}
+  if(on)autoTimer=setInterval(load,30000);
+  try{localStorage.setItem(AUTO_KEY,on?"1":"0")}catch(e){}
+  $("auto").checked=on;
+}
 function enter(){
-  $("lock").hidden=true;$("main").hidden=false;load();
+  $("lock").hidden=true;$("main").hidden=false;
+  var a="1";try{a=localStorage.getItem(AUTO_KEY)||"1"}catch(e){}
+  setAuto(a==="1");
+  load();
 }
 $("pinGo").onclick=function(){
   pin=$("pin").value.trim();
@@ -165,15 +185,21 @@ $("send").onclick=send;
 $("q").addEventListener("keydown",function(e){if(e.key==="Enter"&&(e.ctrlKey||e.metaKey))send()});
 $("q").addEventListener("input",function(){$("cnt").textContent=$("q").value.length+"자"});
 $("ref").onclick=load;
+$("refTop").onclick=load;
+$("fltAll").onclick=function(){filterStar=false;$("fltAll").classList.add("on");$("fltStar").classList.remove("on");render(window._items||[])};
+$("fltStar").onclick=function(){filterStar=true;$("fltStar").classList.add("on");$("fltAll").classList.remove("on");render(window._items||[])};
+$("auto").addEventListener("change",function(){setAuto(this.checked)});
 $("list").addEventListener("click",function(e){
-  var c=e.target.getAttribute("data-copy"),d=e.target.getAttribute("data-del");
+  var c=e.target.getAttribute("data-copy"),d=e.target.getAttribute("data-del"),s=e.target.getAttribute("data-star");
   if(c){var it=window._items.filter(function(x){return x.id===c})[0];
     var ta=document.createElement("textarea");ta.value=it.answer;document.body.appendChild(ta);ta.select();
     try{document.execCommand("copy");e.target.textContent="복사됨"}catch(x){}document.body.removeChild(ta)}
   if(d&&confirm("삭제할까요?"))api({action:"delete",id:d}).then(load);
+  if(s){var it2=window._items.filter(function(x){return x.id===s})[0];if(!it2)return;
+    it2.star=!it2.star;render(window._items);
+    api({action:"star",id:s,star:it2.star}).then(function(r){if(!r.ok)load()}).catch(function(){load()})}
 });
 try{var s=localStorage.getItem(KEY);if(s){pin=s;enter()}}catch(e){}
 </script>
 </body>
 </html>
-
