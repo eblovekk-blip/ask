@@ -6,11 +6,12 @@
 <meta name="google" content="notranslate">
 <meta http-equiv="Content-Language" content="ko">
 <meta name="robots" content="noindex, nofollow">
-<meta name="theme-color" content="#FFFCF0">
+<meta name="theme-color" content="#FFFFFF">
 <title>핏자 쪽지함</title>
 <meta name="description" content="회사 PC에서 질문을 남기면 폰의 피클이 답을 달아 주는 쪽지함">
-<link rel="icon" href="./favicon.png" sizes="32x32">
-<link rel="apple-touch-icon" href="./apple-touch-icon.png">
+<link rel="icon" href="./icon.svg?v=2" type="image/svg+xml">
+<link rel="icon" href="./favicon.png?v=2" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="./apple-touch-icon.png?v=2">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="쪽지함">
 <meta name="mobile-web-app-capable" content="yes">
@@ -19,7 +20,7 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <style>
   :root{
-    --bg:#FFFCF0;              /* 페이지 배경 — 따뜻한 크림 */
+    --bg:#FFFFFF;              /* 페이지 배경 — 깔끔한 순백 */
     --card:#FFFFFF;            /* 카드·입력칸 */
     --butter:#FACC15;          /* 메인 버터 옐로우 */
     --butter-deep:#CA8A04;     /* 진한 앰버 — 링크·포커스·보조 글자 */
@@ -28,22 +29,20 @@
     --ink:#2A2416;             /* 본문 글자 */
     --ink-strong:#1F1A10;
     --muted:#8B8164;           /* 보조 글자 */
-    --line:#F0E5C4;            /* 카드 테두리 */
-    --hair:rgba(139,129,100,.18);
-    --hair-2:rgba(139,129,100,.30);
+    --line:#ECE0BE;            /* 카드 테두리 — 흰 배경에서도 보이게 */
+    --hair:rgba(139,129,100,.20);
+    --hair-2:rgba(139,129,100,.34);
     --ok:#2F7D46;              /* 답변 완료 — 차분한 초록 */
     --ok-soft:#E7F5EB;
     --warn:#B4472F;
     --warn-soft:#FDECE7;
-    --shadow:0 1px 2px rgba(96,76,16,.035),0 8px 22px rgba(96,76,16,.055);
+    --shadow:0 1px 2px rgba(96,76,16,.045),0 8px 22px rgba(96,76,16,.07);
     --shadow-lg:0 18px 44px rgba(60,48,10,.16);
   }
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   html,body{margin:0;padding:0}
   body{
-    background:
-      radial-gradient(1100px 520px at 50% -220px, #FEF6D6 0%, rgba(254,246,214,0) 70%),
-      var(--bg);
+    background:var(--bg);
     color:var(--ink);
     font-family:"Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,system-ui,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;
     font-size:16px;line-height:1.5;-webkit-font-smoothing:antialiased;letter-spacing:-.012em;
@@ -58,7 +57,7 @@
   .app{width:100%;max-width:760px;margin:0 auto;padding:0 16px 56px}
 
   /* ── 상단 바 ─────────────────────────── */
-  .top{position:sticky;top:0;z-index:30;background:rgba(255,252,240,.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+  .top{position:sticky;top:0;z-index:30;background:rgba(255,255,255,.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
   .top-in{max-width:760px;margin:0 auto;padding:12px 16px;display:flex;align-items:center;gap:12px}
   .brand{display:flex;align-items:center;gap:11px;min-width:0}
   .brand-icon{width:40px;height:40px;border-radius:13px;display:block;box-shadow:0 2px 8px rgba(202,138,4,.22)}
@@ -192,7 +191,7 @@
 <header class="top">
   <div class="top-in">
     <div class="brand">
-      <img class="brand-icon" src="./icon.png" alt="">
+      <img class="brand-icon" src="./icon-192.png?v=2" alt="" width="40" height="40">
       <div>
         <h1>핏자 쪽지함</h1>
         <p>질문을 올려 두면 폰의 피클이 답을 달아 줘요</p>
@@ -212,7 +211,7 @@
 <!-- ── 잠금 화면 ── -->
 <section class="app" id="lock">
   <div class="card lock-card">
-    <img class="lock-icon" src="./icon.png" alt="">
+    <img class="lock-icon" src="./icon-192.png?v=2" alt="" width="76" height="76">
     <h2 class="lock-title">핏자 쪽지함</h2>
     <p class="lock-sub">4자리 PIN을 입력하면 열려요.<br>한 번 열면 이 PC에서는 계속 기억해 둘게요.</p>
 
@@ -279,7 +278,7 @@
   </p>
 
   <div id="list" style="margin-top:12px"></div>
-  <p class="empty" id="empty" hidden><img src="./icon.png" alt="">아직 주고받은 쪽지가 없어요.<br>위에 첫 질문을 남겨 보세요.</p>
+  <p class="empty" id="empty" hidden><img src="./icon-192.png?v=2" alt="">아직 주고받은 쪽지가 없어요.<br>위에 첫 질문을 남겨 보세요.</p>
 </div>
 
 <div id="toast" role="status" aria-live="polite"><span class="ic">✓</span><span id="toastText"></span></div>
@@ -486,7 +485,7 @@
     if (state.items.length > 0 && items.length === 0) {
       emptyEl.innerHTML = '이 조건에 해당하는 쪽지가 없어요.';
     } else if (state.items.length === 0) {
-      emptyEl.innerHTML = '<img src="./icon.png" alt="">아직 주고받은 쪽지가 없어요.<br>위에 첫 질문을 남겨 보세요.';
+      emptyEl.innerHTML = '<img src="./icon-192.png?v=2" alt="">아직 주고받은 쪽지가 없어요.<br>위에 첫 질문을 남겨 보세요.';
     }
     document.querySelectorAll(".chip").forEach(function (c) {
       c.setAttribute("aria-pressed", c.dataset.f === state.filter ? "true" : "false");
