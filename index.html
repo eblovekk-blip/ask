@@ -63,7 +63,17 @@
   .brand-icon{width:40px;height:40px;border-radius:13px;display:block;box-shadow:0 2px 8px rgba(202,138,4,.22)}
   .brand h1{margin:0;font-size:17.5px;font-weight:700;letter-spacing:-.03em;color:var(--ink-strong)}
   .brand p{margin:1px 0 0;font-size:12.5px;color:var(--muted);font-weight:500}
-  .top-actions{margin-left:auto;display:flex;align-items:center;gap:8px}
+  /* ── 인스팅트 쪽지함 전환 ──────────────── */
+  .switch-link{margin-left:auto;display:inline-flex;align-items:center;gap:5px;height:34px;padding:0 12px;
+    border-radius:999px;border:1.4px solid #F0D98A;background:var(--butter-soft);color:#7A5A05;
+    font-size:12.8px;font-weight:700;letter-spacing:-.02em;text-decoration:none;white-space:nowrap;
+    transition:background .16s,border-color .16s,transform .12s}
+  .switch-link:hover{background:#FDF3B8;border-color:#E9C95E}
+  .switch-link:active{transform:scale(.97)}
+  .switch-link .who{font-weight:800}
+  .switch-link .arrow{font-size:13px;line-height:1}
+  .top-actions{display:flex;align-items:center;gap:8px}
+  .top-actions[hidden]{display:none}
   .icon-btn{width:38px;height:38px;border-radius:11px;display:grid;place-items:center;border:1px solid var(--line);background:var(--card);color:var(--muted)}
   .icon-btn:hover{background:var(--butter-tint);color:var(--butter-deep)}
   .icon-btn svg{width:18px;height:18px}
@@ -216,6 +226,8 @@
     .search-row{padding:0 12px 9px}
     .item-top .right{gap:5px}
     .brand p{display:none}
+    .brand h1{font-size:16px}
+    .switch-link{height:32px;padding:0 10px;font-size:12.2px}
     .ask{padding:14px}
     .chips{margin-left:0;width:100%}
     .chip{flex:1}
@@ -234,6 +246,7 @@
         <p>질문을 올려 두면 폰의 피클이 답을 달아 줘요</p>
       </div>
     </div>
+    <a class="switch-link" href="./remi/" title="인스팅트 비서(레미) 쪽지함으로 이동" aria-label="인스팅트 비서 레미 쪽지함으로 이동"><span class="who">인스팅트</span><span>쪽지함</span><span class="arrow" aria-hidden="true">→</span></a>
     <div class="top-actions" id="topActions" hidden>
       <button class="icon-btn sm" id="btnSearch" title="검색" aria-label="검색" aria-expanded="false">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7.2"/><path d="m16.4 16.4 4.4 4.4"/></svg>
