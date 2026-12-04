@@ -17,6 +17,8 @@
 <meta name="mobile-web-app-capable" content="yes">
 <link rel="manifest" href="./manifest.json">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="preconnect" href="https://script.google.com" crossorigin>
+<link rel="dns-prefetch" href="https://script.googleusercontent.com">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <style>
   :root{
@@ -220,6 +222,12 @@
   #toast.warn{background:#8C3524;color:#FFEDE7}
   #toast .ic{font-size:16px;line-height:1}
 
+  /* ── 저장된 PIN이 있으면 첫 프레임부터 잠금 화면을 감춘다 ── */
+  /* (head의 인라인 스크립트가 html.has-pin 을 붙인다 → 잠금 화면 깜빡임 0) */
+  html.has-pin #lock{display:none !important}
+  html.has-pin #app[hidden]{display:block !important}
+  html.has-pin #topActions[hidden]{display:flex !important}
+
   @media (max-width:520px){
     .app{padding:0 12px 44px}
     .top-in{padding:10px 12px}
@@ -234,6 +242,15 @@
     .item{padding:13px 13px}
   }
 </style>
+<script>
+/* 저장된 PIN이 있으면 첫 페인트 전에 잠금 화면을 지운다 — 돌아올 때 잠금 화면·로딩이 1프레임도 안 보이게 */
+(function () {
+  try {
+    var p = localStorage.getItem("ask.pin");
+    if (p && /^\d{4}$/.test(p)) document.documentElement.classList.add("has-pin");
+  } catch (e) {}
+})();
+</script>
 </head>
 <body>
 
@@ -368,6 +385,8 @@
   var EXEC = "https://script.google.com/macros/s/AKfycbyHqVt4HJjj7znQ24_ND9laPiLduDIZUo5SjEuorVbbrzJt8vA14F1JM7wUDIocBTh3bA/exec";
   var PIN_KEY = "ask.pin";
   var AUTO_KEY = "ask.auto";
+  var CACHE_KEY = "ask.cache.v1";      // 마지막으로 받은 목록 — 돌아올 때 바로 그려서 기다림 없이 연다
+  var CACHE_MAX = 900000;             // 캐시 글자수 상한(localStorage 용량 보호)
 
   var state = { pin: "", items: [], pending: 0, filter: "all", auto: true, busy: false, loading: false, at: null, q: "", img: "", imgBusy: false, images: {} };
 
@@ -379,6 +398,54 @@
   var ta = $("q"), qCount = $("qCount"), btnAsk = $("btnAsk");
   var toastEl = $("toast"), toastText = $("toastText");
   var searchInput = $("searchInput"), searchRow = $("searchRow"), searchCount = $("searchCount");
+
+  // ── 목록 캐시(즉시 열기) ───────────────────
+  // 사진(data URL)은 빼고 저장한다 — 캐시가 커지지 않고, 사진은 뒤이은 새로고침에서 채워진다.
+  function saveCache() {
+    try {
+      var items = state.items.slice(0, 40).map(function (it) {
+        return { id: it.id, status: it.status, question: it.question || "", answer: it.answer || "",
+                 created_at: it.created_at || "", answered_at: it.answered_at || "",
+                 starred: !!it.starred, has_image: !!(it.has_image || it.image) };
+      });
+      var payload = { at: Date.now(), pending: state.pending || 0, items: items };
+      var raw = JSON.stringify(payload);
+      while (raw.length > CACHE_MAX && items.length > 1) {
+        items.pop();
+        payload.items = items;
+        raw = JSON.stringify(payload);
+      }
+      if (raw.length > CACHE_MAX) {
+        items.forEach(function (it) {
+          if (it.question.length > 4000) it.question = it.question.slice(0, 4000) + "…";
+          if (it.answer.length > 4000) it.answer = it.answer.slice(0, 4000) + "…";
+        });
+        raw = JSON.stringify(payload);
+      }
+      localStorage.setItem(CACHE_KEY, raw);
+    } catch (e) {
+      try { localStorage.removeItem(CACHE_KEY); } catch (e2) {}
+    }
+  }
+  function readCache() {
+    try {
+      var raw = localStorage.getItem(CACHE_KEY);
+      if (!raw) return false;
+      var c = JSON.parse(raw);
+      if (!c || !c.items || !c.items.length) return false;
+      state.items = c.items;
+      state.pending = c.pending || 0;
+      state.at = c.at ? new Date(c.at) : null;
+      return true;
+    } catch (e) { return false; }
+  }
+  function clearCache() {
+    try { localStorage.removeItem(CACHE_KEY); } catch (e) {}
+  }
+  function dropSaved() {
+    try { localStorage.removeItem(PIN_KEY); } catch (e) {}
+    clearCache();
+  }
 
   function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
   function esc(s) {
@@ -467,6 +534,7 @@
     state.items = items;
     state.pending = d.pending || 0;
     state.at = new Date();
+    saveCache();
     return true;
   }
 
@@ -474,12 +542,14 @@
   function showApp() {
     lockEl.hidden = true;
     appEl.hidden = false;
+    document.documentElement.classList.add("has-pin");
     $("topActions").hidden = false;
     $("autoToggle").checked = state.auto;
   }
   function showLock(msg) {
     appEl.hidden = true;
     lockEl.hidden = false;
+    document.documentElement.classList.remove("has-pin");
     $("topActions").hidden = true;
     closeSearch();
     if (!$("light").hidden) closeLight();
@@ -686,8 +756,11 @@
         render();
         if (!silent) toast("새로고침했어요" + (state.pending ? " · 답변 대기 " + state.pending + "건" : ""));
       } else if (d && d.error === "INVALID_PIN") {
-        try { localStorage.removeItem(PIN_KEY); } catch (e) {}
+        dropSaved();
         state.pin = "";
+        state.items = [];
+        state.pending = 0;
+        render();
         showLock("다시 PIN을 입력해 주세요.");
       }
     } catch (e) {
@@ -1019,8 +1092,9 @@
   });
   $("btnRefresh").addEventListener("click", function () { refresh(false); });
   $("btnLock").addEventListener("click", function () {
-    try { localStorage.removeItem(PIN_KEY); } catch (e) {}
-    state.pin = ""; state.items = []; state.pending = 0;
+    dropSaved();
+    state.pin = ""; state.items = []; state.pending = 0; state.images = {};
+    render();
     showLock("잠갔어요");
   });
   $("autoToggle").addEventListener("change", function () {
@@ -1036,27 +1110,40 @@
   }, 30000);
 
   // ── 시작 ───────────────────────────────────
+  // 저장된 PIN이 있으면 캐시된 목록으로 즉시 본문을 그리고, 최신 목록은 뒤에서 조용히 받아온다.
   (async function init() {
     try { var a = localStorage.getItem(AUTO_KEY); if (a === "0") state.auto = false; } catch (e) {}
     $("autoToggle").checked = state.auto;
+
     var saved = null;
     try { saved = localStorage.getItem(PIN_KEY); } catch (e) {}
     if (saved && /^\d{4}$/.test(saved)) {
-      pinMsg.textContent = "여는 중…";
-      pinMsg.className = "pin-msg";
+      // 1) 잠금 화면 없이 바로 본문 (head 인라인 스크립트가 이미 잠금 화면을 감춰 두었다)
+      state.pin = saved;
+      var hadCache = readCache();
+      showApp();
+      render();
+
+      // 2) 최신 목록은 뒤에서 조용히 확인 — 실패해도 캐시 화면을 그대로 둔다
       try {
         var d = await fetchList(saved);
         if (d && d.ok) {
-          state.pin = saved;
           applyList(d);
-          showApp(); render();
-          return;
+          render();
+        } else if (d && d.error === "INVALID_PIN") {
+          dropSaved();
+          state.pin = ""; state.items = []; state.pending = 0; state.images = {};
+          render();
+          showLock("PIN이 바뀌었어요. 다시 입력해 주세요.");
+        } else if (!hadCache) {
+          toast("목록을 불러오지 못했어요. 잠시 뒤 새로고침해 주세요.", "warn");
         }
-        if (d && d.error === "INVALID_PIN") { try { localStorage.removeItem(PIN_KEY); } catch (e) {} }
-      } catch (e) { /* 오프라인이면 잠금 화면에서 다시 시도 */ }
-      pinMsg.textContent = "";
-      pinMsg.className = "pin-msg";
+      } catch (e) {
+        if (!hadCache) toast("연결이 안 됐어요. 잠시 뒤 새로고침해 주세요.", "warn");
+      }
+      return;
     }
+
     showLock("");
     if (window.matchMedia && window.matchMedia("(pointer:fine)").matches) {
       try { pinInput.focus({ preventScroll: true }); } catch (e) {}
