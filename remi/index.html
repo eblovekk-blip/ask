@@ -33,11 +33,32 @@ button:disabled{opacity:.5}
 #prev img{max-width:140px;border-radius:8px;display:block;margin-top:6px}
 label.auto{display:flex;align-items:center;gap:4px;cursor:pointer;font-size:12px;color:#888;user-select:none}
 #sq{border:1.5px solid #c4c9da;border-radius:10px;padding:5px 10px;font:inherit;font-size:13px;width:130px;min-width:0}
+/* 상단 바 — 핏자 쪽지함으로 돌아가기 */
+.top{position:sticky;top:0;z-index:30;background:rgba(255,255,255,.93);backdrop-filter:blur(10px);border-bottom:1px solid #e3e7ef}
+.top-in{max-width:760px;margin:0 auto;padding:9px 16px;display:flex;align-items:center;gap:10px}
+.back-link{display:inline-flex;align-items:center;gap:5px;height:34px;padding:0 12px;border-radius:999px;border:1.4px solid #cfe8da;background:#eaf7ef;color:#1f7a45;font-size:12.8px;font-weight:700;letter-spacing:-.02em;text-decoration:none;white-space:nowrap;transition:background .16s,border-color .16s,transform .12s}
+.back-link:hover{background:#dcf1e5;border-color:#b5dcc6}
+.back-link:active{transform:scale(.97)}
+.back-link .arrow{font-size:13px;line-height:1}
+.crumb{margin-left:auto;display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;color:#8a93a6;white-space:nowrap}
+.crumb i{width:7px;height:7px;border-radius:50%;background:#2e9e5b;display:block}
+#lock{margin-top:30px}
+@media (max-width:420px){
+  .back-link{height:32px;padding:0 10px;font-size:12.2px}
+  .crumb{font-size:12px}
+  #lock{margin-top:22px}
+}
 </style>
 </head>
 <body>
+<header class="top">
+  <div class="top-in">
+    <a class="back-link" href="../" title="핏자 쪽지함으로 돌아가기" aria-label="핏자 쪽지함으로 돌아가기"><span class="arrow" aria-hidden="true">←</span><span>핏자 쪽지함</span></a>
+    <span class="crumb"><i aria-hidden="true"></i>레미</span>
+  </div>
+</header>
 <div class="app">
-<div id="lock" class="card" style="text-align:center;margin-top:40px">
+<div id="lock" class="card" style="text-align:center">
   <h1>레미 쪽지함</h1>
   <p class="meta">PIN을 입력하세요 (한 번만 치면 기억해요)</p>
   <input id="pin" type="password" inputmode="numeric" autocomplete="off" maxlength="12">
