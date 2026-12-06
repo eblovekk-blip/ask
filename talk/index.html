@@ -990,6 +990,10 @@
       if (!m) { state.replyTo = ""; chip.hidden = true; return; }
       $("replyText").textContent = WHO[m.f].name + "에게 답장 · " + ((m.body || "").slice(0, 40) || "사진");
       chip.hidden = false;
+      // 답장할 때는 받는 사람을 그 글 쓴 사람으로 맞춰 둔다
+      var tsel = $("target"), want = m.f !== $("sender").value ? m.f : "";
+      var can = Array.prototype.some.call(tsel.options, function (o) { return o.value === want && !o.disabled; });
+      tsel.value = can ? want : "";
       try { $("txt").focus(); } catch (e) {}
     } else chip.hidden = true;
   }
