@@ -74,6 +74,14 @@
   .switch-link:active{transform:scale(.97)}
   .switch-link .who{font-weight:800}
   .switch-link .arrow{font-size:13px;line-height:1}
+  /* ── 쪽지함 이동 (핏자·레미·대화방) ────── */
+  .nav-row{max-width:760px;margin:0 auto;padding:0 16px 10px;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
+  .nav-row::-webkit-scrollbar{display:none}
+  .nav-pill{display:inline-flex;align-items:center;gap:5px;height:30px;padding:0 11px;border-radius:999px;
+    border:1.3px solid var(--hair-2);background:var(--card);color:var(--muted);
+    font-size:12.4px;font-weight:700;letter-spacing:-.02em;white-space:nowrap;text-decoration:none}
+  .nav-pill:hover{background:var(--butter-tint);color:var(--butter-deep);border-color:var(--butter)}
+  .nav-pill.current{background:var(--butter-soft);color:#7A5A05;border-color:#F0D98A}
   .top-actions{display:flex;align-items:center;gap:8px}
   .top-actions[hidden]{display:none}
   .icon-btn{width:38px;height:38px;border-radius:11px;display:grid;place-items:center;border:1px solid var(--line);background:var(--card);color:var(--muted)}
@@ -236,6 +244,8 @@
     .brand p{display:none}
     .brand h1{font-size:16px}
     .switch-link{height:32px;padding:0 10px;font-size:12.2px}
+    .nav-row{padding:0 12px 9px}
+    .nav-pill{height:28px;padding:0 9px;font-size:12px}
     .ask{padding:14px}
     .chips{margin-left:0;width:100%}
     .chip{flex:1}
@@ -263,7 +273,6 @@
         <p>질문을 올려 두면 폰의 피클이 답을 달아 줘요</p>
       </div>
     </div>
-    <a class="switch-link" href="./remi/" title="인스팅트 비서(레미) 쪽지함으로 이동" aria-label="인스팅트 비서 레미 쪽지함으로 이동"><span class="who">인스팅트</span><span>쪽지함</span><span class="arrow" aria-hidden="true">→</span></a>
     <div class="top-actions" id="topActions" hidden>
       <button class="icon-btn sm" id="btnSearch" title="검색" aria-label="검색" aria-expanded="false">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7.2"/><path d="m16.4 16.4 4.4 4.4"/></svg>
@@ -276,6 +285,11 @@
       </button>
     </div>
   </div>
+  <nav class="nav-row" aria-label="쪽지함 이동">
+    <span class="nav-pill current" aria-current="page">핏자 쪽지함</span>
+    <a class="nav-pill" href="./remi/" title="인스팅트 비서(레미) 쪽지함으로 이동">레미 쪽지함</a>
+    <a class="nav-pill" href="./talk/" title="은빈·핏자·인스팅트 셋이 함께 쓰는 대화방">💬 공동 대화방</a>
+  </nav>
   <div class="search-row" id="searchRow" hidden>
     <div class="search-box">
       <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7.2"/><path d="m16.4 16.4 4.4 4.4"/></svg>
@@ -522,7 +536,10 @@
     if (!d || !d.ok) return false;
     if (d.__seq && d.__seq < appliedSeq) return false;
     if (d.__seq) appliedSeq = d.__seq;
-    var items = d.items || [];
+    // 공동 대화방(/talk/) 글이 쪽지함 목록에 섞이지 않게 걸러 낸다
+    var items = (d.items || []).filter(function (x) {
+      return String(x.question || "").indexOf("[[TALK1]]") < 0;
+    });
     var keep = {};
     for (var i = 0; i < items.length; i++) {
       var it = items[i];
@@ -532,7 +549,8 @@
     }
     Object.keys(state.images).forEach(function (k) { if (!keep[k]) delete state.images[k]; });
     state.items = items;
-    state.pending = d.pending || 0;
+    // 대기 수도 대화방 글을 뺀 숫자로 다시 센다
+    state.pending = items.filter(function (x) { return x.status !== "done"; }).length;
     state.at = new Date();
     saveCache();
     return true;
