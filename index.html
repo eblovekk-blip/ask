@@ -289,6 +289,7 @@
     <span class="nav-pill current" aria-current="page">핏자 쪽지함</span>
     <a class="nav-pill" href="./remi/" title="인스팅트 비서(레미) 쪽지함으로 이동">레미 쪽지함</a>
     <a class="nav-pill" href="./talk/" title="은빈·핏자·인스팅트 셋이 함께 쓰는 대화방">💬 공동 대화방</a>
+    <a class="nav-pill" href="./box/" title="은빈·레미·핏자가 함께 쓰는 포스트잇 보관함">📌 공동 보관함</a>
   </nav>
   <div class="search-row" id="searchRow" hidden>
     <div class="search-box">
@@ -536,9 +537,10 @@
     if (!d || !d.ok) return false;
     if (d.__seq && d.__seq < appliedSeq) return false;
     if (d.__seq) appliedSeq = d.__seq;
-    // 공동 대화방(/talk/) 글이 쪽지함 목록에 섞이지 않게 걸러 낸다
+    // 공동 대화방(/talk/)·공동 보관함(/box/) 글은 쪽지함 목록에 섞이지 않게 걸러 낸다
     var items = (d.items || []).filter(function (x) {
-      return String(x.question || "").indexOf("[[TALK1]]") < 0;
+      var q = String(x.question || "").replace(/^\s+/, "");
+      return q.indexOf("[[TALK1]]") < 0 && q.indexOf("[[BOX1]]") < 0;
     });
     var keep = {};
     for (var i = 0; i < items.length; i++) {

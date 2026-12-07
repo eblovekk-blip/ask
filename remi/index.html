@@ -58,6 +58,7 @@ label.auto{display:flex;align-items:center;gap:4px;cursor:pointer;font-size:12px
   <div class="top-in">
     <a class="back-link" href="../" title="핏자 쪽지함으로 돌아가기" aria-label="핏자 쪽지함으로 돌아가기"><span class="arrow" aria-hidden="true">←</span><span>핏자 쪽지함</span></a>
     <a class="talk-link" href="../talk/" title="은빈·핏자·인스팅트 공동 대화방">💬 대화방</a>
+    <a class="talk-link" href="../box/" title="은빈·레미·핏자 공동 보관함">📌 보관함</a>
     <span class="crumb"><i aria-hidden="true"></i>레미</span>
   </div>
 </header>
@@ -106,6 +107,8 @@ function esc(s){return String(s).replace(/[&<>]/g,function(c){return {"&":"&amp;
 function imgId(u){var m=String(u||"").match(/\/d\/([^\/]+)/);return m?m[1]:""}
 function render(items){
   window._items = items;
+  // 공동 보관함([[BOX1]])·대화방([[TALK1]]) 글은 레미 쪽지함에 보이지 않게 한다
+  items = items.filter(function(it){return String(it.text||"").replace(/^\s+/,"").indexOf("[[")!==0});
   var shown = filterStar ? items.filter(function(it){return it.star}) : items;
   if(searchTerm){var tl=searchTerm.toLowerCase();shown=shown.filter(function(it){return String(it.text||"").toLowerCase().indexOf(tl)>=0||String(it.answer||"").toLowerCase().indexOf(tl)>=0})}
   var h="";
