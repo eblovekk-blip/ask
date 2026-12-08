@@ -11,10 +11,14 @@
 //   · qna_star : 중요 표시 켜기/끄기
 //   · qnaPrune_: created_at 기준 30일 지난 쪽지 중 별 없는 것만 자동 삭제
 //   · qna_add  : 사진만 있어도 등록 가능(image 는 data:image/jpeg;base64,...)
+//
+//  v3 (2026-12-08)
+//   · edited_at(고친 시각) 열 추가 — 기존 8열 시트는 자동으로 확장
+//   · qna_update : 쪽지 본문 고치기 (id·created_at·별표·답변·사진은 그대로 둔다)
 // ─────────────────────────────────────────────────────────────
 
 var QNA_SHEET = 'pc_qna';
-var QNA_HEADERS = ['id', 'status', 'question', 'answer', 'created_at', 'answered_at', 'starred', 'image'];
+var QNA_HEADERS = ['id', 'status', 'question', 'answer', 'created_at', 'answered_at', 'starred', 'image', 'edited_at'];
 var QNA_MAX_TEXT = 45000;   // 시트 한 칸(50,000자) 제한보다 조금 여유
 var QNA_MAX_IMAGE = 46000;  // 사진 data URL 도 같은 칸 제한
 var QNA_KEEP_DAYS = 30;     // 1달 지나면 자동 삭제 (별 표시한 쪽지는 예외)
@@ -149,6 +153,7 @@ function qnaList_(p) {
         created_at: qnaDate_(row[4]),
         answered_at: qnaDate_(row[5]),
         starred: star,
+        edited_at: qnaDate_(row[qnaCol_('edited_at') - 1]),
         has_image: !!img,
         image: noImage ? '' : img
       });
@@ -242,6 +247,37 @@ function qnaAnswer_(p) {
   }
 }
 
+// 쪽지 본문 고치기 (v3). id·created_at·별표·답변·사진은 건드리지 않고 question 만 바꾼다.
+function qnaUpdate_(p) {
+  var lock = LockService.getScriptLock();
+  try {
+    lock.waitLock(20000);
+    var id = String(p.id || '').trim();
+    if (!id) return { ok: false, error: 'MISSING_ID' };
+    var q = String(p.question == null ? '' : p.question).replace(/\r\n/g, '\n');
+    q = q.replace(/^\s+/, '').replace(/\s+$/, '');
+    if (!q) return { ok: false, error: 'EMPTY_QUESTION' };
+    if (q.length > QNA_MAX_TEXT) return { ok: false, error: 'TOO_LONG', length: q.length };
+
+    var sh = qnaSheet_();
+    var row = qnaFindRow_(sh, id);
+    if (!row) return { ok: false, error: 'NOT_FOUND', id: id };
+    var before = String(sh.getRange(row, qnaCol_('question')).getValue() || '');
+    if (before === q) return { ok: true, id: id, edited_at: qnaDate_(sh.getRange(row, qnaCol_('edited_at')).getValue()), unchanged: true };
+
+    var now = qnaNow_();
+    var cell = sh.getRange(row, qnaCol_('question'));
+    cell.setNumberFormat('@');       // '=' 등으로 시작해도 수식이 아니라 글자로
+    cell.setValue(q);
+    var stamp = sh.getRange(row, qnaCol_('edited_at'));
+    stamp.setNumberFormat('@');
+    stamp.setValue(now);
+    return { ok: true, id: id, edited_at: now, status: String(sh.getRange(row, qnaCol_('status')).getValue() || '') };
+  } finally {
+    try { lock.releaseLock(); } catch (e) {}
+  }
+}
+
 // 한 건 삭제
 function qnaDelete_(p) {
   var lock = LockService.getScriptLock();
@@ -267,6 +303,7 @@ function qnaDispatch_(action, p) {
     case 'qna_answer': return qnaAnswer_(p);
     case 'qna_star':   return qnaStar_(p);
     case 'qna_delete': return qnaDelete_(p);
+    case 'qna_update': return qnaUpdate_(p);
     default:           return { ok: false, error: 'UNKNOWN_ACTION', message: action };
   }
 }
