@@ -186,7 +186,7 @@ function qnaAdd_(p) {
     if (row < 2) row = 2;
     var range = sh.getRange(row, 1, 1, QNA_HEADERS.length);
     range.setNumberFormat('@');          // '=' 등으로 시작해도 수식이 아니라 글자로
-    var vals = [];
+    var vals = new Array(QNA_HEADERS.length);   // 칸 수(9)와 정확히 맞춰야 setValues 가 된다
     vals[qnaCol_('id') - 1] = id;
     vals[qnaCol_('status') - 1] = 'pending';
     vals[qnaCol_('question') - 1] = q;
@@ -195,6 +195,7 @@ function qnaAdd_(p) {
     vals[qnaCol_('answered_at') - 1] = '';
     vals[qnaCol_('starred') - 1] = false;
     vals[qnaCol_('image') - 1] = img;
+    vals[qnaCol_('edited_at') - 1] = '';
     range.setValues([vals]);
     return { ok: true, id: id, status: 'pending', created_at: now, has_image: !!img };
   } finally {
