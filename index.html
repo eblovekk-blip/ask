@@ -662,13 +662,23 @@
   // 재질문은 부모 id(parent_id)를 단 새 쪽지 한 건이다. 목록에서는 부모 카드 아래에 붙여 그린다.
   // 부모가 목록에 없으면(지워졌거나 보관함으로 옮겨졌으면) 혼자 카드로 선다.
   function threadOf(rows) {
-    var inList = {};
-    for (var i = 0; i < rows.length; i++) inList[rows[i].id] = 1;
+    var inList = {}, parentOf = {};
+    for (var i = 0; i < rows.length; i++) {
+      inList[rows[i].id] = 1;
+      parentOf[rows[i].id] = String(rows[i].parent_id || "");
+    }
+    // 부모는 한 단계만 — 부모가 또 다른 쪽지의 재질문이면(깊이 2 이상) 혼자 카드로 보여 준다
+    function rootParentOf(id) {
+      var p = parentOf[id] || "";
+      if (!p || p === id || !inList[p]) return "";
+      var gp = parentOf[p] || "";
+      return (gp && gp !== p && inList[gp]) ? "" : p;
+    }
     var kids = {}, roots = [];
     for (var j = 0; j < rows.length; j++) {
       var it = rows[j];
-      var pid = String(it.parent_id || "");
-      if (pid && pid !== it.id && inList[pid]) {
+      var pid = rootParentOf(it.id);
+      if (pid) {
         if (!kids[pid]) kids[pid] = [];
         kids[pid].push(it);
       } else {
