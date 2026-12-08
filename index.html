@@ -967,6 +967,8 @@
     var filtered = (state.q || "").trim() !== "";
     if (filtered) items = items.filter(matchesSearch);
     if (searchCount) searchCount.textContent = filtered ? items.length + "건" : "";
+    // 필터·검색으로 고치는 쪽지가 화면에서 빠졌으면 편집을 닫는다(자동 새로고침이 막히지 않게)
+    if (state.editing !== null && !items.some(function (x) { return x.id === state.editing; })) state.editing = null;
 
     listEl.innerHTML = items.map(function (it) {
       var done = it.status === "done";
