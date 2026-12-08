@@ -45,6 +45,13 @@ label.auto{display:flex;align-items:center;gap:4px;cursor:pointer;font-size:12px
 .talk-link{display:inline-flex;align-items:center;gap:5px;height:34px;padding:0 12px;border-radius:999px;border:1.4px solid #f0d98a;background:#fef9c3;color:#7a5a05;font-size:12.8px;font-weight:700;letter-spacing:-.02em;text-decoration:none;white-space:nowrap}
 .talk-link:hover{background:#fdf3b8;border-color:#e9c95e}
 #lock{margin-top:30px}
+.tab-btn{background:#e6f5ec;color:#1f7a45}
+.tab-btn.on{background:#2e9e5b;color:#fff}
+.mchip{font-size:11px;border-radius:20px;padding:2px 9px;font-weight:600}
+.mchip.shop{background:#ffe3ec;color:#b03060}
+.mchip.etc{background:#e3ecff;color:#2b4a9e}
+.mbody{white-space:pre-wrap;word-break:break-word;margin:8px 0 2px}
+#bcat,#bauthor{font:inherit;font-size:13px;border:1.5px solid #c4c9da;border-radius:10px;padding:6px 8px;background:#fff}
 @media (max-width:420px){
   .back-link{height:32px;padding:0 10px;font-size:12.2px}
   .talk-link{height:32px;padding:0 10px;font-size:12.2px}
@@ -73,6 +80,8 @@ label.auto{display:flex;align-items:center;gap:4px;cursor:pointer;font-size:12px
 <div id="main" hidden>
   <div class="row" style="margin:0 0 2px"><h1 style="margin:0">레미 쪽지함</h1></div>
   <p class="meta" style="margin:0 0 12px">질문을 남기면 폰의 레미가 답해줘요</p>
+  <div class="row" style="margin:0 0 12px"><button class="tab-btn on" id="tabMail" type="button">✉️ 쪽지함</button><button class="tab-btn" id="tabBox" type="button">📌 보관함</button></div>
+  <div id="viewMail">
   <div class="card">
     <textarea id="q" placeholder="질문이나 긴 글을 붙여넣으세요 (Ctrl+Enter로 보내기)"></textarea>
     <div class="row">
@@ -86,6 +95,18 @@ label.auto{display:flex;align-items:center;gap:4px;cursor:pointer;font-size:12px
   </div>
   <div class="row" style="margin:0 0 8px"><b>내 질문</b><button class="ghost on" id="fltAll" type="button">전체</button><button class="ghost" id="fltStar" type="button">⭐ 중요</button><input id="sq" type="search" placeholder="검색"><button class="ghost" id="sgo" type="button">검색</button><span class="sp"></span><label class="auto"><input type="checkbox" id="auto"> 30초 자동</label><span class="meta" id="upd"></span><button class="ghost" id="ref">새로고침</button></div>
   <div id="list"></div>
+  </div>
+  <div id="viewBox" hidden>
+  <div class="card" id="bcompose">
+    <div class="row" style="margin:0 0 8px"><b id="bmode">새 메모</b><span class="sp"></span><button class="ghost" id="bcancel" type="button" hidden>수정 취소</button></div>
+    <div class="row" style="margin:0 0 8px"><select id="bcat"><option value="쇼핑">쇼핑</option><option value="기타">기타</option></select><select id="bauthor"><option value="은빈">은빈</option><option value="레미">레미</option></select></div>
+    <textarea id="btext" placeholder="보관할 내용을 적거나 붙여넣으세요"></textarea>
+    <div class="row"><span class="meta" id="bcnt">0자</span><span class="sp"></span><button id="bsave">저장</button></div>
+    <div id="bmsg" class="err"></div>
+  </div>
+  <div class="row" style="margin:0 0 8px"><b>보관함</b><button class="ghost on" id="bfltAll" type="button">전체</button><button class="ghost" id="bfltStar" type="button">⭐ 중요</button><button class="ghost" id="bfltShop" type="button">쇼핑</button><button class="ghost" id="bfltEtc" type="button">기타</button></div>
+  <div id="blist"></div>
+  </div>
 </div>
 </div>
 <script>
@@ -107,6 +128,7 @@ function esc(s){return String(s).replace(/[&<>]/g,function(c){return {"&":"&amp;
 function imgId(u){var m=String(u||"").match(/\/d\/([^\/]+)/);return m?m[1]:""}
 function render(items){
   window._items = items;
+  renderBox(items);
   // 공동 보관함([[BOX1]])·대화방([[TALK1]]) 글은 레미 쪽지함에 보이지 않게 한다
   items = items.filter(function(it){return String(it.text||"").replace(/^\s+/,"").indexOf("[[")!==0});
   var shown = filterStar ? items.filter(function(it){return it.star}) : items;
@@ -234,7 +256,91 @@ $("list").addEventListener("click",function(e){
     api({action:"star",id:s,star:it2.star}).then(function(r){if(!r.ok)load()}).catch(function(){load()})}
 });
 try{var s=localStorage.getItem(KEY);if(s){pin=s;enter()}}catch(e){}
+
+/* ── 보관함 ── */
+var boxFilter = "all";
+var editingId = null;
+function isBoxItem(it){return String(it.text||"").replace(/^\s+/,"").indexOf("[[BOX1]]")===0}
+function parseBox(it){
+  var raw = String(it.text||"").replace(/^\s*\[\[BOX1\]\]\s*/,"");
+  var nl = raw.indexOf("\n");
+  var metaLine = nl>=0 ? raw.slice(0,nl) : raw;
+  var body = nl>=0 ? raw.slice(nl+1) : "";
+  var meta = {};
+  try{ meta = JSON.parse(metaLine) }catch(e){ body = raw }
+  return {cat: meta.cat||"기타", author: meta.author||"은빈", body: body};
+}
+function renderBox(items){
+  if(!$("blist"))return;
+  var memos = (items||[]).filter(isBoxItem);
+  var shown = memos;
+  if(boxFilter==="star") shown = memos.filter(function(it){return it.star});
+  else if(boxFilter==="쇼핑"||boxFilter==="기타") shown = memos.filter(function(it){return parseBox(it).cat===boxFilter});
+  var h="";
+  shown.forEach(function(it){
+    var m = parseBox(it);
+    h+='<div class="card"><div class="row" style="margin:0"><button class="star'+(it.star?' on':'')+'" data-bstar="'+it.id+'" title="중요 표시">'+(it.star?'★':'☆')+'</button>'
+      +'<span class="mchip '+(m.cat==="쇼핑"?"shop":"etc")+'">'+esc(m.cat)+'</span><span class="meta">'+esc(m.author)+' · '+esc(it.time)+'</span><span class="sp"></span>'
+      +'<button class="ghost" data-bedit="'+it.id+'">수정</button><button class="ghost" data-bdel="'+it.id+'">삭제</button></div>'
+      +'<div class="mbody">'+esc(m.body)+'</div></div>';
+  });
+  $("blist").innerHTML = h || '<p class="meta">보관된 메모가 없어요.</p>';
+}
+function boxToday(){var d=new Date();function p(n){return (n<10?"0":"")+n}return d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate())}
+function boxReset(){
+  editingId=null;$("bmode").textContent="새 메모";$("bcancel").hidden=true;
+  $("btext").value="";$("bcnt").textContent="0자";$("bmsg").textContent="";
+}
+function boxSave(){
+  var t=$("btext").value.trim();if(!t)return;
+  $("bsave").disabled=true;$("bmsg").textContent="";
+  var meta={cat:$("bcat").value,author:$("bauthor").value,date:boxToday(),office_synced:false,color:"mint"};
+  var text="[[BOX1]] "+JSON.stringify(meta)+"\n"+t;
+  var oldId=editingId;
+  api({action:"add",text:text}).then(function(d){
+    if(!d.ok){$("bsave").disabled=false;$("bmsg").textContent="실패: "+(d.error||"");return}
+    if(oldId){api({action:"delete",id:oldId}).then(function(){$("bsave").disabled=false;boxReset();load()})}
+    else{$("bsave").disabled=false;boxReset();load()}
+  }).catch(function(){$("bsave").disabled=false;$("bmsg").textContent="저장 실패, 다시 눌러주세요"});
+}
+$("bsave").onclick=boxSave;
+$("bcancel").onclick=boxReset;
+$("btext").addEventListener("input",function(){$("bcnt").textContent=$("btext").value.length+"자"});
+function setBoxFilter(f){
+  boxFilter=f;
+  [["bfltAll","all"],["bfltStar","star"],["bfltShop","쇼핑"],["bfltEtc","기타"]].forEach(function(p){
+    $(p[0]).classList.toggle("on",p[1]===f);
+  });
+  renderBox(window._items||[]);
+}
+$("bfltAll").onclick=function(){setBoxFilter("all")};
+$("bfltStar").onclick=function(){setBoxFilter("star")};
+$("bfltShop").onclick=function(){setBoxFilter("쇼핑")};
+$("bfltEtc").onclick=function(){setBoxFilter("기타")};
+$("blist").addEventListener("click",function(e){
+  var st=e.target.getAttribute("data-bstar"),ed=e.target.getAttribute("data-bedit"),dl=e.target.getAttribute("data-bdel");
+  if(st){var it=window._items.filter(function(x){return x.id===st})[0];if(!it)return;
+    it.star=!it.star;renderBox(window._items);
+    api({action:"star",id:st,star:it.star}).then(function(r){if(!r.ok)load()}).catch(function(){load()})}
+  if(dl&&confirm("삭제할까요?"))api({action:"delete",id:dl}).then(function(){if(editingId===dl)boxReset();load()});
+  if(ed){var it2=window._items.filter(function(x){return x.id===ed})[0];if(!it2)return;
+    var m=parseBox(it2);
+    editingId=ed;$("bmode").textContent="메모 수정 중";$("bcancel").hidden=false;
+    $("bcat").value=m.cat;$("bauthor").value=m.author;$("btext").value=m.body;
+    $("bcnt").textContent=m.body.length+"자";$("bmsg").textContent="";
+    $("bcompose").scrollIntoView({behavior:"smooth",block:"start"});
+  }
+});
+function showTab(which){
+  var mail = which==="mail";
+  $("viewMail").hidden=!mail;$("viewBox").hidden=mail;
+  $("tabMail").classList.toggle("on",mail);$("tabBox").classList.toggle("on",!mail);
+  if(!mail)renderBox(window._items||[]);
+}
+$("tabMail").onclick=function(){showTab("mail")};
+$("tabBox").onclick=function(){showTab("box")};
 </script>
 </body>
 </html>
+
 
