@@ -33,6 +33,9 @@ button:disabled{opacity:.5}
 #prev img{max-width:140px;border-radius:8px;display:block;margin-top:6px}
 label.auto{display:flex;align-items:center;gap:4px;cursor:pointer;font-size:12px;color:#888;user-select:none}
 #sq{border:1.5px solid #c4c9da;border-radius:10px;padding:5px 10px;font:inherit;font-size:13px;width:130px;min-width:0}
+.reply{margin-top:8px;margin-left:10px;border-left:3px solid #cfe8da;padding-left:10px}
+.replybox{margin-top:8px;margin-left:10px}
+.replybox textarea{min-height:60px}
 /* 상단 바 — 핏자 쪽지함으로 돌아가기 */
 .top{position:sticky;top:0;z-index:30;background:rgba(255,255,255,.93);backdrop-filter:blur(10px);border-bottom:1px solid #e3e7ef}
 .top-in{max-width:760px;margin:0 auto;padding:9px 16px;display:flex;align-items:center;gap:10px}
@@ -83,6 +86,7 @@ label.auto{display:flex;align-items:center;gap:4px;cursor:pointer;font-size:12px
   <div class="row" style="margin:0 0 12px"><button class="tab-btn on" id="tabMail" type="button">✉️ 쪽지함</button><button class="tab-btn" id="tabBox" type="button">📌 보관함</button></div>
   <div id="viewMail">
   <div class="card">
+    <div class="row" id="qmode" style="margin:0 0 6px" hidden><b>쪽지 수정 중</b><span class="meta" id="qnote"></span><span class="sp"></span><button class="ghost" id="qcancel" type="button">수정 취소</button></div>
     <textarea id="q" placeholder="질문이나 긴 글을 붙여넣으세요 (Ctrl+Enter로 보내기)"></textarea>
     <div class="row">
       <input type="file" id="file" accept="image/*" hidden>
@@ -117,6 +121,9 @@ var pin = "";
 var imgData = null;
 var imgc = {};
 var filterStar = false;
+var editingQId = null;
+var replyTo = null;
+function qResetEdit(){editingQId=null;var m=$("qmode");if(m)m.hidden=true}
 var searchTerm = "";
 var autoTimer = null;
 function $(i){return document.getElementById(i)}
@@ -129,8 +136,16 @@ function imgId(u){var m=String(u||"").match(/\/d\/([^\/]+)/);return m?m[1]:""}
 function render(items){
   window._items = items;
   renderBox(items);
-  // 공동 보관함([[BOX1]])·대화방([[TALK1]]) 글은 레미 쪽지함에 보이지 않게 한다
+  // 답글([[RE:부모id]])은 부모 쪽지 아래에 묶어서 보여준다
+  var replies = {};
+  items.forEach(function(it){
+    var m = String(it.text||"").replace(/^\s+/,"").match(/^\[\[RE:([^\]]+)\]\]\s?/);
+    if(m){ (replies[m[1]] = replies[m[1]]||[]).push(it) }
+  });
+  Object.keys(replies).forEach(function(k){ replies[k].reverse() });
+  // 공동 보관함([[BOX1]])·대화방([[TALK1]])·답글 글은 레미 쪽지함 목록에 따로 보이지 않게 한다
   items = items.filter(function(it){return String(it.text||"").replace(/^\s+/,"").indexOf("[[")!==0});
+  var savedDraft = $("rtext") ? $("rtext").value : "";
   var shown = filterStar ? items.filter(function(it){return it.star}) : items;
   if(searchTerm){var tl=searchTerm.toLowerCase();shown=shown.filter(function(it){return String(it.text||"").toLowerCase().indexOf(tl)>=0||String(it.answer||"").toLowerCase().indexOf(tl)>=0})}
   var h="";
@@ -138,12 +153,20 @@ function render(items){
     var done = it.status==="답변완료";
     h+='<div class="card"><div class="row" style="margin:0"><button class="star'+(it.star?' on':'')+'" data-star="'+it.id+'" title="중요 표시">'+(it.star?'★':'☆')+'</button><span class="badge '+(done?"done":"wait")+'">'+(done?"답변 완료":"대기 중")+'</span><span class="meta">'+esc(it.time)+'</span><span class="sp"></span>'
       +(done?'<button class="ghost" data-copy="'+it.id+'">답변 복사</button>':'')
-      +'<button class="ghost" data-del="'+it.id+'">삭제</button></div>'
+      +'<button class="ghost" data-edit="'+it.id+'">수정</button><button class="ghost" data-del="'+it.id+'">삭제</button></div>'
       +(it.text?'<div class="q">'+esc(it.text)+'</div>':'')
       +(it.image?'<div class="meta" data-img="'+imgId(it.image)+'">이미지 불러오는 중…</div>':'')
-      +(done?'<div class="a" id="a_'+it.id+'">'+esc(it.answer)+'</div>':'')+'</div>';
+      +(done?'<div class="a" id="a_'+it.id+'">'+esc(it.answer)+'</div>':'')
+      +(replies[it.id]||[]).map(function(r){
+        var rdone = r.status==="답변완료";
+        return '<div class="reply"><div class="row" style="margin:0"><span class="badge '+(rdone?"done":"wait")+'">'+(rdone?"답변 완료":"대기 중")+'</span><span class="meta">'+esc(r.time)+'</span></div><div class="q">'+esc(String(r.text||"").replace(/^\s*\[\[RE:[^\]]+\]\]\s?/,""))+'</div>'+(rdone?'<div class="a">'+esc(r.answer)+'</div>':'')+'</div>';
+      }).join("")
+      +'<div class="row" style="margin-top:6px"><button class="ghost" data-reply="'+it.id+'">💬 추가 질문</button></div>'
+      +(replyTo===it.id?'<div class="replybox"><textarea id="rtext" placeholder="추가 질문을 적어주세요"></textarea><div class="row" style="margin-top:6px"><button id="rsend" data-parent="'+it.id+'">보내기</button><button class="ghost" id="rcancel" type="button">취소</button></div></div>':'')
+      +'</div>';
   });
   $("list").innerHTML = h || (searchTerm ? '<p class="meta">검색 결과가 없어요.</p>' : filterStar ? '<p class="meta">중요 표시한 질문이 없어요.</p>' : '<p class="meta">아직 질문이 없어요.</p>');
+  if(replyTo && $("rtext") && savedDraft) $("rtext").value = savedDraft;
   loadImages();
 }
 function loadImages(){
@@ -228,13 +251,16 @@ function send(){
   $("send").disabled=true;$("msg").textContent="";
   var body={action:"add",text:t};
   if(imgData){body.image=imgData;$("msg").textContent="이미지 올리는 중…"}
+  var editId=editingQId;
   api(body).then(function(d){
-    $("send").disabled=false;
-    if(d.ok){$("q").value="";$("cnt").textContent="0자";$("msg").textContent="";clearImg();load()}
-    else $("msg").textContent="실패: "+(d.error||"");
+    if(!d.ok){$("send").disabled=false;$("msg").textContent="실패: "+(d.error||"");return}
+    function fin(){$("send").disabled=false;$("q").value="";$("cnt").textContent="0자";$("msg").textContent="";clearImg();qResetEdit();load()}
+    if(editId)api({action:"delete",id:editId}).then(fin).catch(fin);
+    else fin();
   }).catch(function(){$("send").disabled=false;$("msg").textContent="전송 실패, 다시 눌러주세요"});
 }
 $("send").onclick=send;
+$("qcancel").onclick=function(){qResetEdit();$("q").value="";$("cnt").textContent="0자"};
 $("q").addEventListener("keydown",function(e){if(e.key==="Enter"&&(e.ctrlKey||e.metaKey))send()});
 $("q").addEventListener("input",function(){$("cnt").textContent=$("q").value.length+"자"});
 $("ref").onclick=load;
@@ -246,14 +272,35 @@ $("sq").addEventListener("keydown",function(e){if(e.key==="Enter")doSearch()});
 $("sq").addEventListener("input",function(){if(!this.value.trim()&&searchTerm){searchTerm="";render(window._items||[])}});
 $("auto").addEventListener("change",function(){setAuto(this.checked)});
 $("list").addEventListener("click",function(e){
-  var c=e.target.getAttribute("data-copy"),d=e.target.getAttribute("data-del"),s=e.target.getAttribute("data-star");
+  var c=e.target.getAttribute("data-copy"),d=e.target.getAttribute("data-del"),s=e.target.getAttribute("data-star"),ed=e.target.getAttribute("data-edit");
   if(c){var it=window._items.filter(function(x){return x.id===c})[0];
     var ta=document.createElement("textarea");ta.value=it.answer;document.body.appendChild(ta);ta.select();
     try{document.execCommand("copy");e.target.textContent="복사됨"}catch(x){}document.body.removeChild(ta)}
-  if(d&&confirm("삭제할까요?"))api({action:"delete",id:d}).then(load);
+  if(d&&confirm("삭제할까요?"))api({action:"delete",id:d}).then(function(){if(editingQId===d)qResetEdit();load()});
+  if(ed){var it3=window._items.filter(function(x){return x.id===ed})[0];if(!it3)return;
+    editingQId=ed;$("qmode").hidden=false;
+    var notes=[];
+    if(it3.image)notes.push("첨부 이미지는 다시 첨부해야 해요");
+    if(it3.status==="답변완료")notes.push("저장하면 새 쪽지로 다시 올라가고 기존 답변은 사라져요");
+    $("qnote").textContent=notes.join(" · ");
+    $("q").value=it3.text;$("cnt").textContent=it3.text.length+"자";
+    $("q").focus();$("q").scrollIntoView({behavior:"smooth",block:"center"});
+  }
   if(s){var it2=window._items.filter(function(x){return x.id===s})[0];if(!it2)return;
     it2.star=!it2.star;render(window._items);
     api({action:"star",id:s,star:it2.star}).then(function(r){if(!r.ok)load()}).catch(function(){load()})}
+  var rp=e.target.getAttribute("data-reply");
+  if(rp){replyTo = replyTo===rp ? null : rp; render(window._items||[])}
+  if(e.target.id==="rcancel"){replyTo=null;render(window._items||[])}
+  if(e.target.id==="rsend"){
+    var pid=e.target.getAttribute("data-parent");
+    var t=$("rtext").value.trim();if(!t)return;
+    e.target.disabled=true;
+    api({action:"add",text:"[[RE:"+pid+"]] "+t}).then(function(d){
+      if(d.ok){replyTo=null;load()}
+      else{e.target.disabled=false}
+    }).catch(function(){e.target.disabled=false});
+  }
 });
 try{var s=localStorage.getItem(KEY);if(s){pin=s;enter()}}catch(e){}
 
