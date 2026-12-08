@@ -198,6 +198,11 @@
   .star-btn:hover{background:var(--butter-tint)}
   .star-btn.on{color:#E9A100;background:#FFF7DE;border-color:#F0D98A}
   .star-btn:active{transform:scale(.92)}
+  /* 별표 옆 — 공동 보관함으로 옮기기 */
+  .box-btn{width:33px;height:33px;border-radius:9px;display:grid;place-items:center;border:1px solid var(--line);background:var(--card);color:#B9AFA2;font-size:15px;line-height:1;transition:transform .12s,background .16s,border-color .16s}
+  .box-btn:hover{background:#FFF3F6;border-color:#F2D2DB;color:#A34F68}
+  .box-btn:active{transform:scale(.92)}
+  .box-btn:disabled{opacity:.45}
   .item.starred{border-color:#EFD98C;box-shadow:0 1px 2px rgba(96,76,16,.05),0 8px 22px rgba(202,138,4,.12)}
   .thumb-wrap{margin:10px 0 0}
   .thumb{display:block;max-width:min(280px,100%);max-height:210px;border-radius:12px;border:1px solid var(--line);background:#fff;cursor:zoom-in}
@@ -229,6 +234,11 @@
   #toast.show{opacity:1;transform:translate(-50%,0)}
   #toast.warn{background:#8C3524;color:#FFEDE7}
   #toast .ic{font-size:16px;line-height:1}
+  #toast #toastAct{pointer-events:auto;flex:0 0 auto;margin-left:3px;padding:5px 10px;border-radius:9px;
+    background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.3);color:#FFF8E1;
+    font-size:12.8px;font-weight:800;letter-spacing:-.01em}
+  #toast #toastAct:hover{background:rgba(255,255,255,.3)}
+  #toast #toastAct[hidden]{display:none}
 
   /* ── 저장된 PIN이 있으면 첫 프레임부터 잠금 화면을 감춘다 ── */
   /* (head의 인라인 스크립트가 html.has-pin 을 붙인다 → 잠금 화면 깜빡임 0) */
@@ -378,7 +388,7 @@
 
   <p class="note" id="note">
     <span>💡</span>
-    <span>질문을 올린 뒤 <b>폰에서 피클에게 “1”</b>이라고 보내면, 답이 이 페이지에 달려요. <b>별(★)</b>을 켠 쪽지는 1달이 지나도 지워지지 않아요.</span>
+    <span>질문을 올린 뒤 <b>폰에서 피클에게 “1”</b>이라고 보내면, 답이 이 페이지에 달려요. <b>별(★)</b>을 켠 쪽지는 1달이 지나도 지워지지 않고, <b>📌</b>를 누르면 그 쪽지가 공동 보관함으로 옮겨져요.</span>
   </p>
 
   <div id="list" style="margin-top:12px"></div>
@@ -390,7 +400,7 @@
   <img id="lightImg" alt="첨부한 사진">
 </div>
 
-<div id="toast" role="status" aria-live="polite"><span class="ic">✓</span><span id="toastText"></span></div>
+<div id="toast" role="status" aria-live="polite"><span class="ic">✓</span><span id="toastText"></span><button id="toastAct" type="button" hidden>되돌리기</button></div>
 
 <script>
 (function () {
@@ -411,7 +421,7 @@
   var lockEl = $("lock"), appEl = $("app"), listEl = $("list"), emptyEl = $("empty");
   var pinInput = $("pinInput"), pinMsg = $("pinMsg"), pinRow = $("pinRow");
   var ta = $("q"), qCount = $("qCount"), btnAsk = $("btnAsk");
-  var toastEl = $("toast"), toastText = $("toastText");
+  var toastEl = $("toast"), toastText = $("toastText"), toastActBtn = $("toastAct");
   var searchInput = $("searchInput"), searchRow = $("searchRow"), searchCount = $("searchCount");
 
   // ── 목록 캐시(즉시 열기) ───────────────────
@@ -487,13 +497,30 @@
   }
 
   var toastTimer = null;
-  function toast(msg, kind) {
+  var toastAction = null;
+  function hideToast() {
+    clearTimeout(toastTimer);
+    toastEl.className = "";
+    toastActBtn.hidden = true;
+    toastAction = null;
+  }
+  // action = { label, fn } 이면 토스트에 되돌리기 같은 버튼이 함께 뜬다
+  function toast(msg, kind, action) {
     toastText.textContent = msg;
+    toastAction = (action && typeof action.fn === "function") ? action : null;
+    toastActBtn.hidden = !toastAction;
+    toastActBtn.textContent = toastAction ? (toastAction.label || "되돌리기") : "";
     toastEl.className = "show" + (kind === "warn" ? " warn" : "");
     toastEl.querySelector(".ic").textContent = kind === "warn" ? "!" : "✓";
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(function () { toastEl.className = kind === "warn" ? "warn" : ""; }, kind === "warn" ? 5200 : 4600);
+    var ms = toastAction ? 5400 : (kind === "warn" ? 5200 : 4600);
+    toastTimer = setTimeout(hideToast, ms);
   }
+  toastActBtn.addEventListener("click", function () {
+    var a = toastAction;
+    hideToast();
+    if (a) { try { a.fn(); } catch (e) {} }
+  });
 
   // ── 서버 호출 ──────────────────────────────
   function jsonp(params, timeout) {
@@ -537,10 +564,12 @@
     if (!d || !d.ok) return false;
     if (d.__seq && d.__seq < appliedSeq) return false;
     if (d.__seq) appliedSeq = d.__seq;
-    // 공동 대화방(/talk/)·공동 보관함(/box/) 글은 쪽지함 목록에 섞이지 않게 걸러 낸다
+    // 공동 대화방(/talk/)·공동 보관함(/box/) 글은 쪽지함 목록에 섞이지 않게 걸러 내고,
+    // 공동 보관함으로 옮긴 쪽지(from 표식)도 목록에서 감춘다
+    var moved = movedIdsOf(d.items || []);
     var items = (d.items || []).filter(function (x) {
       var q = String(x.question || "").replace(/^\s+/, "");
-      return q.indexOf("[[TALK1]]") < 0 && q.indexOf("[[BOX1]]") < 0;
+      return q.indexOf("[[TALK1]]") < 0 && q.indexOf("[[BOX1]]") < 0 && !moved[x.id];
     });
     var keep = {};
     for (var i = 0; i < items.length; i++) {
@@ -556,6 +585,123 @@
     state.at = new Date();
     saveCache();
     return true;
+  }
+
+  // ── 공동 보관함으로 옮기기 ─────────────────
+  // 보관함 메모 첫 줄에 from(원래 쪽지 id)을 적어 두면 두 화면(이 페이지·미니앱) 모두 그 쪽지를 감춘다.
+  // 원본 줄은 시트에 그대로 남아 있어서, 보관함 메모를 지우면(되돌리기) 목록에 다시 나타난다.
+  var BOX_MARK = "[[BOX1]]";
+  function boxHeadOf(q) {          // [[BOX1]] {…} 첫 줄 → { meta, body } (아니면 null)
+    var s = String(q == null ? "" : q).replace(/^\s+/, "");
+    if (s.indexOf(BOX_MARK) !== 0) return null;
+    var rest = s.slice(BOX_MARK.length);
+    var nl = rest.indexOf("\n");
+    var head = (nl < 0 ? rest : rest.slice(0, nl)).trim();
+    var meta = {};
+    if (head) { try { meta = JSON.parse(head) || {}; } catch (e) { meta = {}; } }
+    return { meta: meta, body: nl < 0 ? "" : rest.slice(nl + 1) };
+  }
+  function movedIdsOf(rows) {      // 보관함으로 옮겨진 원래 쪽지 id 모음
+    var out = {};
+    for (var i = 0; i < rows.length; i++) {
+      var b = boxHeadOf(rows[i].question);
+      if (b && b.meta && b.meta.from) out[String(b.meta.from)] = 1;
+    }
+    return out;
+  }
+  function boxQuestionOf(body, fromId) {
+    var meta = { cat: "기타", author: "은빈", date: "", office_synced: false, color: "mint", from: fromId };
+    return BOX_MARK + " " + JSON.stringify(meta) + "\n" + body;
+  }
+  // 쪽지 본문 — 레미 표식이 붙은 쪽지면 표식만 떼고, 답변이 있으면 뒤에 이어 붙인다
+  function boxBodyOf(it) {
+    var q = String(it.question == null ? "" : it.question).replace(/^\s+/, "").replace(/\s+$/, "");
+    if (q.indexOf("[[REMI1]]") === 0) {
+      var rest = q.slice(8);
+      var nl = rest.indexOf("\n");
+      var head = (nl < 0 ? rest : rest.slice(0, nl)).trim();
+      try { JSON.parse(head); q = (nl < 0 ? "" : rest.slice(nl + 1)).replace(/^\s+/, ""); } catch (e) {}
+    }
+    var a = String(it.answer == null ? "" : it.answer).replace(/\s+$/, "");
+    if (a) return q + "\n\n— 피클의 답 —\n" + a;
+    return q;
+  }
+
+  // 보관함에 메모 한 장 붙이기 → 새 id (실패하면 "")
+  async function boxAdd(text) {
+    if (encodeURIComponent(text).length < 6000) {
+      try {
+        var d = await jsonp({ pin: state.pin, action: "qna_add", question: text }, 30000);
+        if (d && d.ok) return String(d.id || "");
+        if (d && d.error === "TOO_LONG") return "TOO_LONG";
+      } catch (e) {}
+    }
+    var before = {};
+    try {
+      var cur = await fetchList(state.pin, { noimages: true });
+      (cur.items || []).forEach(function (x) { before[x.id] = 1; });
+    } catch (e) {}
+    try { await post({ pin: state.pin, action: "qna_add", question: text }); } catch (e) {}
+    for (var i = 0; i < 4; i++) {
+      await sleep(i ? 800 : 500);
+      try {
+        var d2 = await fetchList(state.pin, { noimages: true });
+        if (d2 && d2.ok) {
+          var hit = (d2.items || []).filter(function (x) {
+            return !before[x.id] && String(x.question || "").trim() === String(text).trim();
+          })[0];
+          if (hit) return String(hit.id);
+        }
+      } catch (e) {}
+    }
+    return "";
+  }
+
+  var movingNow = {};
+  async function moveToBox(id) {
+    var it = state.items.filter(function (x) { return x.id === id; })[0];
+    if (!it || !state.pin || movingNow[id]) return;
+    movingNow[id] = 1;
+    var prev = state.items.slice();
+    state.items = state.items.filter(function (x) { return x.id !== id; });
+    state.pending = state.items.filter(function (x) { return x.status !== "done"; }).length;
+    render();
+
+    var boxId = "";
+    try { boxId = await boxAdd(boxQuestionOf(boxBodyOf(it), id)); } catch (e) { boxId = ""; }
+    delete movingNow[id];
+
+    if (!boxId || boxId === "TOO_LONG") {
+      state.items = prev;
+      state.pending = state.items.filter(function (x) { return x.status !== "done"; }).length;
+      render();
+      toast(boxId === "TOO_LONG" ? "쪽지가 너무 길어 보관함으로 옮기지 못했어요" : "공동 보관함으로 옮기지 못했어요. 잠시 뒤 다시 시도해 주세요.", "warn");
+      return;
+    }
+    try { var d = await fetchList(state.pin, { noimages: true }); if (applyList(d)) render(); } catch (e) {}
+    toast("공동 보관함으로 옮겼어요", "", { label: "되돌리기", fn: function () { undoMove(id, boxId); } });
+  }
+
+  async function undoMove(noteId, boxId) {
+    try {
+      var d = await jsonp({ pin: state.pin, action: "qna_delete", id: boxId }, 25000);
+      if (!(d && d.ok)) throw new Error("retry");
+    } catch (e) {
+      try { await post({ pin: state.pin, action: "qna_delete", id: boxId }); } catch (e2) {}
+    }
+    var back = false;
+    for (var i = 0; i < 4 && !back; i++) {
+      await sleep(i ? 700 : 350);
+      try {
+        var d2 = await fetchList(state.pin, { noimages: true });
+        if (applyList(d2)) {
+          render();
+          back = state.items.some(function (x) { return x.id === noteId; });
+        }
+      } catch (e3) {}
+    }
+    if (back) toast("되돌렸어요 · 쪽지함에 다시 있어요");
+    else toast("되돌리지 못했어요. 공동 보관함에서 그 메모를 지워 주세요.", "warn");
   }
 
   // ── 화면 전환 ──────────────────────────────
@@ -729,6 +875,7 @@
       h += '<span class="time">' + esc(fmtTime(it.created_at)) + "</span>";
       h += '<span class="right">';
       h += '<button class="star-btn' + (it.starred ? " on" : "") + ' js-star" data-id="' + esc(it.id) + '" aria-pressed="' + (it.starred ? "true" : "false") + '" title="' + (it.starred ? "중요 해제" : "중요 표시") + '">' + (it.starred ? "★" : "☆") + "</button>";
+      h += '<button class="box-btn js-box" data-id="' + esc(it.id) + '" title="공동 보관함으로 옮기기" aria-label="공동 보관함으로 옮기기">📌</button>';
       h += '<button class="btn btn-ghost btn-tiny js-del" data-id="' + esc(it.id) + '">삭제</button>';
       h += "</span></div>";
       if (qText.trim()) {
@@ -1073,6 +1220,8 @@
     }
     var starBtn = t.closest(".js-star");
     if (starBtn) { toggleStar(starBtn.dataset.id); return; }
+    var boxBtn = t.closest(".js-box");
+    if (boxBtn) { moveToBox(boxBtn.dataset.id); return; }
     var thumb = t.closest(".js-thumb");
     if (thumb) { openLight(thumb.getAttribute("src")); return; }
     if (t.id === "light" || t.id === "lightClose") { closeLight(); return; }

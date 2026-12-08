@@ -582,6 +582,7 @@
       date: ymdOf(meta.date),
       synced: !!meta.office_synced,
       color: String(meta.color || pinColor(cat)),
+      from: String(meta.from || ""),        // 쪽지함에서 옮겨 온 메모면 원래 쪽지 id
       body: body,
       starred: !!it.starred,
       created_at: String(it.created_at || "")
@@ -596,6 +597,7 @@
       office_synced: !!m.synced,
       color: m.color || pinColor(m.cat)
     };
+    if (m.from) meta.from = String(m.from);   // 고쳐 저장해도 원래 쪽지 연결을 잃지 않게
     return MARK + " " + JSON.stringify(meta) + "\n" + (m.body || "");
   }
 
@@ -1153,6 +1155,7 @@
       date: ymdOf(dateEl.value),
       synced: false,
       color: pinColor(state.draft.cat),
+      from: old ? old.from : "",
       body: body,
       starred: !!state.draft.starred,
       created_at: old ? old.created_at : new Date().toISOString()
