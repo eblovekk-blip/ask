@@ -47,8 +47,8 @@ main{padding:8px 16px 80px;max-width:720px;margin:0 auto}
 <main>
  <section id="paper">
   <div class="links">
-   <a id="pr" href="https://www.pressreader.com/ko/newspapers/n/maeil-business-newspaper" target="_blank" rel="noopener">프레스리더로 오늘 지면 열기</a>
-   <a class="alt" href="https://digital.mk.co.kr/new/pdf/" target="_blank" rel="noopener">매경e신문 열기</a>
+   <a id="pr" href="https://www.pressreader.com/ko/newspapers/n/maeil-business-newspaper" rel="noopener">프레스리더로 오늘 지면 열기</a>
+   <a class="alt" href="https://digital.mk.co.kr/new/pdf/" rel="noopener">매경e신문 열기</a>
   </div>
   <div class="note">지면 이미지는 도서관(프레스리더)·구독 로그인이 필요해서 이 화면에 직접 담지 못해요. 위 버튼으로 열고, 아래는 오늘 매일경제 신문기사 모음이에요. 동그라미를 누르면 읽음 표시.</div>
   <div id="paperList"><div class="msg">불러오는 중…</div></div>
@@ -78,7 +78,7 @@ async function feed(id){
 }
 function item(i){
  const done=read[i.l]?" done":"";
- return `<div class="item${done}" data-l="${esc(i.l)}"><button class="chk" aria-label="읽음">${done?"✓":""}</button><div><a class="t" href="${esc(i.l)}" target="_blank" rel="noopener">${esc(i.t)}</a> <span class="go">기사 읽기 ›</span>${i.d?`<div class="d">${esc(i.d)}</div>`:""}<div class="m">${ago(i.p)}</div></div></div>`;
+ return `<div class="item${done}" data-l="${esc(i.l)}"><button class="chk" aria-label="읽음">${done?"✓":""}</button><div><a class="t" href="${esc(i.l)}" rel="noopener">${esc(i.t)}</a> <span class="go">기사 읽기 ›</span>${i.d?`<div class="d">${esc(i.d)}</div>`:""}<div class="m">${ago(i.p)}</div></div></div>`;
 }
 async function loadPaper(){
  const res=await Promise.all(PAPER.map(p=>feed(p[1])));
