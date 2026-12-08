@@ -6,7 +6,7 @@
 ## 구조
 
 - `../Qna.gs` → 프로젝트에 **새 스크립트 파일 `Qna.gs`** 로 추가. `pc_qna` 탭을 자동으로 만들고
-  `qna_list` · `qna_add` · `qna_answer` · `qna_star` · `qna_delete` 를 처리합니다.
+  `qna_list` · `qna_add` · `qna_answer` · `qna_star` · `qna_delete` · `qna_update` 를 처리합니다.
   `created_at` 기준 **30일 지난 쪽지 중 `starred` 가 아닌 것**은 `qna_list` 때 자동 삭제됩니다(30분에 한 번).
 - `Code-prefix.js` → 기존 `Code.gs` **맨 앞**에 붙입니다. 기프티콘 코드는 그대로 두고
   `qna_` 로 시작하는 요청만 `Qna.gs` 로 넘깁니다(PIN 검사는 기존 handle_ 와 동일).
@@ -25,8 +25,21 @@
 | `qna_answer` | POST | `pin`, `id`, `answer` |
 | `qna_star` | GET/POST | `pin`, `id`, `starred`(`1`/`0`) |
 | `qna_delete` | POST | `pin`, `id` |
+| `qna_update` | GET/POST | `pin`, `id`, `question`(새 본문) |
 
-`pc_qna` 열: `id | status | question | answer | created_at | answered_at | starred | image` (`status`: `pending` / `done`).
-예전 6열 시트는 처음 호출할 때 `Qna.gs` 가 뒤에 두 열을 자동으로 붙입니다.
+`pc_qna` 열: `id | status | question | answer | created_at | answered_at | starred | image | edited_at` (`status`: `pending` / `done`).
+예전 6·8열 시트는 처음 호출할 때 `Qna.gs` 가 뒤에 빠진 열을 자동으로 붙입니다.
+`edited_at` 은 `qna_update` 로 본문을 고친 시각입니다(고친 적 없으면 빈 값).
+
+### `qna_update` (2026-12-08, v3)
+
+- `question` 만 바꿉니다. `id`·`created_at`·`status`·`answer`·`answered_at`·`starred`·`image` 는 그대로라서
+  답이 달린 쪽지·별표한 쪽지·사진 붙은 쪽지를 고쳐도 그대로 남습니다.
+- 그래서 **id 가 바뀌지 않습니다** — 공동 보관함 메모의 `from` 링크(원래 쪽지 id)도 끊기지 않습니다.
+- 앞뒤 공백은 지우고(`qna_add` 와 같음), 빈 본문은 `EMPTY_QUESTION`, 없는 id 는 `NOT_FOUND`,
+  4만 5천 자 초과는 `TOO_LONG` 입니다. 내용이 그대로면 `{"ok":true, "unchanged":true}` 로 시각을 바꾸지 않습니다.
+- 응답: `{ ok, id, edited_at, status }`
+- `[[REMI1]]`·`[[TALK1]]`·`[[BOX1]]` 같은 표식이 붙은 글은 **첫 줄(표식+머리말)을 그대로 두고 본문만** 바꿔서 보내야 합니다
+  (PC 쪽지함·미니앱이 그렇게 합니다).
 
 편집기에서 `qnaSetup()` 을 실행하면 현황이 로그에 찍히고, `qnaPruneNow()` 는 30일 자동 삭제를 즉시 한 번 돌립니다.
