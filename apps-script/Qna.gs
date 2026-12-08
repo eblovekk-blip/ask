@@ -164,12 +164,16 @@ function qnaPrune_(sh, force) {
     if (!groups.hasOwnProperty(root)) continue;
     var members = groups[root];
     var keep = false;
+    var newest = 0;
     for (var k = 0; k < members.length; k++) {
-      if (qnaStarred_(vals[at[members[k]]][iStar])) { keep = true; break; }   // 중요 표시는 남긴다
+      var row = vals[at[members[k]]];
+      if (qnaStarred_(row[iStar])) { keep = true; break; }   // 중요 표시는 남긴다
+      var t0 = qnaTimeMs_(row[iCreated]);
+      if (t0 > newest) newest = t0;
     }
     if (keep) continue;
-    var t = qnaTimeMs_(vals[at[root]][iCreated]);
-    if (!t || t >= cutoff) continue;
+    // 가장 새 글도 30일이 지났을 때만 지운다 — 오래된 쪽지에 새 재질문이 붙으면 스레드는 산다
+    if (!newest || newest >= cutoff) continue;
     for (var m = 0; m < members.length; m++) doomed.push(at[members[m]] + 2);
   }
   // 아래에서부터 지워야 위 행 번호가 밀리지 않는다
