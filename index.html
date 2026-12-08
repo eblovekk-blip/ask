@@ -218,6 +218,39 @@
   .edit-row .count{margin-right:auto}
   .edit-row .btn-tiny{min-height:36px;padding:6px 14px;font-size:13px}
   .item.starred{border-color:#EFD98C;box-shadow:0 1px 2px rgba(96,76,16,.05),0 8px 22px rgba(202,138,4,.12)}
+  /* ── 재질문(스레드) — 답 아래에 이어 붙는다 ── */
+  .thread{margin:13px 0 0;padding:10px 0 0;border-top:1px dashed var(--hair-2)}
+  .thread-top{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+  .thread-toggle{display:inline-flex;align-items:center;gap:5px;height:29px;padding:0 11px;border-radius:999px;
+    border:1px solid #F3DFA0;background:var(--butter-soft);color:#7A5A05;font-size:12.5px;font-weight:700}
+  .thread-toggle:hover{background:#FDF3B8}
+  .thread-toggle .chev{font-size:10px;line-height:1;transition:transform .16s}
+  .thread-toggle[aria-expanded="true"] .chev{transform:rotate(180deg)}
+  .thread-wait{font-size:11.5px;font-weight:700;color:#8A6A05}
+  .reply{padding:11px 0 0}
+  .reply + .reply{border-top:1px solid var(--hair)}
+  .reply-top{display:flex;align-items:center;gap:6px}
+  .reply-tag{font-size:11.5px;font-weight:800;color:var(--butter-deep);letter-spacing:-.01em}
+  .reply-q{margin:5px 0 0;white-space:pre-wrap;word-break:break-word;font-size:14px;line-height:1.6;color:var(--ink)}
+  .reply .ans{margin-top:8px;background:#FFFDF6}
+  .reply .waiting{margin:7px 0 0;font-size:12.5px}
+  .reply-del{margin-left:auto;font-size:11.5px;font-weight:700;color:var(--muted);padding:2px 4px}
+  .reply-del:hover{color:var(--warn)}
+  .reply-form{margin:12px 0 0}
+  .reply-ta{display:block;width:100%;min-height:86px;max-height:40vh;padding:10px 12px;border-radius:12px;
+    border:1.5px solid var(--butter);background:#fff;font-size:14.5px;line-height:1.6;letter-spacing:-.012em;resize:vertical}
+  .reply-ta:focus{outline:none;box-shadow:0 0 0 4px rgba(250,204,21,.20)}
+  .reply-ta::placeholder{color:#B4AA8C}
+  .reply-row{display:flex;align-items:center;gap:8px;margin:9px 0 0}
+  .reply-row .count{margin-right:auto}
+  .reply-row .btn-tiny{min-height:36px;padding:6px 14px;font-size:13px}
+  .reply-btn{display:inline-flex;align-items:center;gap:5px;margin:11px 0 0;height:34px;padding:0 13px;border-radius:10px;
+    border:1.4px solid #F0D98A;background:var(--butter-soft);color:#7A5A05;font-size:13px;font-weight:700}
+  .reply-btn:hover{background:#FDF3B8;border-color:#E9C95E}
+  .reply-btn:active{transform:scale(.97)}
+  .reply-mini{margin-left:auto;height:29px;padding:0 11px;border-radius:999px;border:1.4px solid #F0D98A;
+    background:#fff;color:#7A5A05;font-size:12.5px;font-weight:700}
+  .reply-mini:hover{background:var(--butter-soft)}
   .thumb-wrap{margin:10px 0 0}
   .thumb{display:block;max-width:min(280px,100%);max-height:210px;border-radius:12px;border:1px solid var(--line);background:#fff;cursor:zoom-in}
   .q-text{white-space:pre-wrap;word-break:break-word;font-size:15px;line-height:1.62;color:var(--ink)}
@@ -431,7 +464,7 @@
   var CACHE_KEY = "ask.cache.v1";      // 마지막으로 받은 목록 — 돌아올 때 바로 그려서 기다림 없이 연다
   var CACHE_MAX = 900000;             // 캐시 글자수 상한(localStorage 용량 보호)
 
-  var state = { pin: "", items: [], pending: 0, filter: "all", auto: true, busy: false, loading: false, at: null, q: "", img: "", imgBusy: false, images: {}, editing: null };
+  var state = { pin: "", items: [], pending: 0, filter: "all", auto: true, busy: false, loading: false, at: null, q: "", img: "", imgBusy: false, images: {}, editing: null, replying: null, replyBusy: false, threads: {} };
 
   var MAX_IMAGE_CHARS = 44000;   // 시트 한 칸(50,000자)보다 여유 있게
 
@@ -449,7 +482,7 @@
       var items = state.items.slice(0, 40).map(function (it) {
         return { id: it.id, status: it.status, question: it.question || "", answer: it.answer || "",
                  created_at: it.created_at || "", answered_at: it.answered_at || "",
-                 edited_at: it.edited_at || "",
+                 edited_at: it.edited_at || "", parent_id: it.parent_id || "",
                  starred: !!it.starred, has_image: !!(it.has_image || it.image) };
       });
       var payload = { at: Date.now(), pending: state.pending || 0, items: items };
@@ -622,6 +655,146 @@
     } else {
       if (btn) { btn.disabled = false; btn.textContent = "저장"; }
       toast("수정하지 못했어요. 잠시 뒤 다시 시도해 주세요.", "warn");
+    }
+  }
+
+  // ── 재질문(스레드) ─────────────────────────
+  // 재질문은 부모 id(parent_id)를 단 새 쪽지 한 건이다. 목록에서는 부모 카드 아래에 붙여 그린다.
+  // 부모가 목록에 없으면(지워졌거나 보관함으로 옮겨졌으면) 혼자 카드로 선다.
+  function threadOf(rows) {
+    var inList = {};
+    for (var i = 0; i < rows.length; i++) inList[rows[i].id] = 1;
+    var kids = {}, roots = [];
+    for (var j = 0; j < rows.length; j++) {
+      var it = rows[j];
+      var pid = String(it.parent_id || "");
+      if (pid && pid !== it.id && inList[pid]) {
+        if (!kids[pid]) kids[pid] = [];
+        kids[pid].push(it);
+      } else {
+        roots.push(it);
+      }
+    }
+    Object.keys(kids).forEach(function (k) {
+      kids[k].sort(function (a, b) {          // 오래된 재질문이 위로
+        var ta = Date.parse(a.created_at) || 0, tb = Date.parse(b.created_at) || 0;
+        return ta - tb;
+      });
+    });
+    return { roots: roots, kids: kids };
+  }
+  // 처음 볼 때 아직 답이 없는 재질문이 있으면 펼쳐 둔다 (한 번 접고 펴면 그 선택을 기억)
+  function threadOpen(id, list) {
+    if (Object.prototype.hasOwnProperty.call(state.threads, id)) return !!state.threads[id];
+    for (var i = 0; i < (list || []).length; i++) { if (list[i].status !== "done") return true; }
+    return false;
+  }
+  function toggleThread(id) {
+    state.threads[id] = !threadOpen(id, (threadOf(state.items).kids[id] || []));
+    render();
+  }
+
+  function replyHTML(k) {
+    var done = k.status === "done";
+    var text = noteBodyOf(k.question || "");
+    var h = '<div class="reply" data-rid="' + esc(k.id) + '">';
+    h += '<div class="reply-top"><span class="reply-tag">↪ 재질문</span><span class="time">' + esc(fmtTime(k.created_at)) + "</span>";
+    if (k.edited_at) h += '<span class="edited" title="' + esc("고친 시각 " + fmtTime(k.edited_at)) + '">수정됨</span>';
+    h += '<button class="reply-del js-del" data-id="' + esc(k.id) + '" title="이 재질문 지우기">삭제</button>';
+    h += '</div>';
+    h += '<div class="reply-q">' + (text.trim() ? linkify(text) : '(사진만 남겼어요)') + "</div>";
+    if (k.image) {
+      h += '<div class="thumb-wrap"><img class="thumb js-thumb" data-id="' + esc(k.id) + '" src="' + esc(k.image) + '" alt="첨부한 사진 · 누르면 크게 보기" loading="lazy"></div>';
+    }
+    if (done) {
+      h += '<div class="ans"><div class="ans-head"><span>피클의 답</span><span class="time">' + esc(fmtTime(k.answered_at)) + "</span></div>";
+      h += '<div class="ans-body">' + linkify(k.answer) + "</div></div>";
+    } else {
+      h += '<p class="waiting">아직 답이 없어요 · 폰에서 피클에게 “1”을 보내면 답이 달려요</p>';
+    }
+    return h + "</div>";
+  }
+
+  function replyFormHTML(id) {
+    var h = '<div class="reply-form">';
+    h += '<textarea class="reply-ta js-reply-ta" data-id="' + esc(id) + '" aria-label="재질문 쓰기" placeholder="이 답에 이어서 다시 물어보기"></textarea>';
+    h += '<div class="reply-row"><span class="count js-reply-count">0자</span>';
+    h += '<button class="btn btn-ghost btn-tiny js-reply-cancel">취소</button>';
+    h += '<button class="btn btn-primary btn-tiny js-reply-send" data-id="' + esc(id) + '">보내기</button></div></div>';
+    return h;
+  }
+
+  function startReply(id) {
+    if (!state.pin) return;
+    if (state.editing !== null) state.editing = null;
+    state.threads[id] = true;
+    state.replying = id;
+    render();
+    var t = document.querySelector('.js-reply-ta[data-id="' + id + '"]');
+    if (!t) return;
+    try { t.focus({ preventScroll: true }); } catch (e) {}
+    var card = t.closest(".item");
+    if (card && card.scrollIntoView) { try { card.scrollIntoView({ block: "nearest" }); } catch (e) {} }
+  }
+  function cancelReply() {
+    if (state.replying === null) return;
+    state.replying = null;
+    render();
+  }
+
+  async function sendReply(id) {
+    var it = state.items.filter(function (x) { return x.id === id; })[0];
+    var taEl = document.querySelector('.js-reply-ta[data-id="' + id + '"]');
+    if (!it || !taEl || state.replyBusy) return;
+    var text = taEl.value.replace(/^\s+/, "").replace(/\s+$/, "");
+    if (!text) { toast("재질문을 적어 주세요", "warn"); taEl.focus(); return; }
+    state.replyBusy = true;
+    var btn = document.querySelector('.js-reply-send[data-id="' + id + '"]');
+    if (btn) { btn.disabled = true; btn.textContent = "보내는 중…"; }
+
+    // 부모가 레미 쪽지면 표식·머리말을 그대로 두고 본문만 새로 붙여 레미 쪽지함에 남긴다
+    var part = splitNote(it.question);
+    var q = part.mark ? part.mark + " " + part.head + "\n" + text : text;
+    var payload = { pin: state.pin, action: "qna_add", question: q, parent_id: id };
+    var before = {};
+    state.items.forEach(function (x) { before[x.id] = 1; });
+    var accepted = false, parentGone = false;
+    if (encodeURIComponent(q).length < 6000) {
+      try {
+        var d = await jsonp(payload, 30000);
+        if (d && d.ok) accepted = true;
+        else if (d && (d.error === "PARENT_NOT_FOUND" || d.error === "BAD_PARENT")) parentGone = true;
+      } catch (e) {}
+    }
+    if (!accepted && !parentGone) {
+      try { await post(payload); } catch (e) {}
+      accepted = true;   // POST 응답은 읽지 못해도 저장됐을 수 있다 — 아래에서 목록으로 확인
+    }
+    var saved = false;
+    if (!parentGone) {
+      for (var i = 0; i < 6 && !saved; i++) {
+        if (i) await sleep(700);
+        try {
+          var d2 = await fetchList(state.pin, { noimages: true });
+          if (applyList(d2)) {
+            saved = state.items.some(function (x) { return !before[x.id] && String(x.parent_id || "") === id; });
+          }
+        } catch (e2) {}
+      }
+    }
+    state.replyBusy = false;
+    if (saved) {
+      state.replying = null;
+      state.threads[id] = true;
+      render();
+      toast("재질문을 남겼어요 · 피클이 답하면 이어서 붙어요");
+    } else if (parentGone) {
+      state.replying = null;
+      render();
+      toast("원래 쪽지를 찾지 못했어요. 새로고침해 확인해 주세요.", "warn");
+    } else {
+      if (btn) { btn.disabled = false; btn.textContent = "보내기"; }
+      toast("재질문을 확인하지 못했어요. 잠시 뒤 새로고침해 주세요.", "warn");
     }
   }
 
@@ -907,6 +1080,11 @@
     var hay = ((it.question || "") + "\n" + (it.answer || "")).toLowerCase();
     return hay.indexOf(q) >= 0;
   }
+  function pendingKidsOf(list) {
+    var n = 0;
+    for (var i = 0; i < (list || []).length; i++) { if (list[i].status !== "done") n++; }
+    return n;
+  }
 
   // ── 사진 크게 보기 ─────────────────────────
   function openLight(src) {
@@ -960,21 +1138,35 @@
 
   // ── 목록 ───────────────────────────────────
   function render() {
-    var items = state.items.slice();
-    if (state.filter === "pending") items = items.filter(function (x) { return x.status !== "done"; });
-    if (state.filter === "done") items = items.filter(function (x) { return x.status === "done"; });
+    var thr = threadOf(state.items);
+    var kids = thr.kids;
+    function kidList(id) { return kids[id] || []; }
+    function anyKid(id, fn) {
+      var l = kidList(id);
+      for (var i = 0; i < l.length; i++) { if (fn(l[i])) return true; }
+      return false;
+    }
+    var items = thr.roots.slice();
+    // 필터·검색은 스레드 단위로 본다 — 재질문이 답을 기다리면 대기, 재질문이 걸리면 검색 결과
+    if (state.filter === "pending") items = items.filter(function (x) { return x.status !== "done" || anyKid(x.id, function (k) { return k.status !== "done"; }); });
+    if (state.filter === "done") items = items.filter(function (x) { return x.status === "done" || anyKid(x.id, function (k) { return k.status === "done"; }); });
     if (state.filter === "starred") items = items.filter(function (x) { return !!x.starred; });
     var filtered = (state.q || "").trim() !== "";
-    if (filtered) items = items.filter(matchesSearch);
+    if (filtered) items = items.filter(function (x) { return matchesSearch(x) || anyKid(x.id, matchesSearch); });
     if (searchCount) searchCount.textContent = filtered ? items.length + "건" : "";
-    // 필터·검색으로 고치는 쪽지가 화면에서 빠졌으면 편집을 닫는다(자동 새로고침이 막히지 않게)
+    // 필터·검색으로 고치던·재질문하던 쪽지가 화면에서 빠졌으면 닫는다(자동 새로고침이 막히지 않게)
     if (state.editing !== null && !items.some(function (x) { return x.id === state.editing; })) state.editing = null;
+    if (state.replying !== null && !items.some(function (x) { return x.id === state.replying; })) state.replying = null;
 
     listEl.innerHTML = items.map(function (it) {
       var done = it.status === "done";
       var editing = state.editing === it.id;
       var qText = noteBodyOf(it.question || "");   // [[REMI1]] 같은 표식이 있으면 본문만 보여 준다
       var long = qText.length > 320 || qText.split("\n").length > 6;
+      var list = kidList(it.id);
+      var replying = state.replying === it.id;
+      var open = threadOpen(it.id, list);
+      var waitKids = pendingKidsOf(list);
       var h = '<article class="card item' + (it.starred ? " starred" : "") + '" data-id="' + esc(it.id) + '">';
       h += '<div class="item-top">';
       h += '<span class="badge ' + (done ? "done" : "pending") + '">' + (done ? "✅ 답변 완료" : "⏳ 답변 대기") + "</span>";
@@ -1012,6 +1204,24 @@
       } else {
         h += '<p class="waiting">아직 답이 없어요 · 폰에서 피클에게 “1”을 보내면 답이 달려요</p>';
       }
+      // ── 재질문 — 답 아래에 이어 붙인다 (☆ 📌 ✏️ 삭제 줄과 겹치지 않게) ──
+      if (list.length || done) {
+        h += '<div class="thread">';
+        if (list.length) {
+          h += '<div class="thread-top"><button class="thread-toggle js-thread" data-id="' + esc(it.id) + '" aria-expanded="' + (open ? "true" : "false") + '">↪ 재질문 ' + list.length + '<span class="chev">▾</span></button>';
+          if (waitKids) h += '<span class="thread-wait">답변 대기 ' + waitKids + '</span>';
+          // 접혀 있을 때도 바로 재질문을 달 수 있게
+          if (done && !open) h += '<button class="reply-mini js-reply" data-id="' + esc(it.id) + '" title="이 답변에 이어서 다시 물어보기">+ 재질문</button>';
+          h += "</div>";
+        }
+        if (!list.length || open) {
+          h += list.map(replyHTML).join("");
+          if (done) {
+            h += replying ? replyFormHTML(it.id) : '<button class="reply-btn js-reply" data-id="' + esc(it.id) + '" title="이 답변에 이어서 다시 물어보기">↪ 재질문</button>';
+          }
+        }
+        h += "</div>";
+      }
       h += "</article>";
       return h;
     }).join("");
@@ -1033,9 +1243,9 @@
 
   async function refresh(silent) {
     if (!state.pin || state.loading) return;
-    // 고치는 중에 다시 그리면 적던 글이 날아간다 — 저장/취소 전에는 새로고침하지 않는다
-    if (state.editing !== null) {
-      if (!silent) toast("수정 중이에요 · 저장하거나 취소한 뒤 새로고침해 주세요", "warn");
+    // 고치는·재질문 쓰는 중에 다시 그리면 적던 글이 날아간다 — 저장/취소 전에는 새로고침하지 않는다
+    if (state.editing !== null || state.replying !== null) {
+      if (!silent) toast(state.replying !== null ? "재질문을 쓰는 중이에요 · 취소한 뒤 새로고침해 주세요" : "수정 중이에요 · 저장하거나 취소한 뒤 새로고침해 주세요", "warn");
       return;
     }
     state.loading = true;
@@ -1098,7 +1308,7 @@
         var d = await jsonp({ pin: state.pin, action: "qna_add", question: q }, 30000);
         if (d && d.ok) {
           saved = true;
-          state.items.unshift({ id: d.id, status: "pending", question: q, answer: "", created_at: d.created_at || new Date().toISOString(), answered_at: "", starred: false, image: "" });
+          state.items.unshift({ id: d.id, status: "pending", question: q, answer: "", created_at: d.created_at || new Date().toISOString(), answered_at: "", parent_id: "", starred: false, image: "" });
           state.pending = (state.pending || 0) + 1;
           render();
         } else if (d && d.error === "TOO_LONG") {
@@ -1246,17 +1456,26 @@
   async function del(id) {
     var it = state.items.filter(function (x) { return x.id === id; })[0];
     if (state.editing === id) state.editing = null;
+    if (state.replying === id) state.replying = null;
+    var kids = threadOf(state.items).kids[id] || [];
     var q = it ? (it.question || "").trim().slice(0, 40) : "";
-    if (!confirm("이 쪽지를 지울까요?" + (q ? "\n\n" + q + (q.length >= 40 ? "…" : "") : ""))) return;
+    var msg = "이 쪽지를 지울까요?";
+    if (q) msg += "\n\n" + noteBodyOf(q).trim().slice(0, 40) + (q.length >= 40 ? "…" : "");
+    if (kids.length) msg += "\n\n재질문 " + kids.length + "개도 함께 지워져요.";
+    if (!confirm(msg)) return;
     var prev = state.items;
-    state.items = state.items.filter(function (x) { return x.id !== id; });
+    state.items = state.items.filter(function (x) {
+      return x.id !== id && String(x.parent_id || "") !== id;   // 재질문도 같이 사라진다
+    });
     render();
+    var params = { pin: state.pin, action: "qna_delete", id: id };
+    if (kids.length) params.cascade = "1";
     var gone = false;
     try {
-      var d = await jsonp({ pin: state.pin, action: "qna_delete", id: id }, 25000);
+      var d = await jsonp(params, 25000);
       gone = !!(d && d.ok);
     } catch (e) {
-      await post({ pin: state.pin, action: "qna_delete", id: id });
+      await post(params);
       for (var i = 0; i < 3 && !gone; i++) {
         await sleep(i ? 700 : 400);
         try {
@@ -1269,7 +1488,7 @@
     }
     if (gone) {
       state.pending = state.items.filter(function (x) { return x.status !== "done"; }).length;
-      toast("쪽지를 지웠어요");
+      toast(kids.length ? "쪽지와 재질문을 지웠어요" : "쪽지를 지웠어요");
     } else {
       state.items = prev;
       render();
@@ -1326,6 +1545,13 @@
     var t = e.target;
     var delBtn = t.closest(".js-del");
     if (delBtn) { del(delBtn.dataset.id); return; }
+    var threadBtn = t.closest(".js-thread");
+    if (threadBtn) { toggleThread(threadBtn.dataset.id); return; }
+    var replyBtn = t.closest(".js-reply");
+    if (replyBtn) { startReply(replyBtn.dataset.id); return; }
+    if (t.closest(".js-reply-cancel")) { cancelReply(); return; }
+    var replySend = t.closest(".js-reply-send");
+    if (replySend) { sendReply(replySend.dataset.id); return; }
     var editBtn = t.closest(".js-edit");
     if (editBtn) { startEdit(editBtn.dataset.id); return; }
     if (t.closest(".js-edit-cancel")) { cancelEdit(); return; }
@@ -1368,6 +1594,23 @@
     var cnt = t.closest(".item") && t.closest(".item").querySelector(".js-edit-count");
     if (cnt) cnt.textContent = t.value.length.toLocaleString() + "자";
   });
+  // 재질문 입력: 글자 수 세기 · Ctrl+Enter 보내기 · Esc 취소
+  document.addEventListener("input", function (e) {
+    var t = e.target;
+    if (!t || !t.classList || !t.classList.contains("js-reply-ta")) return;
+    var cnt = document.querySelector(".js-reply-count");
+    if (cnt) cnt.textContent = t.value.length.toLocaleString() + "자";
+  });
+  document.addEventListener("keydown", function (e) {
+    var t = e.target;
+    if (!t || !t.classList || !t.classList.contains("js-reply-ta")) return;
+    if (e.key === "Escape") { e.preventDefault(); cancelReply(); return; }
+    if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
+      e.preventDefault();
+      e.stopPropagation();
+      sendReply(t.dataset.id);
+    }
+  }, true);
   document.addEventListener("keydown", function (e) {
     var t = e.target;
     if (!t || !t.classList || !t.classList.contains("js-edit-ta")) return;
@@ -1412,6 +1655,7 @@
   $("btnLock").addEventListener("click", function () {
     dropSaved();
     state.pin = ""; state.items = []; state.pending = 0; state.images = {};
+    state.editing = null; state.replying = null; state.threads = {};
     render();
     showLock("잠갔어요");
   });
