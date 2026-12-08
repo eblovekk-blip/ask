@@ -203,6 +203,20 @@
   .box-btn:hover{background:#FFF3F6;border-color:#F2D2DB;color:#A34F68}
   .box-btn:active{transform:scale(.92)}
   .box-btn:disabled{opacity:.45}
+  /* 📌 옆 — 본문 고치기 */
+  .edit-btn{width:33px;height:33px;border-radius:9px;display:grid;place-items:center;border:1px solid var(--line);background:var(--card);color:#B9AFA2;font-size:15px;line-height:1;transition:transform .12s,background .16s,border-color .16s}
+  .edit-btn:hover{background:var(--butter-tint);border-color:var(--butter);color:var(--butter-deep)}
+  .edit-btn:active{transform:scale(.92)}
+  .editing-flag{font-size:12.5px;font-weight:700;color:var(--butter-deep)}
+  .edited{font-size:11.5px;font-weight:700;color:var(--butter-deep);letter-spacing:-.01em}
+  /* 카드 안에서 바로 고치기 */
+  .edit-wrap{margin:4px 0 0}
+  .edit-ta{display:block;width:100%;min-height:108px;max-height:46vh;padding:11px 12px;border-radius:12px;
+    border:1.5px solid var(--butter);background:#fff;font-size:15px;line-height:1.62;letter-spacing:-.012em;resize:vertical}
+  .edit-ta:focus{outline:none;box-shadow:0 0 0 4px rgba(250,204,21,.20)}
+  .edit-row{display:flex;align-items:center;gap:8px;margin:9px 0 0}
+  .edit-row .count{margin-right:auto}
+  .edit-row .btn-tiny{min-height:36px;padding:6px 14px;font-size:13px}
   .item.starred{border-color:#EFD98C;box-shadow:0 1px 2px rgba(96,76,16,.05),0 8px 22px rgba(202,138,4,.12)}
   .thumb-wrap{margin:10px 0 0}
   .thumb{display:block;max-width:min(280px,100%);max-height:210px;border-radius:12px;border:1px solid var(--line);background:#fff;cursor:zoom-in}
@@ -247,6 +261,10 @@
   html.has-pin #topActions[hidden]{display:flex !important}
 
   @media (max-width:520px){
+    .item-top .right{gap:4px}
+    .star-btn,.box-btn,.edit-btn{width:31px;height:31px;font-size:17px}
+    .item-top{gap:6px}
+    .edited{font-size:11px}
     .app{padding:0 12px 44px}
     .top-in{padding:10px 12px}
     .search-row{padding:0 12px 9px}
@@ -388,7 +406,7 @@
 
   <p class="note" id="note">
     <span>💡</span>
-    <span>질문을 올린 뒤 <b>폰에서 피클에게 “1”</b>이라고 보내면, 답이 이 페이지에 달려요. <b>별(★)</b>을 켠 쪽지는 1달이 지나도 지워지지 않고, <b>📌</b>를 누르면 그 쪽지가 공동 보관함으로 옮겨져요.</span>
+    <span>질문을 올린 뒤 <b>폰에서 피클에게 “1”</b>이라고 보내면, 답이 이 페이지에 달려요. <b>별(★)</b>을 켠 쪽지는 1달이 지나도 지워지지 않고, <b>📌</b>를 누르면 그 쪽지가 공동 보관함으로 옮겨져요. <b>✏️</b>를 누르면 쓴 글을 그 자리에서 고칠 수 있어요.</span>
   </p>
 
   <div id="list" style="margin-top:12px"></div>
@@ -413,7 +431,7 @@
   var CACHE_KEY = "ask.cache.v1";      // 마지막으로 받은 목록 — 돌아올 때 바로 그려서 기다림 없이 연다
   var CACHE_MAX = 900000;             // 캐시 글자수 상한(localStorage 용량 보호)
 
-  var state = { pin: "", items: [], pending: 0, filter: "all", auto: true, busy: false, loading: false, at: null, q: "", img: "", imgBusy: false, images: {} };
+  var state = { pin: "", items: [], pending: 0, filter: "all", auto: true, busy: false, loading: false, at: null, q: "", img: "", imgBusy: false, images: {}, editing: null };
 
   var MAX_IMAGE_CHARS = 44000;   // 시트 한 칸(50,000자)보다 여유 있게
 
@@ -431,6 +449,7 @@
       var items = state.items.slice(0, 40).map(function (it) {
         return { id: it.id, status: it.status, question: it.question || "", answer: it.answer || "",
                  created_at: it.created_at || "", answered_at: it.answered_at || "",
+                 edited_at: it.edited_at || "",
                  starred: !!it.starred, has_image: !!(it.has_image || it.image) };
       });
       var payload = { at: Date.now(), pending: state.pending || 0, items: items };
@@ -521,6 +540,90 @@
     hideToast();
     if (a) { try { a.fn(); } catch (e) {} }
   });
+
+  // ── 본문 고치기 ────────────────────────────
+  // [[REMI1]] 처럼 표식이 붙은 쪽지는 표식·머리말을 그대로 두고 본문만 고친다.
+  var NOTE_MARKS = ["[[REMI1]]", "[[TALK1]]", "[[BOX1]]"];
+  function splitNote(q) {
+    var s = String(q == null ? "" : q).replace(/^\s+/, "");
+    for (var i = 0; i < NOTE_MARKS.length; i++) {
+      var m = NOTE_MARKS[i];
+      if (s.indexOf(m) === 0) {
+        var rest = s.slice(m.length);
+        var nl = rest.indexOf("\n");
+        return { mark: m, head: (nl < 0 ? rest : rest.slice(0, nl)).replace(/\s+$/, ""), body: nl < 0 ? "" : rest.slice(nl + 1) };
+      }
+    }
+    return { mark: "", head: "", body: String(q == null ? "" : q) };
+  }
+  function noteBodyOf(q) { return splitNote(q).body; }
+
+  function focusEdit(id) {
+    var t = document.querySelector('.js-edit-ta[data-id="' + id + '"]');
+    if (!t) return;
+    try { t.focus({ preventScroll: true }); t.setSelectionRange(t.value.length, t.value.length); } catch (e) {}
+    var card = t.closest(".item");
+    if (card && card.scrollIntoView) { try { card.scrollIntoView({ block: "nearest" }); } catch (e) {} }
+  }
+  function startEdit(id) {
+    if (!state.pin) return;
+    if (state.editing === id) { focusEdit(id); return; }
+    state.editing = id;
+    render();
+    focusEdit(id);
+  }
+  function cancelEdit() {
+    if (state.editing === null) return;
+    state.editing = null;
+    render();
+  }
+
+  async function saveEdit(id) {
+    var it = state.items.filter(function (x) { return x.id === id; })[0];
+    var taEl = document.querySelector('.js-edit-ta[data-id="' + id + '"]');
+    if (!it || !taEl) return;
+    var text = taEl.value.replace(/^\s+/, "").replace(/\s+$/, "");
+    if (!text) { toast("내용을 적어 주세요", "warn"); taEl.focus(); return; }
+    var part = splitNote(it.question);
+    var q = part.mark ? part.mark + " " + part.head + "\n" + text : text;
+    var btn = document.querySelector('.js-edit-save[data-id="' + id + '"]');
+    if (btn) { btn.disabled = true; btn.textContent = "저장 중…"; }
+
+    var ok = false, stamp = "";
+    if (encodeURIComponent(q).length < 6000) {
+      try {
+        var d = await jsonp({ pin: state.pin, action: "qna_update", id: id, question: q }, 30000);
+        if (d && d.ok) { ok = true; stamp = d.edited_at || ""; }
+        else if (d && d.error === "TOO_LONG") { if (btn) { btn.disabled = false; btn.textContent = "저장"; } toast("글이 너무 길어요(4만 5천 자까지). 나눠서 남겨 주세요.", "warn"); return; }
+        else if (d && d.error === "NOT_FOUND") { if (btn) { btn.disabled = false; btn.textContent = "저장"; } toast("이 쪽지를 찾지 못했어요. 새로고침해 확인해 주세요.", "warn"); return; }
+      } catch (e) { ok = false; }
+    }
+    if (!ok) {
+      // 긴 글·연결 실패: POST로 보내고 목록을 다시 받아 값이 바뀌었는지 확인한다
+      try { await post({ pin: state.pin, action: "qna_update", id: id, question: q }); } catch (e) {}
+      for (var i = 0; i < 4 && !ok; i++) {
+        await sleep(i ? 700 : 400);
+        try {
+          var d2 = await fetchList(state.pin, { noimages: true });
+          if (d2 && d2.ok) {
+            var hit = (d2.items || []).filter(function (x) { return x.id === id; })[0];
+            if (hit && String(hit.question || "") === q) { ok = true; stamp = hit.edited_at || ""; }
+          }
+        } catch (e2) {}
+      }
+    }
+    if (ok) {
+      it.question = q;
+      it.edited_at = stamp || new Date().toISOString();
+      state.editing = null;
+      saveCache();
+      render();
+      toast("수정했어요");
+    } else {
+      if (btn) { btn.disabled = false; btn.textContent = "저장"; }
+      toast("수정하지 못했어요. 잠시 뒤 다시 시도해 주세요.", "warn");
+    }
+  }
 
   // ── 서버 호출 ──────────────────────────────
   function jsonp(params, timeout) {
@@ -867,18 +970,32 @@
 
     listEl.innerHTML = items.map(function (it) {
       var done = it.status === "done";
-      var qText = it.question || "";
+      var editing = state.editing === it.id;
+      var qText = noteBodyOf(it.question || "");   // [[REMI1]] 같은 표식이 있으면 본문만 보여 준다
       var long = qText.length > 320 || qText.split("\n").length > 6;
       var h = '<article class="card item' + (it.starred ? " starred" : "") + '" data-id="' + esc(it.id) + '">';
       h += '<div class="item-top">';
       h += '<span class="badge ' + (done ? "done" : "pending") + '">' + (done ? "✅ 답변 완료" : "⏳ 답변 대기") + "</span>";
       h += '<span class="time">' + esc(fmtTime(it.created_at)) + "</span>";
+      if (it.edited_at) h += '<span class="edited" title="' + esc("고친 시각 " + fmtTime(it.edited_at)) + '">수정됨</span>';
       h += '<span class="right">';
-      h += '<button class="star-btn' + (it.starred ? " on" : "") + ' js-star" data-id="' + esc(it.id) + '" aria-pressed="' + (it.starred ? "true" : "false") + '" title="' + (it.starred ? "중요 해제" : "중요 표시") + '">' + (it.starred ? "★" : "☆") + "</button>";
-      h += '<button class="box-btn js-box" data-id="' + esc(it.id) + '" title="공동 보관함으로 옮기기" aria-label="공동 보관함으로 옮기기">📌</button>';
-      h += '<button class="btn btn-ghost btn-tiny js-del" data-id="' + esc(it.id) + '">삭제</button>';
+      if (editing) {
+        h += '<span class="editing-flag">수정 중</span>';
+      } else {
+        h += '<button class="star-btn' + (it.starred ? " on" : "") + ' js-star" data-id="' + esc(it.id) + '" aria-pressed="' + (it.starred ? "true" : "false") + '" title="' + (it.starred ? "중요 해제" : "중요 표시") + '">' + (it.starred ? "★" : "☆") + "</button>";
+        h += '<button class="box-btn js-box" data-id="' + esc(it.id) + '" title="공동 보관함으로 옮기기" aria-label="공동 보관함으로 옮기기">📌</button>';
+        h += '<button class="edit-btn js-edit" data-id="' + esc(it.id) + '" title="본문 고치기" aria-label="본문 고치기">✏️</button>';
+        h += '<button class="btn btn-ghost btn-tiny js-del" data-id="' + esc(it.id) + '">삭제</button>';
+      }
       h += "</span></div>";
-      if (qText.trim()) {
+      if (editing) {
+        var bodyText = noteBodyOf(it.question);
+        h += '<div class="edit-wrap"><textarea class="edit-ta js-edit-ta" data-id="' + esc(it.id) + '" aria-label="쪽지 본문 고치기">' + esc(bodyText) + "</textarea>";
+        h += '<div class="edit-row"><span class="count js-edit-count">' + bodyText.length.toLocaleString() + "자</span>";
+        h += '<button class="btn btn-ghost btn-tiny js-edit-cancel">취소</button>';
+        h += '<button class="btn btn-primary btn-tiny js-edit-save" data-id="' + esc(it.id) + '">저장</button>';
+        h += "</div></div>";
+      } else if (qText.trim()) {
         h += '<div class="q-text' + (long ? " clamp" : "") + '">' + linkify(qText) + "</div>";
         if (long) h += '<button class="more js-more">더 보기</button>';
       }
@@ -914,6 +1031,11 @@
 
   async function refresh(silent) {
     if (!state.pin || state.loading) return;
+    // 고치는 중에 다시 그리면 적던 글이 날아간다 — 저장/취소 전에는 새로고침하지 않는다
+    if (state.editing !== null) {
+      if (!silent) toast("수정 중이에요 · 저장하거나 취소한 뒤 새로고침해 주세요", "warn");
+      return;
+    }
     state.loading = true;
     var btn = $("btnRefresh");
     btn.classList.add("spin");
@@ -958,6 +1080,7 @@
   }
 
   async function submit() {
+    if (state.editing !== null) { toast("고치던 쪽지를 먼저 저장하거나 취소해 주세요", "warn"); return; }
     var q = ta.value.trim();
     var hasImg = !!state.img;
     if (!q && !hasImg) { ta.focus(); return; }
@@ -1120,6 +1243,7 @@
   // ── 삭제 ───────────────────────────────────
   async function del(id) {
     var it = state.items.filter(function (x) { return x.id === id; })[0];
+    if (state.editing === id) state.editing = null;
     var q = it ? (it.question || "").trim().slice(0, 40) : "";
     if (!confirm("이 쪽지를 지울까요?" + (q ? "\n\n" + q + (q.length >= 40 ? "…" : "") : ""))) return;
     var prev = state.items;
@@ -1200,6 +1324,11 @@
     var t = e.target;
     var delBtn = t.closest(".js-del");
     if (delBtn) { del(delBtn.dataset.id); return; }
+    var editBtn = t.closest(".js-edit");
+    if (editBtn) { startEdit(editBtn.dataset.id); return; }
+    if (t.closest(".js-edit-cancel")) { cancelEdit(); return; }
+    var saveBtn = t.closest(".js-edit-save");
+    if (saveBtn) { saveEdit(saveBtn.dataset.id); return; }
     var copyBtn = t.closest(".js-copy");
     if (copyBtn) {
       var it = state.items.filter(function (x) { return x.id === copyBtn.dataset.id; })[0];
@@ -1229,6 +1358,24 @@
 
   ta.addEventListener("input", updateCount);
   btnAsk.addEventListener("click", submit);
+
+  // 편집 중: 글자 수 세기 · Ctrl+Enter 저장 · Esc 취소
+  document.addEventListener("input", function (e) {
+    var t = e.target;
+    if (!t || !t.classList || !t.classList.contains("js-edit-ta")) return;
+    var cnt = t.closest(".item") && t.closest(".item").querySelector(".js-edit-count");
+    if (cnt) cnt.textContent = t.value.length.toLocaleString() + "자";
+  });
+  document.addEventListener("keydown", function (e) {
+    var t = e.target;
+    if (!t || !t.classList || !t.classList.contains("js-edit-ta")) return;
+    if (e.key === "Escape") { e.preventDefault(); cancelEdit(); return; }
+    if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
+      e.preventDefault();
+      e.stopPropagation();
+      saveEdit(t.dataset.id);
+    }
+  }, true);
 
   // 검색
   $("btnSearch").addEventListener("click", function () {
