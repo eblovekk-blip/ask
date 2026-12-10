@@ -156,7 +156,7 @@
   .lb-nav.prev{left:6px}
   .lb-nav.next{right:6px}
   .lb-foot{flex:0 0 auto;padding:10px 16px calc(14px + env(safe-area-inset-bottom));color:#fff;display:flex;flex-direction:column;gap:9px}
-  .lb-point{font-size:12.5px;line-height:1.55;color:rgba(255,255,255,.76);font-weight:500}
+  .lb-point{max-width:560px;width:100%;margin:0 auto;font-size:12.5px;line-height:1.55;color:rgba(255,255,255,.76);font-weight:500}
   .lb-btns{display:flex;gap:8px;max-width:560px;width:100%;margin:0 auto}
   .lb-btn{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:6px;height:45px;border-radius:12px;
     font-size:14px;font-weight:700;letter-spacing:-.02em;text-decoration:none}
@@ -179,6 +179,9 @@
     .grid{padding:10px 12px 0}
     .dtitle{font-size:13.2px}
   }
+
+  /* 좁은 화면에서 탭 5개가 다 보이게 줄바꿈 */
+  @media(max-width:560px){ .nav-row{flex-wrap:wrap;overflow-x:visible} }
 </style>
 <script>
 function pinHash(s) {

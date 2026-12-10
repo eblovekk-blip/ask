@@ -312,6 +312,9 @@
     .chip{flex:1}
     .item{padding:13px 13px}
   }
+
+  /* 좁은 화면에서 탭 5개가 다 보이게 줄바꿈 */
+  @media(max-width:560px){ .nav-row{flex-wrap:wrap;overflow-x:visible} }
 </style>
 <script>
 /* 저장된 PIN이 있으면 첫 페인트 전에 잠금 화면을 지운다 — 돌아올 때 잠금 화면·로딩이 1프레임도 안 보이게 */

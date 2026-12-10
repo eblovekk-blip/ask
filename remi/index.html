@@ -61,6 +61,9 @@ label.auto{display:flex;align-items:center;gap:4px;cursor:pointer;font-size:12px
   .crumb{font-size:12px}
   #lock{margin-top:22px}
 }
+
+  /* 좁은 화면에서 헤더 링크가 넘치지 않게 줄바꿈 */
+  @media(max-width:560px){ .top-in{flex-wrap:wrap;row-gap:6px} }
 </style>
 </head>
 <body>
