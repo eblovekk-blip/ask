@@ -1,0 +1,492 @@
+<!doctype html>
+<html lang="ko" translate="no">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="google" content="notranslate">
+<meta http-equiv="Content-Language" content="ko">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#FFFFFF">
+<title>뉴스 모음</title>
+<meta name="description" content="레미·핏자가 보내 주는 경제 뉴스 모음">
+<link rel="icon" href="../icon.svg?v=3" type="image/svg+xml">
+<link rel="icon" href="../favicon.png?v=3" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png?v=3">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="뉴스 모음">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+  :root{
+    color-scheme:light;
+    --bg:#FFFFFF;
+    --card:#FFFFFF;
+    --butter:#FACC15;
+    --butter-deep:#CA8A04;
+    --butter-soft:#FEF9C3;
+    --butter-tint:#FFFBEA;
+    --paper:#FFFCF1;
+    --ink:#2A2416;
+    --ink-strong:#1F1A10;
+    --muted:#8B8164;
+    --line:#ECE0BE;
+    --hair-2:rgba(139,129,100,.34);
+    --ok:#2F7D46;
+    --ok-soft:#E7F5EB;
+    --warn:#B4472F;
+    --warn-soft:#FDECE7;
+    --shadow:0 1px 2px rgba(96,76,16,.045),0 8px 22px rgba(96,76,16,.07);
+    --shadow-lg:0 18px 44px rgba(60,48,10,.16);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0}
+  body{
+    background:var(--bg);
+    color:var(--ink);
+    font-family:"Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,system-ui,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+    font-size:16px;line-height:1.5;-webkit-font-smoothing:antialiased;letter-spacing:-.012em;
+    min-height:100vh;
+  }
+  button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;touch-action:manipulation}
+  input{font:inherit;color:inherit}
+  a{color:var(--butter-deep);text-decoration:none}
+  [hidden]{display:none !important}
+  :focus-visible{outline:2.5px solid var(--butter);outline-offset:2px}
+
+  /* ── 상단 바 ─────────────────────────── */
+  .top{position:sticky;top:0;z-index:30;background:rgba(255,255,255,.94);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+  .top-in{max-width:1040px;margin:0 auto;padding:11px 14px 9px;display:flex;align-items:center;gap:11px}
+  .brand{display:flex;align-items:center;gap:10px;min-width:0}
+  .brand-icon{width:40px;height:40px;border-radius:13px;display:grid;place-items:center;font-size:20px;flex:0 0 auto;
+    background:linear-gradient(160deg,#FFF4C9,#F9E07B);border:1px solid #EACD6A;box-shadow:0 2px 8px rgba(202,138,4,.18)}
+  .brand h1{margin:0;font-size:17px;font-weight:750;letter-spacing:-.03em;color:var(--ink-strong);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .brand p{margin:1px 0 0;font-size:12px;color:var(--muted);font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .top-actions{margin-left:auto;display:flex;align-items:center;gap:8px;flex:0 0 auto}
+  .top-actions[hidden]{display:none}
+  .icon-btn{width:37px;height:37px;border-radius:11px;display:grid;place-items:center;border:1px solid var(--line);background:var(--card);color:var(--muted)}
+  .icon-btn:hover{background:var(--butter-tint);color:var(--butter-deep)}
+  .icon-btn svg{width:18px;height:18px}
+
+  /* ── 쪽지함 이동 ─────────────────────── */
+  .nav-row{max-width:1040px;margin:0 auto;padding:0 14px 9px;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
+  .nav-row::-webkit-scrollbar{display:none}
+  .nav-pill{display:inline-flex;align-items:center;gap:5px;height:30px;padding:0 11px;border-radius:999px;
+    border:1.3px solid var(--hair-2);background:var(--card);color:var(--muted);
+    font-size:12.4px;font-weight:700;letter-spacing:-.02em;white-space:nowrap;text-decoration:none}
+  .nav-pill:hover{background:var(--butter-tint);color:var(--butter-deep);border-color:var(--butter)}
+  .nav-pill.current{background:var(--butter-soft);color:#7A5A05;border-color:#F0D98A}
+
+  /* ── 필터 줄 ─────────────────────────── */
+  .bar{max-width:760px;margin:0 auto;padding:11px 14px 3px;display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+  .chips{display:flex;gap:4px;background:var(--butter-soft);padding:4px;border-radius:12px;flex:0 0 auto}
+  .chip{padding:6px 13px;border-radius:9px;font-size:12.8px;font-weight:700;color:#8A7220;white-space:nowrap}
+  .chip[aria-pressed="true"]{background:var(--card);color:var(--ink-strong);box-shadow:0 1px 3px rgba(120,96,20,.16)}
+  .count{margin-left:auto;font-size:12.4px;font-weight:700;color:#8A7220;white-space:nowrap}
+
+  /* ── 뉴스 목록 ───────────────────────── */
+  .list{max-width:760px;margin:0 auto;padding:12px 14px 0;display:flex;flex-direction:column;gap:11px}
+  .ncard{text-align:left;background:var(--card);border:1px solid var(--line);border-radius:16px;
+    box-shadow:var(--shadow);padding:12px 14px;display:flex;flex-direction:column;gap:7px}
+  .ntop{display:flex;align-items:center;gap:6px;min-width:0;flex-wrap:wrap}
+  .nchip{display:inline-flex;align-items:center;height:20px;padding:0 8px;border-radius:999px;font-size:10.8px;font-weight:800;letter-spacing:-.01em;flex:0 0 auto}
+  .nchip.morning{background:#FDF0D5;color:#8A5A0B}
+  .nchip.soonsal{background:#E4F1FB;color:#245F8F}
+  .nsrc{display:inline-flex;align-items:center;height:20px;padding:0 8px;border-radius:999px;font-size:10.8px;font-weight:800;flex:0 0 auto}
+  .nsrc.instinct{background:var(--ok-soft);color:var(--ok)}
+  .nsrc.pickle{background:#F0EDFA;color:#5A4A88}
+  .ndate{margin-left:auto;font-size:11px;color:var(--muted);font-weight:700;white-space:nowrap}
+  .ntitle{font-size:14.6px;font-weight:750;letter-spacing:-.025em;line-height:1.4;color:var(--ink-strong);word-break:break-word}
+  .nbody{font-size:13.2px;line-height:1.62;color:var(--ink);font-weight:500;white-space:pre-line;word-break:break-word}
+  .nbody.fold{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+  .nfoot{display:flex;align-items:center;gap:8px}
+  .nmore{font-size:12.4px;font-weight:800;color:var(--butter-deep);padding:3px 0}
+  .nmore:hover{text-decoration:underline}
+  .nlink{margin-left:auto;display:inline-flex;align-items:center;gap:4px;height:30px;padding:0 11px;border-radius:10px;
+    border:1px solid var(--line);background:var(--butter-tint);color:#8A5A0B;font-size:12.2px;font-weight:800;text-decoration:none}
+  .nlink:hover{border-color:var(--butter)}
+  .msg{color:var(--muted);text-align:center;padding:46px 18px;font-size:14px;line-height:1.6}
+  .msg b{display:block;font-size:15px;color:var(--ink-strong);margin-bottom:6px;font-weight:700}
+  .foot{max-width:760px;margin:18px auto 0;padding:0 14px 96px;text-align:center;font-size:12px;color:#B3A88A;line-height:1.6}
+
+  /* ── 잠금 화면 ───────────────────────── */
+  .app{width:100%;max-width:1040px;margin:0 auto}
+  #lock{padding:30px 14px 40px}
+  .lock-card{max-width:430px;margin:0 auto;padding:26px 22px 22px;text-align:center;
+    background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow)}
+  .lock-icon{width:72px;height:72px;border-radius:21px;margin:0 auto 14px;display:grid;place-items:center;font-size:34px;
+    background:linear-gradient(160deg,#FFF4C9,#F9E07B);border:1px solid #EACD6A;box-shadow:0 6px 18px rgba(202,138,4,.22)}
+  .lock-title{margin:0;font-size:21px;font-weight:750;letter-spacing:-.035em;color:var(--ink-strong)}
+  .lock-sub{margin:8px 0 0;font-size:13.5px;line-height:1.6;color:var(--muted);font-weight:500}
+  .pin-wrap{position:relative;margin:20px 0 0}
+  .pin-input{position:absolute;inset:0;width:100%;height:100%;opacity:0;border:0;padding:0;font-size:16px}
+  .pin-row{display:flex;justify-content:center;gap:9px;pointer-events:none}
+  .pin-box{width:52px;height:58px;border-radius:14px;border:1.6px solid var(--hair-2);background:var(--butter-tint);display:grid;place-items:center;transition:border-color .16s,box-shadow .16s,background .16s}
+  .pin-box .pip{width:12px;height:12px;border-radius:50%;background:var(--ink);opacity:0;transform:scale(.4);transition:opacity .12s,transform .12s}
+  .pin-box.filled{background:#FFF6CB;border-color:var(--butter)}
+  .pin-box.filled .pip{opacity:1;transform:scale(1)}
+  .pin-box.active{border-color:var(--butter);box-shadow:0 0 0 4px rgba(250,204,21,.28)}
+  .pin-box.bad{border-color:var(--warn);background:var(--warn-soft)}
+  .pin-msg{min-height:22px;margin:10px 0 0;font-size:13.5px;font-weight:600;color:var(--muted)}
+  .pin-msg.err{color:var(--warn)}
+  .pin-msg.ok{color:var(--ok)}
+  .shake{animation:shake .34s ease}
+  @keyframes shake{0%,100%{transform:translateX(0)}22%{transform:translateX(-7px)}45%{transform:translateX(6px)}68%{transform:translateX(-3px)}}
+  .keypad{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin:16px auto 0;max-width:320px}
+  .key{height:52px;border-radius:14px;border:1px solid var(--line);background:var(--card);font-size:20px;font-weight:600;color:var(--ink);display:grid;place-items:center}
+  .key:hover{background:var(--butter-tint)}
+  .key:active{transform:scale(.97)}
+  .key.fn{font-size:13.5px;font-weight:600;color:var(--muted);background:var(--butter-tint);border-color:transparent}
+  .key.ok{background:var(--butter);color:#3A2E05;border-color:var(--butter);font-size:14.5px}
+  .lock-foot{margin:14px 0 0;font-size:12.5px;color:var(--muted)}
+
+  /* 저장된 PIN이 있으면 첫 프레임부터 잠금 화면을 감춘다 */
+  html.has-pin #lock{display:none !important}
+  html.has-pin #app[hidden]{display:block !important}
+  html.has-pin #topActions[hidden]{display:flex !important}
+
+  @media(max-width:430px){
+    .brand p{display:none}
+    .brand h1{font-size:16px}
+    .nav-row{padding:0 12px 9px}
+    .nav-pill{height:28px;padding:0 9px;font-size:12px}
+    .bar{padding:10px 12px 2px}
+    .list{padding:10px 12px 0}
+    .ntitle{font-size:14px}
+  }
+
+  /* 좁은 화면에서 탭이 다 보이게 줄바꿈 */
+  @media(max-width:560px){ .nav-row{flex-wrap:wrap;overflow-x:visible} .nav-pill{flex:0 0 auto} }
+</style>
+<script>
+function pinHash(s) {
+  var h = 0x811c9dc5;
+  for (var i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 0x01000193) >>> 0;
+  return ("0000000" + h.toString(16)).slice(-8);
+}
+/* 저장된 PIN이 있으면 첫 페인트 전에 잠금 화면을 지운다 — 돌아올 때 깜빡임 없이 */
+(function () {
+  try {
+    if (sessionStorage.getItem("ask.news.lock") === "1") return;
+    var p = localStorage.getItem("ask.pin");
+    if (p && /^\d{4}$/.test(p) && pinHash(p) === "36c02ad4") document.documentElement.classList.add("has-pin");
+  } catch (e) {}
+})();
+</script>
+</head>
+<body>
+
+<header class="top">
+  <div class="top-in">
+    <div class="brand">
+      <span class="brand-icon" aria-hidden="true">📰</span>
+      <div>
+        <h1>뉴스 모음</h1>
+        <p>레미·핏자가 보내 주는 경제 뉴스를 한곳에</p>
+      </div>
+    </div>
+    <div class="top-actions" id="topActions" hidden>
+      <button class="icon-btn" id="btnRefresh" title="새로고침" aria-label="새로고침">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 6.3"/><path d="M20 5v6h-6"/></svg>
+      </button>
+      <button class="icon-btn" id="btnLock" title="잠그기" aria-label="잠그기">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="10" rx="2.5"/><path d="M8 10V7.5a4 4 0 0 1 8 0V10"/></svg>
+      </button>
+    </div>
+  </div>
+  <nav class="nav-row" aria-label="쪽지함 이동">
+    <a class="nav-pill" href="../" title="핏자 쪽지함으로 이동">핏자 쪽지함</a>
+    <a class="nav-pill" href="../remi/" title="인스팅트 비서(레미) 쪽지함으로 이동">레미 쪽지함</a>
+    <a class="nav-pill" href="../talk/" title="은빈·핏자·인스팅트 공동 대화방">💬 공동 대화방</a>
+    <a class="nav-pill" href="../box/" title="은빈·레미·핏자가 함께 쓰는 포스트잇 보관함">📌 공동 보관함</a>
+    <a class="nav-pill" href="../draw/" title="매일 저녁 따라 그리는 다이어리 연습 그림">🎨 그림</a>
+    <span class="nav-pill current" aria-current="page">📰 뉴스</span>
+  </nav>
+</header>
+
+<!-- ── 잠금 화면 ── -->
+<section id="lock">
+  <div class="lock-card">
+    <div class="lock-icon" aria-hidden="true">📰</div>
+    <h2 class="lock-title">뉴스 모음</h2>
+    <p class="lock-sub">4자리 PIN을 입력하면 열려요.<br>쪽지함과 같은 PIN이에요.</p>
+
+    <div class="pin-wrap">
+      <input class="pin-input" id="pinInput" type="password" inputmode="numeric" autocomplete="one-time-code" maxlength="4" aria-label="4자리 PIN">
+      <div class="pin-row" id="pinRow" aria-hidden="true">
+        <div class="pin-box"><span class="pip"></span></div>
+        <div class="pin-box"><span class="pip"></span></div>
+        <div class="pin-box"><span class="pip"></span></div>
+        <div class="pin-box"><span class="pip"></span></div>
+      </div>
+    </div>
+    <p class="pin-msg" id="pinMsg"></p>
+
+    <div class="keypad" id="keypad">
+      <button class="key" data-k="1">1</button>
+      <button class="key" data-k="2">2</button>
+      <button class="key" data-k="3">3</button>
+      <button class="key" data-k="4">4</button>
+      <button class="key" data-k="5">5</button>
+      <button class="key" data-k="6">6</button>
+      <button class="key" data-k="7">7</button>
+      <button class="key" data-k="8">8</button>
+      <button class="key" data-k="9">9</button>
+      <button class="key fn" data-k="del">지우기</button>
+      <button class="key" data-k="0">0</button>
+      <button class="key ok" data-k="ok">열기</button>
+    </div>
+    <p class="lock-foot">쪽지함과 같은 PIN이에요</p>
+  </div>
+</section>
+
+<!-- ── 뉴스 목록 ── -->
+<div id="app" hidden>
+  <div class="bar">
+    <div class="chips" id="chips" role="group" aria-label="분류 고르기">
+      <button class="chip" data-f="all" aria-pressed="true">전체</button>
+      <button class="chip" data-f="morning" aria-pressed="false">🌅 아침 경제 공부</button>
+      <button class="chip" data-f="soonsal" aria-pressed="false">🐟 저녁 순살 브리핑</button>
+    </div>
+    <span class="count" id="count"></span>
+  </div>
+  <div class="list" id="list"><div class="msg">불러오는 중…</div></div>
+  <p class="foot">레미의 아침 경제 공부와 저녁 순살 브리핑이 여기에 차곡차곡 쌓여요.<br>핏자 뉴스도 곧 함께 모을 수 있어요.</p>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  var PIN_KEY = "ask.pin";              // 쪽지함·대화방·보관함·그림과 같은 PIN
+  var PIN_HASH = "36c02ad4";
+  var CACHE_KEY = "ask.news.cache.v1";
+  var LOCK_KEY = "ask.news.lock";       // 이 기기에서 '잠그기'를 누른 상태
+
+  var $ = function (id) { return document.getElementById(id); };
+  var lockEl = $("lock"), appEl = $("app"), listEl = $("list"), countEl = $("count");
+  var pinInput = $("pinInput"), pinMsg = $("pinMsg"), pinRow = $("pinRow");
+
+  var state = { items: [], ready: false, filter: "all", view: [] };
+
+  var KIND_LABEL = { morning: "🌅 아침 경제 공부", soonsal: "🐟 저녁 순살 브리핑" };
+  var SRC_LABEL = { instinct: "레미", pickle: "핏자" };
+
+  // ── 작은 도구 ─────────────────────────────
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+  function ymd(s) {
+    var m = String(s || "").match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    return m ? s : "";
+  }
+  function dateLabel(s) {
+    var m = ymd(s); if (!m) return String(s || "");
+    var d = new Date(Number(m.slice(0, 4)), Number(m.slice(5, 7)) - 1, Number(m.slice(8, 10)));
+    if (isNaN(d.getTime())) return m;
+    return Number(m.slice(5, 7)) + "/" + Number(m.slice(8, 10)) + " (" + "일월화수목금토".charAt(d.getDay()) + ")";
+  }
+
+  // ── 목록 불러오기 ─────────────────────────
+  function normalize(j) {
+    var arr = Array.isArray(j) ? j : (j && Array.isArray(j.items) ? j.items : []);
+    return arr.filter(function (x) { return x && x.body; }).map(function (x) {
+      return {
+        id: String(x.id || ""),
+        date: ymd(x.date) || "",
+        kind: String(x.kind || ""),
+        src: String(x.src || "instinct"),
+        title: String(x.title || "제목 없음"),
+        body: String(x.body || ""),
+        url: String(x.url || "")
+      };
+    }).sort(function (a, b) {
+      if (a.date !== b.date) return a.date < b.date ? 1 : -1;
+      return (a.kind === "morning" ? 0 : 1) - (b.kind === "morning" ? 0 : 1);
+    });
+  }
+
+  var loading = null;
+  function ensure(force) {
+    if (!loading || force) loading = load();
+    return loading;
+  }
+
+  function load() {
+    return fetch("data.json?" + Date.now(), { cache: "no-store" })
+      .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+      .then(function (j) {
+        state.items = normalize(j);
+        state.ready = true;
+        try { localStorage.setItem(CACHE_KEY, JSON.stringify(state.items)); } catch (e) {}
+      })
+      .catch(function () {
+        try {
+          var c = localStorage.getItem(CACHE_KEY);
+          if (c) { state.items = normalize(JSON.parse(c)); state.ready = true; return; }
+        } catch (e2) {}
+        state.items = null;
+        state.ready = true;
+      });
+  }
+
+  // ── 그리기 ────────────────────────────────
+  function render() {
+    if (state.items === null) {
+      listEl.innerHTML = '<div class="msg"><b>뉴스를 불러오지 못했어요</b>잠시 뒤 새로고침해 주세요.</div>';
+      countEl.textContent = "";
+      return;
+    }
+    var f = state.filter;
+    state.view = state.items.filter(function (x) {
+      return f === "all" || x.kind === f;
+    });
+    countEl.textContent = state.view.length ? "뉴스 " + state.view.length + "개" : "";
+
+    if (!state.items.length) {
+      listEl.innerHTML = '<div class="msg"><b>아직 모아 둔 뉴스가 없어요</b>아침 경제 공부와 저녁 순살 브리핑이 여기에 쌓여요.</div>';
+      return;
+    }
+    if (!state.view.length) {
+      listEl.innerHTML = '<div class="msg"><b>이 분류에는 아직 뉴스가 없어요</b>다른 분류를 눌러 보세요.</div>';
+      return;
+    }
+    listEl.innerHTML = state.view.map(function (x, i) {
+      var kind = KIND_LABEL[x.kind] || "뉴스";
+      var src = SRC_LABEL[x.src] || x.src;
+      return '<article class="ncard" data-i="' + i + '">' +
+        '<div class="ntop">' +
+          '<span class="nchip ' + esc(x.kind) + '">' + esc(kind) + '</span>' +
+          '<span class="nsrc ' + esc(x.src) + '">' + esc(src) + '</span>' +
+          '<span class="ndate">' + esc(dateLabel(x.date)) + '</span>' +
+        '</div>' +
+        '<div class="ntitle">' + esc(x.title) + '</div>' +
+        '<div class="nbody fold" id="nb' + i + '">' + esc(x.body) + '</div>' +
+        '<div class="nfoot">' +
+          '<button class="nmore" data-m="' + i + '" aria-expanded="false">더 보기</button>' +
+          (x.url ? '<a class="nlink" href="' + esc(x.url) + '" target="_blank" rel="noopener">↗ 원문 보기</a>' : "") +
+        '</div>' +
+      '</article>';
+    }).join("");
+  }
+
+  // ── 잠금 ──────────────────────────────────
+  function paintPin() {
+    var v = pinInput.value;
+    for (var i = 0; i < pinRow.children.length; i++) {
+      pinRow.children[i].classList.toggle("filled", i < v.length);
+      pinRow.children[i].classList.toggle("active", i === v.length && !lockEl.hidden);
+      pinRow.children[i].classList.remove("bad");
+    }
+  }
+  function setPin(v) { pinInput.value = v; paintPin(); }
+  function pinWrong(msg) {
+    pinMsg.textContent = msg;
+    pinMsg.className = "pin-msg err";
+    for (var i = 0; i < pinRow.children.length; i++) pinRow.children[i].classList.add("bad");
+    pinRow.classList.add("shake");
+    setTimeout(function () { pinRow.classList.remove("shake"); }, 400);
+    setTimeout(function () { setPin(""); }, 650);
+  }
+  var checking = false;
+  function tryUnlock() {
+    var pin = pinInput.value;
+    if (pin.length !== 4 || checking) return;
+    checking = true;
+    pinMsg.className = "pin-msg";
+    pinMsg.textContent = "확인 중…";
+    if (pinHash(pin) !== PIN_HASH) {
+      setTimeout(function () { pinWrong("PIN이 맞지 않아요. 다시 입력해 주세요."); checking = false; }, 180);
+      return;
+    }
+    try { localStorage.setItem(PIN_KEY, pin); sessionStorage.removeItem(LOCK_KEY); } catch (e) {}
+    pinMsg.textContent = "열렸어요";
+    pinMsg.className = "pin-msg ok";
+    checking = false;
+    showApp();
+  }
+  function showApp() {
+    lockEl.hidden = true;
+    appEl.hidden = false;
+    document.documentElement.classList.add("has-pin");
+    $("topActions").hidden = false;
+    if (state.ready) {
+      render();
+    } else {
+      listEl.innerHTML = '<div class="msg">불러오는 중…</div>';
+      ensure().then(render);
+    }
+  }
+  function showLock(msg) {
+    appEl.hidden = true;
+    lockEl.hidden = false;
+    document.documentElement.classList.remove("has-pin");
+    $("topActions").hidden = true;
+    setPin("");
+    setTimeout(function () { pinMsg.textContent = msg || ""; pinMsg.className = "pin-msg"; }, 10);
+  }
+
+  // ── 연결 ──────────────────────────────────
+  document.addEventListener("click", function (e) {
+    var k = e.target.closest("#keypad .key");
+    if (k) {
+      var key = k.dataset.k;
+      if (key === "del") { setPin(pinInput.value.slice(0, -1)); pinMsg.textContent = ""; return; }
+      if (key === "ok") { tryUnlock(); return; }
+      if (pinInput.value.length >= 4) return;
+      setPin(pinInput.value + key);
+      pinMsg.textContent = "";
+      if (pinInput.value.length === 4) setTimeout(tryUnlock, 110);
+      return;
+    }
+    var more = e.target.closest(".nmore");
+    if (more) {
+      var i = more.dataset.m;
+      var body = $("nb" + i);
+      var folded = body.classList.toggle("fold");
+      more.textContent = folded ? "더 보기" : "접기";
+      more.setAttribute("aria-expanded", String(!folded));
+      return;
+    }
+    var chip = e.target.closest("#chips .chip");
+    if (chip) {
+      state.filter = chip.dataset.f;
+      document.querySelectorAll("#chips .chip").forEach(function (c) {
+        c.setAttribute("aria-pressed", String(c.dataset.f === state.filter));
+      });
+      render();
+    }
+  });
+
+  pinInput.addEventListener("input", function () {
+    var v = pinInput.value.replace(/\D/g, "").slice(0, 4);
+    if (v !== pinInput.value) pinInput.value = v;
+    paintPin();
+    pinMsg.textContent = "";
+    if (v.length === 4) setTimeout(tryUnlock, 110);
+  });
+
+  $("btnLock").addEventListener("click", function () {
+    try { sessionStorage.setItem(LOCK_KEY, "1"); } catch (e) {}
+    showLock("잠갔어요");
+  });
+
+  $("btnRefresh").addEventListener("click", function () {
+    listEl.innerHTML = '<div class="msg">불러오는 중…</div>';
+    ensure(true).then(render);
+  });
+
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Enter" && !lockEl.hidden) tryUnlock();
+  });
+
+  // ── 시작 ──────────────────────────────────
+  ensure().then(function () {
+    if (document.documentElement.classList.contains("has-pin")) showApp();
+  });
+})();
+</script>
+</body>
+</html>
