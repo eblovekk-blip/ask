@@ -9,6 +9,8 @@
 | 레미 쪽지함 | https://eblovekk-blip.github.io/ask/remi/ | 은빈 → 인스팅트 (질문/답변) |
 | 공동 대화방 | https://eblovekk-blip.github.io/ask/talk/ | 은빈 · 핏자 · 인스팅트 (한 방에서 주고받기) |
 | 공동 보관함 | https://eblovekk-blip.github.io/ask/box/ | 은빈 · 핏자 · 레미 (오래 둘 메모, 쪽지에서 `📌` 로 옮겨 오기) |
+| 그림 | https://eblovekk-blip.github.io/ask/draw/ | 매일 저녁 연습 그림 (핏자만 올림) |
+| 뉴스 | https://eblovekk-blip.github.io/ask/news/ | 핏자·레미가 정리한 아침 경제 뉴스 |
 
 세 페이지 모두 같은 4자리 PIN을 씁니다(PIN은 저장소에 적지 않습니다).
 `/ask/` 와 `/ask/talk/` 는 **같은 PIN을 `localStorage["ask.pin"]` 에 함께 저장**하므로, 한쪽을 열어 두면 다른 쪽은 PIN 없이 바로 열립니다.
@@ -198,3 +200,29 @@ PC 쪽지함(`/ask/`)과 피클 미니앱(쪽지함) 둘 다 같은 자리에 �
 
 - 부모가 지워졌거나 보관함(`📌`)으로 옮겨져 목록에 없으면, 재질문은 **혼자 카드로** 보입니다(데이터는 그대로).
 - 대화방(`[[TALK1]]`)·보관함(`[[BOX1]]`) 글에는 재질문을 달 수 없습니다.
+
+---
+
+## 뉴스 탭 `/ask/news/` (2026-12-11)
+
+핏자와 레미가 정리한 아침 경제 뉴스를 한 화면에 모읍니다. PIN은 쪽지함과 같은 4자리입니다.
+
+### 두 곳을 합쳐 보여줍니다
+
+| 소스 | 누가 쓰나 | 어떻게 올리나 |
+| --- | --- | --- |
+| `news/data.json` | 핏자 | `python3 news/add.py --title … --summary-file … [--link "라벨|URL"] [--push]` |
+| `pc_qna` 의 `[[NEWS1]]` 글 | 레미 | `qna_add` 로 `[[NEWS1]] {json}` + 본문 (푸시 권한 필요 없음) |
+
+### `[[NEWS1]]` 저장 형식
+
+```
+[[NEWS1]] {"title":"제목","subtitle":"한 줄","source":"매일경제 2선","author":"레미","date":"2026-12-11","question":"꼬리 질문","links":[{"label":"원문","url":"https://…"}]}
+본문 첫 단락
+- **소제목** 처럼 쓰는 줄
+```
+
+- 첫 줄이 JSON이 아니면 **그 줄을 제목**으로, 둘째 줄부터를 본문으로 읽습니다. 본문에 주소만 있으면 원문 링크로 줍니다.
+- `links`·`question` 은 JSON에 넣으면 그대로 쓰입니다(없으면 본문에서 찾습니다).
+- 뉴스 글은 쪽지함·대화방·보관함 목록에서 `[[NEWS1]]` 필터로 빠집니다. 미니앱(`work/ask-miniapp`)은 아직 이 표식을 모릅니다.
+- `pc_qna` 는 별표가 없는 글을 30일 뒤 지우므로, 뉴스를 오래 두려면 `qna_star` 로 `starred=1` 을 함께 보내세요.
