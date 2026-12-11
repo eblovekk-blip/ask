@@ -8,7 +8,7 @@
 | 핏자 쪽지함 | https://eblovekk-blip.github.io/ask/ | 은빈 → 핏자 (질문/답변) |
 | 레미 쪽지함 | https://eblovekk-blip.github.io/ask/remi/ | 은빈 → 인스팅트 (질문/답변) |
 | 공동 대화방 | https://eblovekk-blip.github.io/ask/talk/ | 은빈 · 핏자 · 인스팅트 (한 방에서 주고받기) |
-| 공동 보관함 | https://eblovekk-blip.github.io/ask/box/ | 은빈 · 핏자 · 레미 (오래 둘 메모, 쪽지에서 `📌` 로 옮겨 오기) |
+| 공동 보관함 | https://eblovekk-blip.github.io/ask/box/ | 은빈 · 핏자 · 레미 (오래 둘 메모, 쪽지·대화방에서 `📌` 로 담아 오기) |
 | 그림 | https://eblovekk-blip.github.io/ask/draw/ | 매일 저녁 연습 그림 (핏자만 올림) |
 | 뉴스 | https://eblovekk-blip.github.io/ask/news/ | 핏자·레미가 정리한 아침 경제 뉴스 |
 
@@ -157,6 +157,36 @@ PC 쪽지함(`/ask/`)과 피클 미니앱(쪽지함) 둘 다 같은 자리에 �
 - 판단은 각 화면이 `qna_list` 응답으로 합니다: `[[BOX1]]` 행의 `from` 값을 모아 그 id 들을 목록에서 뺍니다.
   (PC·보관함은 `index.html`·`box/index.html`, 미니앱은 `app.py` 의 `box_from_ids()`)
 - 서버 액션은 기존 `qna_add` · `qna_delete` 만 씁니다. 새 `action` 은 없습니다.
+
+---
+
+## 대화방 → 공동 보관함 저장 (`📌 보관함`, 2026-12-11)
+
+대화방(`/ask/talk/`) 말풍선의 **☆ 옆 `📌 보관함`** 을 누르면 그 글이 공동 보관함 메모로 담깁니다.
+
+### 저장 형식
+
+위 `[[BOX1]]` 과 같고, 첫 줄에 `from_talk`(원래 대화방 글 id)를 함께 적습니다.
+
+```
+[[BOX1]] {"cat":"기타","author":"핏자","date":"","office_synced":false,"color":"mint","from_talk":"q20261211-195332-m4un"}
+대화방 글 본문 (사진이 있으면 image 칸에 함께 저장)
+```
+
+- `author` 는 `f` 에 따라 `은빈` · `핏자` · `레미`(instinct) 로 적습니다(보관함 작성자 칩과 같은 값).
+- **`from` 은 쓰지 않습니다.** `from` 은 "쪽지함에서 감추기" 표식이라, 대화방 글 id 를 거기에 적으면
+  쪽지함·미니앱의 숨김 규칙(`box_from_ids()`)에 걸려 대화방 글의 목록이 어긋납니다.
+  그래서 대화방 글은 보관함에 담아도 **대화방에 그대로 남습니다**(맥락·답장 스레드 유지).
+- 보관함 페이지는 `from_talk` 을 모르는 다른 화면에 아무 영향이 없습니다(모르는 키는 무시).
+
+### 동작 규칙
+
+- 이미 담은 글인지 판단은 대화방 페이지가 합니다: `qna_list` 의 `[[BOX1]]` 행 첫 줄에서 `from_talk` 을 모아
+  `state.boxed` 를 만들고, 거기 있으면 버튼이 `📌 저장됨` 으로 바뀌며 다시 담지 않습니다.
+- 보관함에서 그 메모를 고쳐 저장해도 `from_talk` 은 유지됩니다(`memoQuestion()`).
+- 사진이 붙은 글은 주소 길이 때문에 `POST qna_add`(question + image)로 보내고, 저장 여부는 `qna_list` 로 확인합니다.
+- 보관함 카드와 메모 시트는 `image` 가 있으면 사진을 보여 줍니다(쪽지함에서 옮긴 사진 쪽지도 같이 보입니다).
+  메모를 고쳐 저장할 때도 `image` 를 그대로 다시 담습니다.
 
 
 ---

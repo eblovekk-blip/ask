@@ -148,6 +148,8 @@
   .sync-dot{width:6px;height:6px;border-radius:50%;background:#CBBE99;flex:0 0 auto}
   .sync-dot.on{background:#4CAF6E}
   .pin .who{margin-left:auto;font-size:10.6px;font-weight:700;color:rgba(90,60,72,.55);white-space:nowrap}
+  .pin-img{display:block;width:100%;max-height:190px;object-fit:cover;border-radius:9px;
+    border:1px solid rgba(214,168,180,.35);background:#fff;margin:2px 0 0}
 
   .empty{padding:46px 18px;text-align:center;color:var(--muted);font-size:14px;font-weight:500;line-height:1.7}
   .empty b{color:var(--ink-strong)}
@@ -214,6 +216,8 @@
     border:1.4px solid var(--line);background:#fff;font-size:14.6px;line-height:1.62}
   #mBody::placeholder{color:#B7AD90}
   #mBody:focus{outline:none;border-color:var(--butter);box-shadow:0 0 0 4px rgba(250,204,21,.18)}
+  #mImg{display:block;width:100%;max-height:42vh;object-fit:contain;border-radius:10px;
+    border:1px solid rgba(214,168,180,.35);background:#FAF5F6}
   .link-list{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 0}
   .link-list a{display:inline-flex;align-items:center;gap:4px;max-width:100%;padding:5px 9px;border-radius:8px;
     background:#F1F7FF;border:1px solid #D8E6F8;color:#2F6BB0;font-size:12px;font-weight:700;text-decoration:none;
@@ -415,6 +419,10 @@
         <textarea id="mBody" placeholder="무엇을 남길까요? 링크를 붙여도 돼요."></textarea>
         <div class="link-list" id="linkList"></div>
       </div>
+      <div class="field" id="mImgField" hidden>
+        <span class="lbl">사진</span>
+        <img id="mImg" alt="첨부한 사진">
+      </div>
       <div class="field">
         <span class="lbl">남긴 사람</span>
         <div class="chips sm plain" id="authorChips" role="group" aria-label="작성자">
@@ -588,6 +596,8 @@
       synced: !!meta.office_synced,
       color: String(meta.color || pinColor(cat)),
       from: String(meta.from || ""),        // 쪽지함에서 옮겨 온 메모면 원래 쪽지 id
+      fromTalk: String(meta.from_talk || ""),   // 대화방에서 저장한 메모면 원래 글 id
+      image: String(it.image || ""),
       body: body,
       starred: !!it.starred,
       created_at: String(it.created_at || "")
@@ -603,6 +613,7 @@
       color: m.color || pinColor(m.cat)
     };
     if (m.from) meta.from = String(m.from);   // 고쳐 저장해도 원래 쪽지 연결을 잃지 않게
+    if (m.fromTalk) meta.from_talk = String(m.fromTalk);   // 대화방에서 저장한 연결도 그대로
     return MARK + " " + JSON.stringify(meta) + "\n" + (m.body || "");
   }
 
@@ -714,13 +725,14 @@
       h += '<button class="star-btn' + (m.starred ? " on" : "") + ' js-star" data-id="' + esc(m.id) + '" aria-pressed="' + (m.starred ? "true" : "false") + '" title="' + (m.starred ? "중요 해제" : "중요 표시") + '">' + (m.starred ? "★" : "☆") + "</button>";
       h += "</div>";
       var body = String(m.body || "").trim();
+      if (m.image) h += '<img class="pin-img" src="' + esc(m.image) + '" alt="첨부한 사진" loading="lazy">';
       if (body) {
         var lines = body.split("\n");
         var head = (lines[0] || "").trim();
         var rest = lines.slice(1).join("\n").trim();
         h += '<div class="pin-title">' + esc(head) + "</div>";
         if (rest) h += '<div class="pin-body">' + esc(rest) + "</div>";
-      } else {
+      } else if (!m.image) {
         h += '<div class="pin-body dim">내용이 비어 있어요</div>';
       }
       h += '<div class="pin-foot">';
@@ -983,7 +995,7 @@
   // 저장 뒤 메모를 다시 써서 office_synced 표시를 바꾼다(새 id 를 돌려준다)
   async function rewriteMemo(memo, patch) {
     var m = Object.assign({}, memo, patch);
-    var id = await addMemo(memoQuestion(m));
+    var id = await addMemo(memoQuestion(m), m.image);
     if (!id) return "";
     if (m.starred) await starOn(id, true);
     await delRow(memo.id);
@@ -1020,9 +1032,10 @@
   }
 
   // ── 쪽지 API 쓰기 ──────────────────────────
-  async function addMemo(text) {
+  async function addMemo(text, image) {
+    var img = String(image || "");
     try {
-      if (encodeURIComponent(text).length < 6000) {
+      if (!img && encodeURIComponent(text).length < 6000) {
         var d = await jsonp({ pin: state.pin, action: "qna_add", question: text }, 30000);
         if (d && d.ok) return String(d.id);
         if (d && d.error === "TOO_LONG") { toast("메모가 너무 길어요(4만 5천 자까지)", "warn"); return ""; }
@@ -1030,7 +1043,9 @@
       }
       var before = {};
       state.memos.forEach(function (m) { before[m.id] = 1; });
-      await post({ pin: state.pin, action: "qna_add", question: text });
+      var payload = { pin: state.pin, action: "qna_add", question: text };
+      if (img) payload.image = img;          // 사진이 있으면 주소 길이 제한 때문에 본문(POST)으로
+      await post(payload);
       for (var i = 0; i < 5; i++) {
         await sleep(i ? 700 : 300);
         try {
@@ -1124,6 +1139,13 @@
     $("sheetStamp").textContent = memo ? fmtTime(memo.created_at) : "";
     bodyEl.value = memo ? memo.body : "";
     dateEl.value = memo ? memo.date : "";
+    if (memo && memo.image) {
+      $("mImg").src = memo.image;
+      $("mImgField").hidden = false;
+    } else {
+      $("mImg").removeAttribute("src");
+      $("mImgField").hidden = true;
+    }
     $("mDelete").hidden = !memo;
     $("sheetHint").textContent = memo && memo.date
       ? (memo.synced ? "비서실 할 일로 올라간 메모예요." : "비서실에는 아직 안 올렸어요. 저장하면 시트로 보낼 수 있어요.")
@@ -1161,6 +1183,8 @@
       synced: false,
       color: pinColor(state.draft.cat),
       from: old ? old.from : "",
+      fromTalk: old ? old.fromTalk : "",
+      image: old ? old.image : "",
       body: body,
       starred: !!state.draft.starred,
       created_at: old ? old.created_at : new Date().toISOString()
@@ -1172,7 +1196,7 @@
     $("mSave").disabled = true;
     $("mSave").textContent = "저장 중…";
 
-    var newId = await addMemo(memoQuestion(memo));
+    var newId = await addMemo(memoQuestion(memo), memo.image);
     if (!newId) {
       state.busy = false;
       $("mSave").disabled = false;
