@@ -536,9 +536,10 @@
     });
   }
   function linkify(s) {
-    return esc(s).replace(/(https?:\/\/[^\s<]+)/g, function (u) {
+    var html = esc(s).replace(/(https?:\/\/[^\s<]+)/g, function (u) {
       return '<a href="' + u + '" target="_blank" rel="noopener noreferrer">' + u + "</a>";
     });
+    return html.replace(/\*\*([^\n*]+?)\*\*/g, "<strong>$1</strong>");
   }
   function fmtTime(iso) {
     if (!iso) return "";
