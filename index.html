@@ -352,6 +352,7 @@
   <nav class="nav-row" aria-label="쪽지함 이동">
     <span class="nav-pill current" aria-current="page">핏자 쪽지함</span>
     <a class="nav-pill" href="./remi/" title="인스팅트 비서(레미) 쪽지함으로 이동">레미 쪽지함</a>
+    <a class="nav-pill" href="./luna/" title="루나 쪽지함으로 이동">🌙 루나 쪽지함</a>
     <a class="nav-pill" href="./talk/" title="은빈·핏자·인스팅트 셋이 함께 쓰는 대화방">💬 공동 대화방</a>
     <a class="nav-pill" href="./box/" title="은빈·레미·핏자가 함께 쓰는 포스트잇 보관함">📌 공동 보관함</a>
     <a class="nav-pill" href="./draw/" title="매일 저녁 따라 그리는 다이어리 연습 그림">🎨 그림</a>
@@ -582,7 +583,7 @@
 
   // ── 본문 고치기 ────────────────────────────
   // [[REMI1]] 처럼 표식이 붙은 쪽지는 표식·머리말을 그대로 두고 본문만 고친다.
-  var NOTE_MARKS = ["[[REMI1]]", "[[TALK1]]", "[[BOX1]]", "[[NEWS1]]"];
+  var NOTE_MARKS = ["[[LUNA1]]", "[[REMI1]]", "[[TALK1]]", "[[BOX1]]", "[[NEWS1]]"];
   function splitNote(q) {
     var s = String(q == null ? "" : q).replace(/^\s+/, "");
     for (var i = 0; i < NOTE_MARKS.length; i++) {
@@ -856,13 +857,13 @@
     if (!d || !d.ok) return false;
     if (d.__seq && d.__seq < appliedSeq) return false;
     if (d.__seq) appliedSeq = d.__seq;
-    // 공동 대화방(/talk/)·공동 보관함(/box/) 글은 쪽지함 목록에 섞이지 않게 걸러 내고,
+    // 공동 대화방(/talk/)·공동 보관함(/box/)·루나 쪽지함(/luna/) 글은 쪽지함 목록에 섞이지 않게 걸러 내고,
     // 공동 보관함으로 옮긴 쪽지(from 표식)도 목록에서 감춘다
     var moved = movedIdsOf(d.items || []);
     var items = (d.items || []).filter(function (x) {
       var q = String(x.question || "").replace(/^\s+/, "");
       return q.indexOf("[[TALK1]]") < 0 && q.indexOf("[[BOX1]]") < 0 &&
-        q.indexOf("[[NEWS1]]") < 0 && !moved[x.id];
+        q.indexOf("[[NEWS1]]") < 0 && q.indexOf("[[LUNA1]]") < 0 && !moved[x.id];
     });
     var keep = {};
     for (var i = 0; i < items.length; i++) {

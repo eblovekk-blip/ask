@@ -7,6 +7,7 @@
 | --- | --- | --- |
 | 핏자 쪽지함 | https://eblovekk-blip.github.io/ask/ | 은빈 → 핏자 (질문/답변) |
 | 레미 쪽지함 | https://eblovekk-blip.github.io/ask/remi/ | 은빈 → 인스팅트 (질문/답변) |
+| 루나 쪽지함 | https://eblovekk-blip.github.io/ask/luna/ | 은빈 → 루나 (질문/답변, 연베이지) |
 | 공동 대화방 | https://eblovekk-blip.github.io/ask/talk/ | 은빈 · 핏자 · 인스팅트 (한 방에서 주고받기) |
 | 공동 보관함 | https://eblovekk-blip.github.io/ask/box/ | 은빈 · 핏자 · 레미 (오래 둘 메모, 쪽지·대화방에서 `📌` 로 담아 오기) |
 | 그림 | https://eblovekk-blip.github.io/ask/draw/ | 매일 저녁 연습 그림 (핏자만 올림) |
@@ -256,3 +257,42 @@ PC 쪽지함(`/ask/`)과 피클 미니앱(쪽지함) 둘 다 같은 자리에 �
 - `links`·`question` 은 JSON에 넣으면 그대로 쓰입니다(없으면 본문에서 찾습니다).
 - 뉴스 글은 쪽지함·대화방·보관함 목록에서 `[[NEWS1]]` 필터로 빠집니다. 미니앱(`work/ask-miniapp`)은 아직 이 표식을 모릅니다.
 - `pc_qna` 는 별표가 없는 글을 30일 뒤 지우므로, 뉴스를 오래 두려면 `qna_star` 로 `starred=1` 을 함께 보내세요.
+
+---
+
+## 루나 쪽지함 `/ask/luna/` (2026-12-22)
+
+은빈 → 루나 질문/답변을 주고받는 **단독 쪽지함**입니다. `/ask/remi/` 의 레이아웃·버튼·PIN 잠금·보관함 탭을 바탕으로
+연베이지 테마로 만들었습니다. **백엔드는 새로 만들지 않고** 이미 배포된 `pc_qna` API
+(`/ask/index.html` 과 같은 Apps Script URL, `qna_*` 액션, PIN `2359`)를 그대로 씁니다 — Apps Script 수정·재배포는 필요 없습니다.
+
+### 저장 형식 (`[[LUNA1]]`)
+
+`pc_qna` 한 행의 `question` 첫 줄에 표식을 붙여 핏자 쪽지·대화방(`[[TALK1]]`)·보관함(`[[BOX1]]`)·뉴스(`[[NEWS1]]`) 글과 구분합니다.
+
+```
+[[LUNA1]] {"f":"eunbin","t":"luna"}
+본문 첫 줄
+본문 둘째 줄
+```
+
+- `[[LUNA1]]` 로 시작하지 않는 행은 루나 쪽지함 목록에 나오지 않습니다.
+- 반대로 `[[LUNA1]]` 로 시작하는 행은 핏자 쪽지함(`/ask/`) 목록에서 빠집니다(`index.html` 의 `applyList` 필터와 `NOTE_MARKS`).
+- 답변은 핏자 쪽지함과 같은 방식입니다: `qna_answer` 로 그 행의 `answer` 를 채우면 `status` 가 `done` 이 됩니다.
+- 추가 질문(재질문)은 `qna_add` 에 `parent_id` 를 주는 기존 스레드 방식을 씁니다.
+- 수정은 `qna_update`(첫 줄 표식·머리말은 그대로 두고 본문만), 삭제는 `qna_delete`(추가 질문이 있으면 `cascade=1`).
+- 별표는 `qna_star`. 30일 자동 삭제 규칙도 기존과 같습니다(⭐ 예외).
+
+### 화면
+
+- 주소: https://eblovekk-blip.github.io/ask/luna/ · PIN `2359` (한 번 열면 `localStorage["ask.pin"]` 에 저장 — `/ask/` 와 같은 키라 한쪽을 열어 두면 PIN 없이 열립니다).
+- 위쪽 링크: `← 핏자 쪽지함` · `💬 대화방` · `📌 보관함` · `🎨 그림` · `📰 뉴스`.
+- `✉️ 쪽지함` 탭: 보내기(글·사진 첨부/붙여넣기, Ctrl+Enter) · ☆ 중요 · 검색 · 30초 자동 새로고침 · 답변 복사 · 수정 · 삭제 · `💬 추가 질문`.
+- `📌 보관함` 탭: 공동 보관함(`[[BOX1]]`) 메모 보기·추가·수정·삭제(작성자 `은빈`/`루나`). 고쳐 저장해도 `from`·`from_talk` 같은 기존 열쇠는 유지합니다.
+- 테마: 연베이지(`#FAF6F0` 바탕 · `#FFFFFF` 카드 · `#C5AC89` 포인트 · `#F2E9DC` 틴트 · `#4A3F35` 글씨).
+- 공동 대화방(`/ask/talk/`)은 이번에 손대지 않았습니다(루나 참여 버튼 없음).
+
+### 참고: `/ask/remi/` 와 다른 점
+
+`/ask/remi/` 는 예전에 따로 만든 Apps Script(다른 PIN·옛 API)를 쓰는 독립 페이지라 이번에 손대지 않았습니다.
+`/ask/luna/` 는 `pc_qna` 를 쓰므로 `/ask/` 의 최신 기능(`qna_update` 본문 고치기, `parent_id` 스레드, 사진)을 그대로 쓸 수 있습니다.

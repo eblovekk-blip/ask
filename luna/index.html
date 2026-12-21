@@ -1,0 +1,724 @@
+<!doctype html>
+<html lang="ko" translate="no">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>🌙 루나 쪽지함</title>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+:root{
+  --bg:#FAF6F0; --card:#FFFFFF; --line:#EADFCF; --line-2:#DDCFBA;
+  --ink:#4A3F35; --muted:#8C7D6B; --accent:#C5AC89; --tint:#F2E9DC; --tint-hi:#EADFCB;
+  --answer:#F6EFE2; --field:#FFFDF9;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,system-ui,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;background:var(--bg);color:var(--ink);font-size:15px;line-height:1.5;font-weight:400;letter-spacing:-.012em;-webkit-font-smoothing:antialiased}
+.app{max-width:760px;margin:0 auto;padding:16px}
+h1{font-size:19px;margin:6px 0 14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px;box-shadow:0 1px 5px rgba(74,63,53,.08)}
+textarea{width:100%;min-height:130px;border:1.5px solid var(--line-2);border-radius:10px;padding:10px;font:inherit;font-size:15px;resize:vertical;background:var(--field);color:var(--ink)}
+button{font:inherit;border:0;border-radius:10px;padding:10px 16px;background:var(--accent);color:#fff;font-weight:500;cursor:pointer}
+button.ghost{background:var(--tint);color:#6B5947;padding:6px 10px;font-size:13px}
+button.ghost.on{background:var(--accent);color:#fff}
+button.star{background:none;color:#D9CCB9;padding:6px 8px;font-size:18px;line-height:1}
+button.star.on{color:#E0A54A}
+button:disabled{opacity:.5}
+.row{display:flex;gap:8px;align-items:center;margin-top:10px;flex-wrap:wrap}
+.sp{flex:1}
+.meta{font-size:12px;color:var(--muted)}
+.q{white-space:pre-wrap;word-break:break-word;margin:6px 0;font-weight:400}
+.a{white-space:pre-wrap;word-break:break-word;background:var(--answer);border-radius:10px;padding:10px;margin-top:8px;font-weight:400}
+.badge{font-size:12px;border-radius:20px;padding:2px 9px;font-weight:600}
+.wait{background:#FBEFD2;color:#8A6A00}.done{background:#E7EFDC;color:#566B3B}
+#lock input{font-size:22px;letter-spacing:8px;text-align:center;width:180px;padding:10px;border:1.5px solid var(--line-2);border-radius:10px;background:var(--field);color:var(--ink)}
+.err{color:#B5563F;font-size:13px;min-height:18px}
+.thumb{max-width:100%;border-radius:10px;margin-top:8px;display:block}
+#prev img{max-width:140px;border-radius:8px;display:block;margin-top:6px}
+label.auto{display:flex;align-items:center;gap:4px;cursor:pointer;font-size:12px;color:var(--muted);user-select:none}
+#sq{border:1.5px solid var(--line-2);border-radius:10px;padding:5px 10px;font:inherit;font-size:13px;width:130px;min-width:0;background:var(--field);color:var(--ink)}
+.reply{margin-top:8px;margin-left:10px;border-left:3px solid #E6D8C2;padding-left:10px}
+.replybox{margin-top:8px;margin-left:10px}
+.replybox textarea{min-height:60px}
+/* 상단 바 — 핏자 쪽지함으로 돌아가기 */
+.top{position:sticky;top:0;z-index:30;background:rgba(250,246,240,.93);backdrop-filter:blur(10px);border-bottom:1px solid #EFE5D6}
+.top-in{max-width:760px;margin:0 auto;padding:9px 16px;display:flex;align-items:center;gap:10px}
+.back-link{display:inline-flex;align-items:center;gap:5px;height:34px;padding:0 12px;border-radius:999px;border:1.4px solid #E5D7C1;background:var(--tint);color:#6B5947;font-size:12.8px;font-weight:700;letter-spacing:-.02em;text-decoration:none;white-space:nowrap;transition:background .16s,border-color .16s,transform .12s}
+.back-link:hover{background:var(--tint-hi);border-color:#D8C5A7}
+.back-link:active{transform:scale(.97)}
+.back-link .arrow{font-size:13px;line-height:1}
+.crumb{margin-left:auto;display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;color:#94836F;white-space:nowrap}
+.crumb i{width:7px;height:7px;border-radius:50%;background:var(--accent);display:block}
+.talk-link{display:inline-flex;align-items:center;gap:5px;height:34px;padding:0 12px;border-radius:999px;border:1.4px solid #E7D7BE;background:#F6EEE1;color:#7A6549;font-size:12.8px;font-weight:700;letter-spacing:-.02em;text-decoration:none;white-space:nowrap}
+.talk-link:hover{background:#EFE3D0;border-color:#D9C5A4}
+#lock{margin-top:30px}
+.tab-btn{background:var(--tint);color:#6B5947}
+.tab-btn.on{background:var(--accent);color:#fff}
+.mchip{font-size:11px;border-radius:20px;padding:2px 9px;font-weight:600}
+.mchip.shop{background:#FBE6D8;color:#A85F3A}
+.mchip.etc{background:#EFE8DA;color:#7A6549}
+.mbody{white-space:pre-wrap;word-break:break-word;margin:8px 0 2px}
+#bcat,#bauthor{font:inherit;font-size:13px;border:1.5px solid var(--line-2);border-radius:10px;padding:6px 8px;background:var(--field);color:var(--ink)}
+@media (max-width:420px){
+  .back-link{height:32px;padding:0 10px;font-size:12.2px}
+  .talk-link{height:32px;padding:0 10px;font-size:12.2px}
+  .crumb{font-size:12px}
+  #lock{margin-top:22px}
+}
+/* 좁은 화면에서 헤더 링크가 넘치지 않게 줄바꿈 */
+@media(max-width:560px){ .top-in{flex-wrap:wrap;row-gap:6px} }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="top-in">
+    <a class="back-link" href="../" title="핏자 쪽지함으로 돌아가기" aria-label="핏자 쪽지함으로 돌아가기"><span class="arrow" aria-hidden="true">←</span><span>핏자 쪽지함</span></a>
+    <a class="talk-link" href="../talk/" title="은빈·핏자·인스팅트 공동 대화방">💬 대화방</a>
+    <a class="talk-link" href="../box/" title="은빈·레미·핏자 공동 보관함">📌 보관함</a>
+    <a class="talk-link" href="../draw/" title="매일 저녁 따라 그리는 다이어리 연습 그림">🎨 그림</a>
+    <a class="talk-link" href="../news/" title="핏자·레미가 정리한 아침 경제 뉴스">📰 뉴스</a>
+    <span class="crumb"><i aria-hidden="true"></i>🌙 루나</span>
+  </div>
+</header>
+<div class="app">
+<div id="lock" class="card" style="text-align:center">
+  <h1>🌙 루나 쪽지함</h1>
+  <p class="meta">PIN을 입력하세요 (한 번만 치면 기억해요)</p>
+  <input id="pin" type="password" inputmode="numeric" autocomplete="off" maxlength="12">
+  <div class="row" style="justify-content:center"><button id="pinGo">열기</button></div>
+  <div id="pinErr" class="err"></div>
+</div>
+<div id="main" hidden>
+  <div class="row" style="margin:0 0 2px"><h1 style="margin:0">🌙 루나 쪽지함</h1></div>
+  <p class="meta" style="margin:0 0 12px">질문을 남기면 루나가 답해줘요</p>
+  <div class="row" style="margin:0 0 12px"><button class="tab-btn on" id="tabMail" type="button">✉️ 쪽지함</button><button class="tab-btn" id="tabBox" type="button">📌 보관함</button></div>
+  <div id="viewMail">
+  <div class="card">
+    <div class="row" id="qmode" style="margin:0 0 6px" hidden><b>쪽지 수정 중</b><span class="meta" id="qnote"></span><span class="sp"></span><button class="ghost" id="qcancel" type="button">수정 취소</button></div>
+    <textarea id="q" placeholder="루나에게 질문이나 긴 글을 붙여넣으세요 (Ctrl+Enter로 보내기)"></textarea>
+    <div class="row">
+      <input type="file" id="file" accept="image/*" hidden>
+      <button class="ghost" id="pick" type="button">📷 이미지 첨부</button>
+      <span class="meta" id="fname"></span>
+    </div>
+    <div id="prev"></div>
+    <div class="row"><span class="meta" id="cnt">0자</span><span class="sp"></span><button id="send">보내기</button></div>
+    <div id="msg" class="err"></div>
+  </div>
+  <div class="row" style="margin:0 0 8px"><b>내 질문</b><button class="ghost on" id="fltAll" type="button">전체</button><button class="ghost" id="fltStar" type="button">⭐ 중요</button><input id="sq" type="search" placeholder="검색"><button class="ghost" id="sgo" type="button">검색</button><span class="sp"></span><label class="auto"><input type="checkbox" id="auto"> 30초 자동</label><span class="meta" id="upd"></span><button class="ghost" id="ref">새로고침</button></div>
+  <div id="list"></div>
+  </div>
+  <div id="viewBox" hidden>
+  <div class="card" id="bcompose">
+    <div class="row" style="margin:0 0 8px"><b id="bmode">새 메모</b><span class="sp"></span><button class="ghost" id="bcancel" type="button" hidden>수정 취소</button></div>
+    <div class="row" style="margin:0 0 8px"><select id="bcat"><option value="쇼핑">쇼핑</option><option value="기타">기타</option></select><select id="bauthor"><option value="은빈">은빈</option><option value="루나">루나</option></select></div>
+    <textarea id="btext" placeholder="보관할 내용을 적거나 붙여넣으세요"></textarea>
+    <div class="row"><span class="meta" id="bcnt">0자</span><span class="sp"></span><button id="bsave">저장</button></div>
+    <div id="bmsg" class="err"></div>
+  </div>
+  <div class="row" style="margin:0 0 8px"><b>보관함</b><button class="ghost on" id="bfltAll" type="button">전체</button><button class="ghost" id="bfltStar" type="button">⭐ 중요</button><button class="ghost" id="bfltShop" type="button">쇼핑</button><button class="ghost" id="bfltEtc" type="button">기타</button></div>
+  <div id="blist"></div>
+  </div>
+</div>
+</div>
+<script>
+var EXEC = "https://script.google.com/macros/s/AKfycbyHqVt4HJjj7znQ24_ND9laPiLduDIZUo5SjEuorVbbrzJt8vA14F1JM7wUDIocBTh3bA/exec";
+var MARK = "[[LUNA1]]";                        // 루나 쪽지 표식 — pc_qna 한 행의 첫 줄 [[LUNA1]] {json} + 본문
+var HEAD = '{"f":"eunbin","t":"luna"}';
+var KEY = "ask.pin";                           // /ask/ 와 같은 PIN 저장소 (한 번 열면 이 PC 는 기억)
+var AUTO_KEY = "luna_auto_v1";
+var MAX_IMAGE_CHARS = 44000;                   // 시트 한 칸(50,000자)보다 여유 있게
+var pin = "";
+var rowsAll = [];                              // qna_list 원본
+var lunaRows = [];                             // [[LUNA1]] 쪽지만 골라 온 화면 모델
+var imgCache = {};                             // id → 사진 data URL
+var imgData = null;                            // 첨부 준비된 사진 data URL
+var filterStar = false;
+var editingQId = null;
+var editingHead = "";
+var replyTo = null;
+var searchTerm = "";
+var autoTimer = null;
+var boxFilter = "all";
+var editingId = null;
+
+function $(i){ return document.getElementById(i); }
+function esc(s){ return String(s == null ? "" : s).replace(/[&<>"]/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]; }); }
+function sleep(ms){ return new Promise(function(r){ setTimeout(r, ms); }); }
+
+// ── 서버 호출 ──────────────────────────────
+// 읽기·짧은 쓰기는 JSONP(GET). 긴 글·사진은 POST 로 보내고 목록을 다시 받아 확인한다.
+function jsonp(params, timeout){
+  return new Promise(function(resolve, reject){
+    var cb = "__lunacb" + Math.random().toString(36).slice(2);
+    var s = document.createElement("script");
+    var done = false;
+    var t = setTimeout(function(){ finish(); reject(new Error("timeout")); }, timeout || 20000);
+    function finish(){ if(done) return; done = true; clearTimeout(t); try{ delete window[cb]; }catch(e){ window[cb] = undefined; } if(s.parentNode) s.parentNode.removeChild(s); }
+    window[cb] = function(data){ finish(); resolve(data); };
+    s.onerror = function(){ finish(); reject(new Error("network")); };
+    var q = [];
+    Object.keys(params).forEach(function(k){
+      if(params[k] === undefined || params[k] === null || params[k] === "") return;
+      q.push(encodeURIComponent(k) + "=" + encodeURIComponent(params[k]));
+    });
+    q.push("callback=" + encodeURIComponent(cb));
+    s.src = EXEC + "?" + q.join("&");
+    document.head.appendChild(s);
+  });
+}
+function post(params){
+  return fetch(EXEC, {
+    method: "POST",
+    headers: { "Content-Type": "text/plain;charset=utf-8" },
+    body: JSON.stringify(params),
+    redirect: "follow"
+  }).then(function(r){ return r.text(); }).catch(function(){ return ""; });
+}
+function fetchRows(withImages){
+  var p = { pin: pin, action: "qna_list" };
+  if(!withImages) p.noimage = "1";
+  return jsonp(p, 30000);
+}
+
+// ── 쪽지 모델 ──────────────────────────────
+// pc_qna.question 첫 줄: [[LUNA1]] {"f":"eunbin","t":"luna"}  / 둘째 줄부터 본문
+function qText(t, head){ return MARK + (head ? " " + head : "") + "\n" + t; }
+function splitLuna(q){
+  var s = String(q == null ? "" : q).replace(/^\s+/, "");
+  if(s.indexOf(MARK) !== 0) return null;
+  var rest = s.slice(MARK.length);
+  var nl = rest.indexOf("\n");
+  return { head: (nl < 0 ? rest : rest.slice(0, nl)).trim(), body: nl < 0 ? "" : rest.slice(nl + 1) };
+}
+function applyRows(d){
+  if(!d || !d.ok) return false;
+  rowsAll = d.items || [];
+  // 사진: noimage 응답에 없으면 아까 받아 둔 것을 다시 붙인다
+  rowsAll.forEach(function(it){
+    if(it.image) imgCache[it.id] = it.image;
+    else if(imgCache[it.id]) it.image = imgCache[it.id];
+  });
+  lunaRows = [];
+  rowsAll.forEach(function(it){
+    var sp = splitLuna(it.question);
+    if(!sp) return;                            // [[LUNA1]] 이 아닌 글(대화방·보관함·핏자 쪽지 등)은 숨긴다
+    lunaRows.push({
+      id: it.id, done: it.status === "done", body: sp.body, head: sp.head,
+      answer: it.answer || "", time: it.created_at || "", answered_at: it.answered_at || "",
+      edited_at: it.edited_at || "", starred: !!it.starred, image: it.image || "",
+      parent_id: it.parent_id || ""
+    });
+  });
+  return true;
+}
+function fmtTime(iso){
+  if(!iso) return "";
+  var d = new Date(iso);
+  if(isNaN(d.getTime())) return String(iso);
+  var diff = (new Date() - d) / 1000;
+  if(diff >= 0 && diff < 60) return "방금 전";
+  if(diff >= 0 && diff < 3600) return Math.floor(diff / 60) + "분 전";
+  if(diff >= 0 && diff < 86400) return Math.floor(diff / 3600) + "시간 전";
+  function p(n){ return (n < 10 ? "0" : "") + n; }
+  return (d.getMonth() + 1) + "." + p(d.getDate()) + " " + p(d.getHours()) + ":" + p(d.getMinutes());
+}
+function load(opts){
+  opts = opts || {};
+  return fetchRows(!!opts.images).then(function(d){
+    if(d && d.error === "INVALID_PIN"){
+      pin = "";
+      try{ localStorage.removeItem(KEY); }catch(e){}
+      showLock("PIN이 달라요");
+      return false;
+    }
+    if(d && d.ok){
+      applyRows(d);
+      render(); renderBox();
+      $("upd").textContent = new Date().toLocaleTimeString("ko-KR") + " 갱신";
+      try{ localStorage.setItem(KEY, pin); }catch(e){}
+      return true;
+    }
+    $("upd").textContent = "불러오기 실패";
+    return false;
+  }).catch(function(){ $("upd").textContent = "불러오기 실패"; return false; });
+}
+function setAuto(on){
+  if(autoTimer){ clearInterval(autoTimer); autoTimer = null; }
+  if(on) autoTimer = setInterval(function(){
+    if(editingQId || replyTo) return;          // 쓰는 중에 다시 그리면 적던 글이 날아간다
+    load({ images: false });
+  }, 30000);
+  try{ localStorage.setItem(AUTO_KEY, on ? "1" : "0"); }catch(e){}
+  $("auto").checked = on;
+}
+function enter(){
+  $("lock").hidden = true; $("main").hidden = false;
+  var a = "1"; try{ a = localStorage.getItem(AUTO_KEY) || "1"; }catch(e){}
+  setAuto(a === "1");
+  load({ images: true });
+}
+function showLock(msg){
+  $("main").hidden = true; $("lock").hidden = false;
+  if(autoTimer){ clearInterval(autoTimer); autoTimer = null; }
+  $("pinErr").textContent = msg || "";
+  $("pin").value = "";
+}
+$("pinGo").onclick = function(){
+  var v = $("pin").value.trim();
+  if(!v){ $("pinErr").textContent = "PIN을 입력해 주세요"; return; }
+  pin = v; $("pinErr").textContent = "";
+  $("lock").hidden = true; $("main").hidden = false;
+  load({ images: true });
+};
+$("pin").addEventListener("keydown", function(e){ if(e.key === "Enter") $("pinGo").click(); });
+
+// ── 쪽지 목록 ──────────────────────────────
+function render(){
+  var ids = {}, kids = {};
+  lunaRows.forEach(function(it){ ids[it.id] = 1; });
+  var roots = [];
+  lunaRows.forEach(function(it){
+    if(it.parent_id && ids[it.parent_id]){ (kids[it.parent_id] = kids[it.parent_id] || []).push(it); }
+    else roots.push(it);
+  });
+  Object.keys(kids).forEach(function(k){ kids[k].reverse(); });   // 추가 질문은 오래된 것이 위로
+  var savedDraft = $("rtext") ? $("rtext").value : "";
+  var shown = filterStar ? roots.filter(function(it){ return it.starred; }) : roots;
+  if(searchTerm){
+    var tl = searchTerm.toLowerCase();
+    shown = shown.filter(function(it){
+      if(String(it.body || "").toLowerCase().indexOf(tl) >= 0) return true;
+      if(String(it.answer || "").toLowerCase().indexOf(tl) >= 0) return true;
+      return (kids[it.id] || []).some(function(k){
+        return String(k.body || "").toLowerCase().indexOf(tl) >= 0 || String(k.answer || "").toLowerCase().indexOf(tl) >= 0;
+      });
+    });
+  }
+  var h = "";
+  shown.forEach(function(it){
+    var done = it.done;
+    h += '<div class="card"><div class="row" style="margin:0"><button class="star' + (it.starred ? ' on' : '') + '" data-star="' + it.id + '" title="중요 표시">' + (it.starred ? '★' : '☆') + '</button><span class="badge ' + (done ? "done" : "wait") + '">' + (done ? "답변 완료" : "대기 중") + '</span><span class="meta">' + esc(fmtTime(it.time)) + (it.edited_at ? ' · 수정됨' : '') + '</span><span class="sp"></span>'
+      + (done ? '<button class="ghost" data-copy="' + it.id + '">답변 복사</button>' : '')
+      + '<button class="ghost" data-edit="' + it.id + '">수정</button><button class="ghost" data-del="' + it.id + '">삭제</button></div>'
+      + (it.body ? '<div class="q">' + esc(it.body) + '</div>' : '')
+      + (it.image ? '<img class="thumb" src="' + esc(it.image) + '" alt="첨부한 사진" loading="lazy">' : '')
+      + (done ? '<div class="a" id="a_' + it.id + '">' + esc(it.answer) + '</div>' : '')
+      + (kids[it.id] || []).map(function(r){
+          var rdone = r.done;
+          return '<div class="reply"><div class="row" style="margin:0"><span class="badge ' + (rdone ? "done" : "wait") + '">' + (rdone ? "답변 완료" : "대기 중") + '</span><span class="meta">' + esc(fmtTime(r.time)) + '</span><span class="sp"></span><button class="ghost" data-del="' + r.id + '">삭제</button></div><div class="q">' + esc(r.body) + '</div>' + (r.image ? '<img class="thumb" src="' + esc(r.image) + '" alt="첨부한 사진" loading="lazy">' : '') + (rdone ? '<div class="a">' + esc(r.answer) + '</div>' : '') + '</div>';
+        }).join("")
+      + '<div class="row" style="margin-top:6px"><button class="ghost" data-reply="' + it.id + '">💬 추가 질문</button></div>'
+      + (replyTo === it.id ? '<div class="replybox"><textarea id="rtext" placeholder="추가 질문을 적어주세요"></textarea><div class="row" style="margin-top:6px"><button id="rsend" data-parent="' + it.id + '">보내기</button><button class="ghost" id="rcancel" type="button">취소</button></div></div>' : '')
+      + '</div>';
+  });
+  $("list").innerHTML = h || (searchTerm ? '<p class="meta">검색 결과가 없어요.</p>' : filterStar ? '<p class="meta">중요 표시한 쪽지가 없어요.</p>' : '<p class="meta">아직 루나에게 남긴 질문이 없어요.</p>');
+  if(replyTo && $("rtext") && savedDraft) $("rtext").value = savedDraft;
+}
+
+// ── 쓰기 · 수정 · 삭제 ─────────────────────
+function qResetEdit(){ editingQId = null; editingHead = ""; var m = $("qmode"); if(m) m.hidden = true; }
+function clearImg(){ imgData = null; $("prev").innerHTML = ""; $("fname").textContent = ""; $("file").value = ""; }
+function kidsCountOf(id){ return lunaRows.filter(function(x){ return String(x.parent_id || "") === id; }).length; }
+
+function confirmAdded(expectedBody, before, hasImage){
+  return new Promise(function(resolve){
+    var n = 0;
+    (function step(){
+      fetchRows(true).then(function(d){
+        if(applyRows(d)){
+          var hit = lunaRows.filter(function(x){
+            return !before[x.id] && (hasImage || String(x.body).trim() === expectedBody);
+          })[0];
+          if(hit){ render(); renderBox(); $("upd").textContent = new Date().toLocaleTimeString("ko-KR") + " 갱신"; resolve(true); return; }
+        }
+        if(++n >= 5){ resolve(false); return; }
+        setTimeout(step, 700);
+      }).catch(function(){ if(++n >= 5){ resolve(false); return; } setTimeout(step, 800); });
+    })();
+  });
+}
+function send(){
+  var t = $("q").value.trim();
+  var hasImg = !!imgData;
+  if(!t && !hasImg) return;
+  if($("send").disabled) return;
+  $("send").disabled = true; $("msg").textContent = "";
+  if(editingQId){
+    var id = editingQId, head = editingHead;
+    updateQna(id, qText(t, head)).then(function(ok){
+      $("send").disabled = false;
+      if(!ok){ if(!$("msg").textContent) $("msg").textContent = "수정하지 못했어요. 잠시 뒤 다시 시도해 주세요"; return; }
+      qResetEdit(); $("q").value = ""; $("cnt").textContent = "0자"; $("msg").textContent = "";
+      load({ images: false });
+    });
+    return;
+  }
+  var before = {}; lunaRows.forEach(function(x){ before[x.id] = 1; });
+  var qtext = qText(t, HEAD);
+  function finish(){
+    $("send").disabled = false; $("q").value = ""; $("cnt").textContent = "0자"; $("msg").textContent = ""; clearImg();
+    render(); renderBox();
+  }
+  function fail(msg){ $("send").disabled = false; $("msg").textContent = msg; }
+  function postThenConfirm(){
+    var payload = { pin: pin, action: "qna_add", question: qtext };
+    if(hasImg) payload.image = imgData;
+    if(hasImg) $("msg").textContent = "사진 올리는 중…";
+    post(payload).then(function(){ return confirmAdded(t, before, hasImg); }).then(function(ok){
+      $("msg").textContent = "";
+      if(ok) finish(); else fail("저장을 바로 확인하지 못했어요. 잠시 뒤 새로고침해 확인해 주세요.");
+    });
+  }
+  if(!hasImg && encodeURIComponent(qtext).length < 6000){
+    jsonp({ pin: pin, action: "qna_add", question: qtext }, 30000).then(function(d){
+      if(d && d.ok){
+        load({ images: false }).then(function(ok){
+          if(ok) finish(); else fail("저장은 됐는데 목록을 새로 못 불러왔어요. 새로고침해 주세요.");
+        });
+        return;
+      }
+      if(d && d.error === "TOO_LONG"){ fail("글이 너무 길어요(4만 5천 자까지). 나눠서 남겨 주세요."); return; }
+      postThenConfirm();
+    }).catch(function(){ postThenConfirm(); });
+  } else {
+    postThenConfirm();
+  }
+}
+$("send").onclick = send;
+$("qcancel").onclick = function(){ qResetEdit(); $("q").value = ""; $("cnt").textContent = "0자"; };
+$("q").addEventListener("keydown", function(e){ if(e.key === "Enter" && (e.ctrlKey || e.metaKey)) send(); });
+$("q").addEventListener("input", function(){ $("cnt").textContent = $("q").value.length + "자"; });
+
+function refreshAfterLocal(id, qtxt, stamp){
+  var it = lunaRows.filter(function(x){ return x.id === id; })[0];
+  if(it){ var sp = splitLuna(qtxt); it.body = sp ? sp.body : qtxt; it.head = sp ? sp.head : ""; it.edited_at = stamp || new Date().toISOString(); }
+  render(); renderBox();
+  return true;
+}
+function postUpdateAndCheck(id, qtxt){
+  return post({ pin: pin, action: "qna_update", id: id, question: qtxt }).then(function(){
+    return sleep(500).then(function(){ return fetchRows(false); }).then(function(d){
+      if(applyRows(d)){
+        var hit = lunaRows.filter(function(x){ return x.id === id; })[0];
+        if(hit && qText(hit.body, hit.head) === qtxt){ render(); renderBox(); return true; }
+      }
+      return false;
+    });
+  });
+}
+function updateQna(id, qtxt){
+  if(encodeURIComponent(qtxt).length < 6000){
+    return jsonp({ pin: pin, action: "qna_update", id: id, question: qtxt }, 30000).then(function(d){
+      if(d && d.ok) return refreshAfterLocal(id, qtxt, d.edited_at);
+      if(d && d.error === "TOO_LONG"){ $("msg").textContent = "글이 너무 길어요(4만 5천 자까지)."; return false; }
+      if(d && d.error === "NOT_FOUND"){ $("msg").textContent = "쪽지를 찾지 못했어요. 새로고침해 확인해 주세요."; return false; }
+      if(d && d.error === "EMPTY_QUESTION"){ $("msg").textContent = "내용을 적어 주세요."; return false; }
+      return postUpdateAndCheck(id, qtxt);
+    }).catch(function(){ return postUpdateAndCheck(id, qtxt); });
+  }
+  return postUpdateAndCheck(id, qtxt);
+}
+
+function confirmReply(pid, bodyText, before){
+  return new Promise(function(resolve){
+    var n = 0;
+    (function step(){
+      fetchRows(false).then(function(d){
+        if(applyRows(d)){
+          var hit = lunaRows.filter(function(x){
+            return !before[x.id] && String(x.parent_id || "") === pid && String(x.body).trim() === bodyText;
+          })[0];
+          if(hit){ render(); renderBox(); resolve(true); return; }
+        }
+        if(++n >= 5){ resolve(false); return; }
+        setTimeout(step, 700);
+      }).catch(function(){ if(++n >= 5){ resolve(false); return; } setTimeout(step, 800); });
+    })();
+  });
+}
+
+// ── 검색 · 필터 · 자동 새로고침 ──────────────
+$("ref").onclick = function(){ load({ images: false }); };
+$("fltAll").onclick = function(){ filterStar = false; $("fltAll").classList.add("on"); $("fltStar").classList.remove("on"); render(); };
+$("fltStar").onclick = function(){ filterStar = true; $("fltStar").classList.add("on"); $("fltAll").classList.remove("on"); render(); };
+function doSearch(){ searchTerm = $("sq").value.trim(); render(); }
+$("sgo").onclick = doSearch;
+$("sq").addEventListener("keydown", function(e){ if(e.key === "Enter") doSearch(); });
+$("sq").addEventListener("input", function(){ if(!this.value.trim() && searchTerm){ searchTerm = ""; render(); } });
+$("auto").addEventListener("change", function(){ setAuto(this.checked); });
+
+// ── 쪽지 카드 클릭 ─────────────────────────
+$("list").addEventListener("click", function(e){
+  var tg = e.target;
+  var c = tg.getAttribute("data-copy"), d = tg.getAttribute("data-del"), s = tg.getAttribute("data-star"), ed = tg.getAttribute("data-edit");
+  if(c){
+    var it = lunaRows.filter(function(x){ return x.id === c; })[0];
+    if(it){
+      var ta = document.createElement("textarea"); ta.value = it.answer; document.body.appendChild(ta); ta.select();
+      try{ document.execCommand("copy"); tg.textContent = "복사됨"; }catch(x){}
+      document.body.removeChild(ta);
+    }
+  }
+  if(d){
+    var kc = kidsCountOf(d);
+    if(confirm("삭제할까요?" + (kc ? " (추가 질문 " + kc + "개도 함께 지워져요)" : ""))){
+      var body = { pin: pin, action: "qna_delete", id: d };
+      if(kc) body.cascade = "1";
+      if(editingQId === d) qResetEdit();
+      if(replyTo === d) replyTo = null;
+      jsonp(body, 25000).then(function(r){
+        if(r && r.ok) load({ images: false });
+        else post(body).then(function(){ sleep(400).then(function(){ load({ images: false }); }); });
+      }).catch(function(){ post(body).then(function(){ sleep(400).then(function(){ load({ images: false }); }); }); });
+    }
+  }
+  if(ed){
+    var it3 = lunaRows.filter(function(x){ return x.id === ed; })[0];
+    if(!it3) return;
+    editingQId = ed; editingHead = it3.head;
+    $("qmode").hidden = false;
+    $("qnote").textContent = it3.done ? "본문만 바뀌고 답변·별표·사진은 그대로 남아요" : "";
+    $("q").value = it3.body; $("cnt").textContent = it3.body.length + "자";
+    $("q").focus();
+    try{ $("q").scrollIntoView({ behavior: "smooth", block: "center" }); }catch(x){}
+  }
+  if(s){
+    var it2 = lunaRows.filter(function(x){ return x.id === s; })[0];
+    if(!it2) return;
+    var want = !it2.starred; it2.starred = want; render();
+    var sb = { pin: pin, action: "qna_star", id: s, starred: want ? "1" : "0" };
+    jsonp(sb, 20000).then(function(r){ if(!(r && r.ok)) load({ images: false }); }).catch(function(){ load({ images: false }); });
+  }
+  var rp = tg.getAttribute("data-reply");
+  if(rp){ replyTo = replyTo === rp ? null : rp; render(); }
+  if(tg.id === "rcancel"){ replyTo = null; render(); }
+  if(tg.id === "rsend"){
+    var pid = tg.getAttribute("data-parent");
+    var rt = $("rtext").value.trim(); if(!rt) return;
+    tg.disabled = true;
+    var rq = qText(rt, HEAD);
+    var rbefore = {}; lunaRows.forEach(function(x){ rbefore[x.id] = 1; });
+    var rpayload = { pin: pin, action: "qna_add", question: rq, parent_id: pid };
+    function after(ok){
+      if(ok){ replyTo = null; load({ images: false }).then(function(){ render(); }); }
+      else { var b = $("rsend"); if(b) b.disabled = false; $("msg").textContent = "추가 질문을 보내지 못했어요. 잠시 뒤 다시 시도해 주세요."; }
+    }
+    if(encodeURIComponent(rq).length < 6000){
+      jsonp(rpayload, 30000).then(function(d){
+        if(d && d.ok) after(true);
+        else if(d && d.error === "TOO_LONG"){ var b2 = $("rsend"); if(b2) b2.disabled = false; $("msg").textContent = "글이 너무 길어요(4만 5천 자까지)."; }
+        else confirmReply(pid, rt, rbefore).then(after);
+      }).catch(function(){ confirmReply(pid, rt, rbefore).then(after); });
+    } else {
+      post(rpayload).then(function(){ return confirmReply(pid, rt, rbefore); }).then(after);
+    }
+  }
+});
+
+// ── 이미지 붙이기 (압축해서 44,000자 이하로) ──
+var __imgFmt = null;
+function imageFormat(){
+  if(__imgFmt) return __imgFmt;
+  __imgFmt = "image/jpeg";
+  try{
+    var c = document.createElement("canvas"); c.width = 2; c.height = 2;
+    if(c.toDataURL("image/webp", 0.8).indexOf("data:image/webp") === 0) __imgFmt = "image/webp";
+  }catch(e){ __imgFmt = "image/jpeg"; }
+  return __imgFmt;
+}
+function compressImage(file){
+  return new Promise(function(resolve, reject){
+    if(!file || !/^image\//.test(file.type || "")){ reject(new Error("NOT_IMAGE")); return; }
+    var url = URL.createObjectURL(file);
+    var fmt = imageFormat();
+    var img = new Image();
+    img.onload = function(){
+      try{
+        var w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
+        if(!w || !h) throw new Error("BAD_IMAGE");
+        var scale = Math.min(1, 1400 / w);
+        var cw = Math.max(1, Math.round(w * scale)), ch = Math.max(1, Math.round(h * scale));
+        var canvas = document.createElement("canvas"), ctx = canvas.getContext("2d");
+        var quality = 0.8, data = "", budget = MAX_IMAGE_CHARS - 3000;
+        for(var pass = 0; pass < 16; pass++){
+          canvas.width = cw; canvas.height = ch;
+          ctx.clearRect(0, 0, cw, ch); ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, cw, ch);
+          ctx.drawImage(img, 0, 0, cw, ch);
+          data = canvas.toDataURL(fmt, quality);
+          if(data.length <= budget) break;
+          if(quality > 0.44){ quality -= 0.06; }
+          else { cw = Math.max(320, Math.round(cw * 0.85)); ch = Math.max(1, Math.round(ch * 0.85)); quality = 0.58; }
+        }
+        URL.revokeObjectURL(url);
+        if(data.length > MAX_IMAGE_CHARS){ reject(new Error("TOO_BIG")); return; }
+        resolve(data);
+      }catch(e){ URL.revokeObjectURL(url); reject(e); }
+    };
+    img.onerror = function(){ URL.revokeObjectURL(url); reject(new Error("LOAD_FAIL")); };
+    img.src = url;
+  });
+}
+function attachFile(f){
+  $("msg").textContent = "";
+  if(!f || !/^image\//.test(f.type || "")){ $("msg").textContent = "이미지 파일만 첨부할 수 있어요"; $("file").value = ""; return; }
+  compressImage(f).then(function(dataUrl){
+    imgData = dataUrl;
+    $("prev").innerHTML = '<img src="' + dataUrl + '"><div class="row" style="margin-top:4px"><span class="meta">' + esc(f.name) + '</span><button class="ghost" id="rmimg" type="button">첨부 취소</button></div>';
+    $("rmimg").onclick = clearImg;
+    $("fname").textContent = f.name || "";
+  }).catch(function(err){
+    if(err && err.message === "TOO_BIG") $("msg").textContent = "사진이 너무 커요. 더 작은 사진으로 다시 시도해 주세요.";
+    else $("msg").textContent = "이미지를 읽지 못했어요";
+  });
+}
+$("pick").onclick = function(){ $("file").click(); };
+$("file").addEventListener("change", function(){
+  var f = this.files[0]; if(!f) return;
+  attachFile(f);
+});
+$("q").addEventListener("paste", function(e){
+  var cd = e.clipboardData; if(!cd || !cd.items) return;
+  for(var i = 0; i < cd.items.length; i++){
+    var it = cd.items[i];
+    if(it.kind === "file" && /^image\//.test(it.type)){
+      var f = it.getAsFile(); if(!f) continue;
+      e.preventDefault();
+      if(!f.name || f.name === "image.png") try{ f = new File([f], "붙여넣은 이미지.png", { type: f.type }); }catch(x){}
+      attachFile(f); return;
+    }
+  }
+});
+
+/* ── 보관함 (공동 보관함 [[BOX1]] 메모와 같은 서식) ── */
+function isBoxItem(it){ return String(it.question || "").replace(/^\s+/, "").indexOf("[[BOX1]]") === 0; }
+function parseBox(it){
+  var raw = String(it.question || "").replace(/^\s*\[\[BOX1\]\]\s*/, "");
+  var nl = raw.indexOf("\n");
+  var metaLine = nl >= 0 ? raw.slice(0, nl) : raw;
+  var body = nl >= 0 ? raw.slice(nl + 1) : "";
+  var meta = {};
+  try{ meta = JSON.parse(metaLine) || {}; }catch(e){ body = raw; meta = {}; }
+  return { cat: meta.cat || "기타", author: meta.author || "은빈", body: body, meta: meta };
+}
+function boxRows(){ return (rowsAll || []).filter(isBoxItem); }
+function renderBox(){
+  if(!$("blist")) return;
+  var memos = boxRows();
+  var shown = memos;
+  if(boxFilter === "star") shown = memos.filter(function(it){ return it.starred; });
+  else if(boxFilter === "쇼핑" || boxFilter === "기타") shown = memos.filter(function(it){ return parseBox(it).cat === boxFilter; });
+  var h = "";
+  shown.forEach(function(it){
+    var m = parseBox(it);
+    h += '<div class="card"><div class="row" style="margin:0"><button class="star' + (it.starred ? ' on' : '') + '" data-bstar="' + it.id + '" title="중요 표시">' + (it.starred ? '★' : '☆') + '</button>'
+      + '<span class="mchip ' + (m.cat === "쇼핑" ? "shop" : "etc") + '">' + esc(m.cat) + '</span><span class="meta">' + esc(m.author) + ' · ' + esc(fmtTime(it.created_at)) + '</span><span class="sp"></span>'
+      + '<button class="ghost" data-bedit="' + it.id + '">수정</button><button class="ghost" data-bdel="' + it.id + '">삭제</button></div>'
+      + '<div class="mbody">' + esc(m.body) + '</div>'
+      + (it.image ? '<img class="thumb" src="' + esc(it.image) + '" alt="첨부한 사진" loading="lazy">' : '')
+      + '</div>';
+  });
+  $("blist").innerHTML = h || '<p class="meta">보관된 메모가 없어요.</p>';
+}
+function boxToday(){ var d = new Date(); function p(n){ return (n < 10 ? "0" : "") + n; } return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate()); }
+function boxReset(){
+  editingId = null; $("bmode").textContent = "새 메모"; $("bcancel").hidden = true;
+  $("btext").value = ""; $("bcnt").textContent = "0자"; $("bmsg").textContent = "";
+}
+function boxSave(){
+  var t = $("btext").value.trim(); if(!t) return;
+  if($("bsave").disabled) return;
+  $("bsave").disabled = true; $("bmsg").textContent = "";
+  var oldId = editingId, base = {};
+  if(oldId){
+    var o = boxRows().filter(function(x){ return x.id === oldId; })[0];
+    if(o) base = parseBox(o).meta || {};
+  }
+  var meta = Object.assign({}, base, { cat: $("bcat").value, author: $("bauthor").value, date: base.date || boxToday(), office_synced: false, color: base.color || "mint" });
+  var text = "[[BOX1]] " + JSON.stringify(meta) + "\n" + t;
+  function saved(){ $("bsave").disabled = false; boxReset(); load({ images: false }); }
+  function failed(msg){ $("bsave").disabled = false; $("bmsg").textContent = msg; }
+  function postBox(text2){
+    post({ pin: pin, action: "qna_add", question: text2 }).then(function(){
+      return sleep(600).then(function(){ return load({ images: false }); });
+    }).then(function(ok){ $("bsave").disabled = false; if(ok) boxReset(); else failed("저장을 확인하지 못했어요. 새로고침해 주세요."); })
+      .catch(function(){ failed("저장 실패, 다시 눌러 주세요"); });
+  }
+  if(oldId){
+    jsonp({ pin: pin, action: "qna_update", id: oldId, question: text }, 30000).then(function(d){
+      if(d && d.ok){
+        var hit = rowsAll.filter(function(x){ return x.id === oldId; })[0];
+        if(hit) hit.question = text;
+        saved();
+      }
+      else if(d && d.error === "TOO_LONG") failed("글이 너무 길어요(4만 5천 자까지).");
+      else if(d && d.error === "NOT_FOUND") failed("메모를 찾지 못했어요. 새로고침해 확인해 주세요.");
+      else {
+        post({ pin: pin, action: "qna_update", id: oldId, question: text }).then(function(){
+          return sleep(500).then(function(){ return load({ images: false }); });
+        }).then(function(ok){ $("bsave").disabled = false; if(ok) boxReset(); else failed("저장을 확인하지 못했어요."); });
+      }
+    }).catch(function(){ failed("저장 실패, 다시 눌러 주세요"); });
+    return;
+  }
+  if(encodeURIComponent(text).length >= 6000){ postBox(text); return; }
+  jsonp({ pin: pin, action: "qna_add", question: text }, 30000).then(function(d){
+    if(d && d.ok){ saved(); }
+    else if(d && d.error === "TOO_LONG") failed("글이 너무 길어요(4만 5천 자까지).");
+    else postBox(text);
+  }).catch(function(){ postBox(text); });
+}
+$("bsave").onclick = boxSave;
+$("bcancel").onclick = boxReset;
+$("btext").addEventListener("input", function(){ $("bcnt").textContent = $("btext").value.length + "자"; });
+function setBoxFilter(f){
+  boxFilter = f;
+  [["bfltAll", "all"], ["bfltStar", "star"], ["bfltShop", "쇼핑"], ["bfltEtc", "기타"]].forEach(function(p){
+    $(p[0]).classList.toggle("on", p[1] === f);
+  });
+  renderBox();
+}
+$("bfltAll").onclick = function(){ setBoxFilter("all"); };
+$("bfltStar").onclick = function(){ setBoxFilter("star"); };
+$("bfltShop").onclick = function(){ setBoxFilter("쇼핑"); };
+$("bfltEtc").onclick = function(){ setBoxFilter("기타"); };
+$("blist").addEventListener("click", function(e){
+  var tg = e.target;
+  var st = tg.getAttribute("data-bstar"), ed = tg.getAttribute("data-bedit"), dl = tg.getAttribute("data-bdel");
+  if(st){
+    var it = boxRows().filter(function(x){ return x.id === st; })[0]; if(!it) return;
+    var want = !it.starred; it.starred = want; renderBox();
+    var sb = { pin: pin, action: "qna_star", id: st, starred: want ? "1" : "0" };
+    jsonp(sb, 20000).then(function(r){ if(!(r && r.ok)) load({ images: false }); }).catch(function(){ load({ images: false }); });
+  }
+  if(dl && confirm("삭제할까요?")){
+    if(editingId === dl) boxReset();
+    jsonp({ pin: pin, action: "qna_delete", id: dl }, 25000).then(function(r){
+      if(r && r.ok) load({ images: false });
+      else post({ pin: pin, action: "qna_delete", id: dl }).then(function(){ setTimeout(function(){ load({ images: false }); }, 500); });
+    }).catch(function(){ post({ pin: pin, action: "qna_delete", id: dl }).then(function(){ setTimeout(function(){ load({ images: false }); }, 500); }); });
+  }
+  if(ed){
+    var it2 = boxRows().filter(function(x){ return x.id === ed; })[0]; if(!it2) return;
+    var m = parseBox(it2);
+    editingId = ed; $("bmode").textContent = "메모 수정 중"; $("bcancel").hidden = false;
+    $("bcat").value = (m.cat === "쇼핑" ? "쇼핑" : "기타");
+    $("bauthor").value = (m.author === "루나" ? "루나" : "은빈");
+    $("btext").value = m.body; $("bcnt").textContent = m.body.length + "자"; $("bmsg").textContent = "";
+    try{ $("bcompose").scrollIntoView({ behavior: "smooth", block: "start" }); }catch(x){}
+  }
+});
+function showTab(which){
+  var mail = which === "mail";
+  $("viewMail").hidden = !mail; $("viewBox").hidden = mail;
+  $("tabMail").classList.toggle("on", mail); $("tabBox").classList.toggle("on", !mail);
+  if(!mail) renderBox();
+}
+$("tabMail").onclick = function(){ showTab("mail"); };
+$("tabBox").onclick = function(){ showTab("box"); };
+
+try{ var s = localStorage.getItem(KEY); if(s){ pin = s; enter(); } }catch(e){}
+</script>
+</body>
+</html>
