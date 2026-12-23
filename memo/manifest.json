@@ -1,0 +1,17 @@
+{
+  "id": "/ask/memo/",
+  "name": "메모",
+  "short_name": "메모",
+  "description": "폰과 PC가 저절로 맞춰지는 가볍고 심플한 메모장",
+  "start_url": "/ask/memo/",
+  "scope": "/ask/memo/",
+  "display": "standalone",
+  "background_color": "#FFFFFF",
+  "theme_color": "#3361CC",
+  "lang": "ko",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

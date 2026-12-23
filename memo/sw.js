@@ -1,0 +1,62 @@
+/* 메모 전용 경량 서비스워커 — /ask/memo/ 스코프 전용
+ * 네트워크 우선, 오프라인일 때만 캐시 셸로 응답한다.
+ * Apps Script API(script.google.com 등 외부 요청)는 절대 가로채거나 캐시하지 않는다. */
+const CACHE = "ask-memo-shell-v1";
+const SHELL = [
+  "./",
+  "./index.html",
+  "./manifest.json",
+  "./icon-192.png",
+  "./icon-512.png",
+  "./icon-maskable-512.png",
+  "./apple-touch-icon.png"
+];
+
+self.addEventListener("install", (event) => {
+  event.waitUntil(
+    caches.open(CACHE)
+      .then((cache) => cache.addAll(SHELL))
+      .then(() => self.skipWaiting())
+  );
+});
+
+self.addEventListener("activate", (event) => {
+  event.waitUntil(
+    caches.keys()
+      .then((keys) => Promise.all(
+        keys.filter((k) => k.indexOf("ask-memo-") === 0 && k !== CACHE).map((k) => caches.delete(k))
+      ))
+      .then(() => self.clients.claim())
+  );
+});
+
+self.addEventListener("fetch", (event) => {
+  const req = event.request;
+  if (req.method !== "GET") return;
+
+  const url = new URL(req.url);
+  // 외부 출처 = Apps Script API·폰트 CDN 등 → 브라우저 기본 처리(캐시 없음)
+  if (url.origin !== self.location.origin) return;
+  // /ask/memo/ 스코프 밖 요청은 건드리지 않는다
+  const scopePath = new URL("./", self.location.href).pathname;
+  if (url.pathname.indexOf(scopePath) !== 0) return;
+
+  event.respondWith((async () => {
+    const cache = await caches.open(CACHE);
+    try {
+      const fresh = await fetch(req);
+      if (fresh && fresh.ok && fresh.type === "basic") {
+        cache.put(req, fresh.clone()).catch(() => {});
+      }
+      return fresh;
+    } catch (err) {
+      const hit = await cache.match(req, { ignoreSearch: true });
+      if (hit) return hit;
+      if (req.mode === "navigate") {
+        const shell = await cache.match("./index.html");
+        if (shell) return shell;
+      }
+      throw err;
+    }
+  })());
+});

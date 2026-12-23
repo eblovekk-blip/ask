@@ -6,13 +6,15 @@
 <meta name="google" content="notranslate">
 <meta http-equiv="Content-Language" content="ko">
 <meta name="robots" content="noindex, nofollow">
-<meta name="theme-color" content="#FFFFFF">
+<meta name="theme-color" content="#3361CC">
 <title>메모</title>
 <meta name="description" content="폰과 PC가 저절로 맞춰지는 가볍고 심플한 메모장">
-<link rel="icon" href="../favicon.png?v=3" sizes="32x32" type="image/png">
-<link rel="apple-touch-icon" href="../apple-touch-icon.png?v=3">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png" sizes="192x192" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="메모">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="mobile-web-app-capable" content="yes">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="preconnect" href="https://script.google.com" crossorigin>
@@ -136,6 +138,10 @@
   .list-head{display:flex;align-items:center;gap:4px;height:52px;padding:0 8px 0 16px;flex:0 0 auto}
   .list-head h2{margin:0;font-size:16px;font-weight:700;letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1}
   #btnMenu{display:none}
+  .install-btn{display:inline-flex;align-items:center;gap:4px;height:30px;padding:0 10px;margin-right:2px;border-radius:999px;background:var(--blue-soft);color:var(--blue-ink);font-size:12px;font-weight:650;white-space:nowrap;flex:0 0 auto}
+  .install-btn svg{width:14px;height:14px}
+  .install-btn:hover{filter:brightness(.97)}
+  .install-btn:active{transform:scale(.97)}
   .search-wrap{position:relative;margin:0 12px 8px;flex:0 0 auto}
   .search-wrap > svg{position:absolute;left:10px;top:50%;transform:translateY(-50%);width:15px;height:15px;color:var(--muted);pointer-events:none}
   #searchInput{width:100%;height:36px;border-radius:8px;border:1px solid transparent;background:var(--field);padding:0 30px 0 32px;font-size:14px;outline:none}
@@ -228,7 +234,13 @@
   #tagInput{height:26px;border:0;background:transparent;outline:none;font-size:12.5px;min-width:70px;flex:1;color:var(--ink)}
   #tagInput::placeholder{color:var(--faint)}
   .ed-foot{display:flex;align-items:center;gap:10px;padding:6px 16px calc(8px + env(safe-area-inset-bottom));font-size:11.5px;color:var(--muted);flex:0 0 auto;flex-wrap:wrap}
+  #saveState{display:inline-flex;align-items:center;gap:5px}
+  #saveState:not(:empty)::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--faint);flex:0 0 auto}
+  #saveState.busy::before{background:var(--blue);animation:savePulse 1s ease-in-out infinite}
+  #saveState.ok::before{background:#34A05E}
   #saveState.err{color:var(--danger)}
+  #saveState.err::before{background:var(--danger)}
+  @keyframes savePulse{0%,100%{opacity:.35;transform:scale(.85)}50%{opacity:1;transform:scale(1)}}
 
   /* 모바일 FAB */
   #fab{display:none;position:fixed;right:18px;bottom:22px;z-index:45;width:56px;height:56px;border-radius:50%;background:var(--blue);color:#fff;align-items:center;justify-content:center;box-shadow:0 3px 10px rgba(51,97,204,.35)}
@@ -263,6 +275,7 @@
     #fab{display:flex}
     .ed-head{height:54px;padding:0 4px}
     #editor,.preview{padding:14px 16px 10px}
+    .install-btn{height:36px;padding:0 11px;font-size:12.5px}
     .fmt-bar{padding:0 6px 6px}
     .icon-btn{width:44px;height:44px}
     .fmt-btn{min-width:44px;height:44px}
@@ -381,6 +394,10 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
       </button>
       <h2 id="listTitle">전체 메모</h2>
+      <button class="install-btn" id="btnInstall" type="button" title="홈 화면에 앱으로 설치" aria-label="앱 설치" hidden>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M4 20h16"/></svg>
+        앱 설치
+      </button>
       <button class="icon-btn" id="btnNewTop" type="button" title="새 메모" aria-label="새 메모">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
       </button>
@@ -495,6 +512,15 @@
   var THEME_KEY = "ask.memo.theme";
   var SEL_KEY = "ask.memo.sel";
 
+  /* 초고속 동기화 설정 */
+  var POLL_BASE = 4000;                            // 자동 동기화 4초
+  var POLL_MAX = 15000;                            // 실패 시 지수 백오프 상한(4→8→15초)
+  var SAVE_DEBOUNCE = 400;                         // 타이핑이 멈추면 0.4초 뒤 저장
+  var SYNC_CH = "ask-memo-sync";
+  var TAB_ID = Math.random().toString(36).slice(2);
+  var syncBC = null;
+  try { if (typeof BroadcastChannel === "function") syncBC = new BroadcastChannel(SYNC_CH); } catch (e) {}
+
   var MEMO_MARK = "[[MEMO1]]";                    // 메모 행 첫 줄 표식
   var FOLDER_MARK = "[[MEMOF1]]";                 // 폴더 목록 행 첫 줄 표식
 
@@ -513,6 +539,7 @@
     filter: { type: "all", folder: "", tag: "" },
     q: "", selectedId: "",
     loading: false, lastFetch: 0, starTried: {},
+    pollTimer: 0, pollMs: POLL_BASE, pollFails: 0,
     preview: false, renamingFolder: "", pushed: false
   };
 
@@ -1006,16 +1033,71 @@
     syncEditorFromState();
   }
 
+  /* ── 초고속 동기화: 4초 폴링 · 지수 백오프 · 탭 간 즉시 알림 ── */
+  function clearPoll() {
+    if (state.pollTimer) { clearTimeout(state.pollTimer); state.pollTimer = 0; }
+  }
+  function armPoll() {
+    clearPoll();
+    if (!state.pin || document.hidden) return;
+    if (navigator.onLine === false) return;      // 오프라인 중엔 쉬고 online 이벤트에서 즉시 재개
+    var ms = state.pollMs || POLL_BASE;
+    state.pollTimer = setTimeout(function () {
+      state.pollTimer = 0;
+      if (!state.pin || document.hidden) return;
+      if (state.loading) { armPoll(); return; }
+      loadRemote(true);
+    }, ms);
+  }
+  function pollNowReset() {
+    state.pollFails = 0;
+    state.pollMs = POLL_BASE;
+    clearPoll();
+    if (!state.pin || document.hidden) return;
+    loadRemote(true);                             // 0ms 즉시 pull (진행 중이면 inFlight 가드가 중복 스킵)
+  }
+  function broadcastChange(kind) {
+    var msg = { type: "memo-sync", kind: kind || "save", from: TAB_ID, at: Date.now(), r: Math.random() };
+    try { if (syncBC) syncBC.postMessage(msg); } catch (e) {}
+    try { localStorage.setItem("ask.memo.ping", JSON.stringify(msg)); } catch (e) {}
+  }
+  function onExternalChange() {
+    if (!state.pin || document.hidden) return;
+    state.pollFails = 0;
+    state.pollMs = POLL_BASE;
+    clearPoll();
+    loadRemote(true);
+  }
+  if (syncBC) {
+    try {
+      syncBC.onmessage = function (ev) {
+        var d = ev && ev.data;
+        if (!d || d.type !== "memo-sync" || d.from === TAB_ID) return;
+        onExternalChange();
+      };
+    } catch (e) {}
+  }
+  window.addEventListener("storage", function (ev) {
+    if (ev.key !== "ask.memo.ping" || !ev.newValue) return;
+    try {
+      var d = JSON.parse(ev.newValue);
+      if (d && d.type === "memo-sync" && d.from !== TAB_ID) onExternalChange();
+    } catch (e) {}
+  });
+
   async function loadRemote(silent) {
-    if (!state.pin || state.loading) return;
+    if (!state.pin || state.loading) return false;
     state.loading = true;
+    clearPoll();
     var startedAt = Date.now();
     state.lastFetch = startedAt;
     var btn = $("btnRefresh");
     if (btn && !silent) btn.classList.add("spin");
+    var ok = false;
     try {
       var d = await jsonp({ pin: state.pin, action: "qna_list", noimage: "1" }, 25000);
       if (d && d.ok) {
+        ok = true;
         applyRemote(d, startedAt);
         if (!silent) toast("새로고침했어요");
       } else if (d && d.error === "INVALID_PIN") {
@@ -1032,7 +1114,11 @@
     }
     state.loading = false;
     if (btn) btn.classList.remove("spin");
+    if (ok) { state.pollFails = 0; state.pollMs = POLL_BASE; }
+    else if (state.pin) { state.pollFails++; state.pollMs = Math.min(state.pollMs * 2, POLL_MAX); }
+    armPoll();
     retryDirty();
+    return ok;
   }
   function retryDirty() {
     state.memos.forEach(function (m) {
@@ -1048,7 +1134,12 @@
   /* ── 저장 ───────────────────────────────────── */
   function setSaveState(kind, text) {
     saveStateEl.textContent = text || "";
-    saveStateEl.className = kind === "err" ? "err" : "";
+    var cls = "";
+    if (kind === "err") cls = "err";
+    else if (kind === "busy") cls = "busy";
+    else if (kind === "ok") cls = "ok";
+    else if (text) cls = text.indexOf("중") >= 0 ? "busy" : "ok";
+    saveStateEl.className = cls;
   }
   function savedLabel(m) {
     if (m._dirty || m._saving) return "저장 중…";
@@ -1061,7 +1152,7 @@
     if (state.selectedId === m.id) setSaveState("", "저장 중…");
     saveCache();
     clearTimeout(m._timer);
-    m._timer = setTimeout(function () { flush(m); }, 900);
+    m._timer = setTimeout(function () { flush(m); }, SAVE_DEBOUNCE);
     updateCounts();
   }
   async function flush(m) {
@@ -1098,6 +1189,7 @@
         }
       }
       // 저장 성공
+      broadcastChange("save");
       if (m.body === htmlAtStart) {
         m.body = safeHtml;
         m._plain = null;
@@ -1549,6 +1641,7 @@
     clearTimeout(m._timer);
     touch(m); clearTimeout(m._timer);
     await flush(m);
+    if (!m._dirty) broadcastChange("trash");
     deselect(true);
     renderSidebar(); renderList();
     toast("휴지통으로 옮겼어요");
@@ -1565,6 +1658,7 @@
     else { renderEditor(false); }
     renderSidebar(); renderList(); syncEditorFromState();
     await flush(m);
+    if (!m._dirty) broadcastChange("restore");
   }
   async function purgeMemo(m) {
     if (!m) return;
@@ -1572,6 +1666,7 @@
     if (isTmp(m)) { dropLocal(m); toast("삭제했어요"); return; }
     var ok = await apiDelete(m.id);
     if (!ok) { toast("지우지 못했어요 · 잠시 뒤 다시 시도해 주세요", "warn"); return; }
+    broadcastChange("delete");
     state.memos = state.memos.filter(function (x) { return x.id !== m.id; });
     deselect(true);
     saveCache(); renderSidebar(); renderList();
@@ -1621,6 +1716,7 @@
         renderSidebar(); renderFolderSelect();
         toast("폴더를 저장하지 못했어요", "warn"); return "";
       }
+      broadcastChange("folders");
       saveCache();
       return f.id;
     });
@@ -1643,6 +1739,7 @@
         renderSidebar(); renderFolderSelect();
         toast("폴더 이름을 바꾸지 못했어요", "warn"); return false;
       }
+      broadcastChange("folders");
       saveCache();
       toast("폴더 이름을 바꿨어요");
       return true;
@@ -1665,6 +1762,7 @@
         renderSidebar(); renderFolderSelect();
         toast("폴더를 지우지 못했어요", "warn"); return;
       }
+      broadcastChange("folders");
       // 폴더 안의 메모는 지우지 않고 미분류로 옮긴다
       var affected = state.memos.filter(function (m) { return m.meta.folder === id; });
       for (var i = 0; i < affected.length; i++) {
@@ -1819,6 +1917,7 @@
         applyRemote(d, Date.now());
         showApp();
         pickInitial();
+        state.pollFails = 0; state.pollMs = POLL_BASE; armPoll();
         pinMsg.textContent = "";
       } else if (d && d.error === "INVALID_PIN") {
         pinMsg.textContent = "PIN이 맞지 않아요. 다시 입력해 주세요.";
@@ -1876,7 +1975,7 @@
     if (e.target.closest("#btnNewFolderOk")) { submitNewFolder(); return; }
     if (e.target.closest("#btnNewFolderCancel")) { $("newFolderRow").hidden = true; return; }
     if (e.target.closest("#btnCloseDrawer")) { collapseDrawer(); return; }
-    if (e.target.closest("#btnRefresh")) { loadRemote(false); return; }
+    if (e.target.closest("#btnRefresh")) { state.pollFails = 0; state.pollMs = POLL_BASE; loadRemote(false); return; }
     if (e.target.closest("#btnTheme")) {
       var next = resolvedTheme() === "dark" ? "light" : "dark";
       document.documentElement.setAttribute("data-theme", next);
@@ -2063,12 +2162,17 @@
     }
   });
 
-  // 새로고침 타이머 · 포커스
-  setInterval(function () { if (state.pin && !document.hidden) loadRemote(true); }, 30000);
-  window.addEventListener("focus", function () { if (state.pin && Date.now() - state.lastFetch > 6000) loadRemote(true); });
+  // 새로고침 타이머(보일 때 4초) · 복귀·포커스·온라인 시 0ms 즉시 동기화
+  window.addEventListener("focus", function () { pollNowReset(); });
+  window.addEventListener("pageshow", function (e) {
+    // 첫 로드는 init 의 pull 과 겹치지 않게, bfcache 복귀·오래된 페이지는 즉시 pull
+    if ((e && e.persisted) || Date.now() - state.lastFetch > 500) pollNowReset();
+  });
+  window.addEventListener("online", function () { pollNowReset(); });
+  window.addEventListener("offline", clearPoll);
   document.addEventListener("visibilitychange", function () {
-    if (document.hidden) flushDirtyNow();
-    else if (state.pin && Date.now() - state.lastFetch > 6000) loadRemote(true);
+    if (document.hidden) { flushDirtyNow(); clearPoll(); }
+    else pollNowReset();
   });
   window.addEventListener("pagehide", flushDirtyNow);
 
@@ -2094,6 +2198,63 @@
       showLock("");
     }
   })();
+})();
+</script>
+<script>
+(function () {
+  "use strict";
+  /* 서비스워커 등록 — /ask/memo/ 스코프 오프라인 셸 */
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", function () {
+      try { navigator.serviceWorker.register("./sw.js", { scope: "./" }).catch(function () {}); } catch (e) {}
+    });
+  }
+
+  /* 앱 설치 — beforeinstallprompt 가 있으면 한 번에, 없으면 메뉴 안내 */
+  var deferredPrompt = null;
+  var btn = document.getElementById("btnInstall");
+  var guideTimer = 0;
+  function isStandalone() {
+    try {
+      return window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
+    } catch (e) { return false; }
+  }
+  function revealInstall() { if (btn) btn.hidden = isStandalone(); }
+  function showGuide() {
+    var ua = navigator.userAgent || "";
+    var msg = "주소창 오른쪽 설치 아이콘을 누르면 앱으로 설치돼요";
+    if (/SamsungBrowser/i.test(ua)) msg = "오른쪽 위 ☰ → ‘페이지 추가’ 또는 ‘홈 화면에 추가’";
+    else if (/Android/i.test(ua)) msg = "오른쪽 위 ⋮ → ‘앱 설치’(또는 ‘홈 화면에 추가’)";
+    else if (/iPhone|iPad|iPod/i.test(ua)) msg = "아래 공유 버튼 → ‘홈 화면에 추가’";
+    var t = document.getElementById("toast");
+    if (!t) return;
+    t.textContent = msg;
+    t.className = "show";
+    clearTimeout(guideTimer);
+    guideTimer = setTimeout(function () { t.className = ""; }, 4200);
+  }
+  window.addEventListener("beforeinstallprompt", function (e) {
+    e.preventDefault();
+    deferredPrompt = e;
+    revealInstall();
+  });
+  window.addEventListener("appinstalled", function () {
+    deferredPrompt = null;
+    if (btn) btn.hidden = true;
+  });
+  if (btn) {
+    btn.addEventListener("click", async function () {
+      if (!deferredPrompt) { showGuide(); return; }
+      try {
+        deferredPrompt.prompt();
+        var choice = await deferredPrompt.userChoice;
+        deferredPrompt = null;
+        if (choice && choice.outcome === "accepted") { btn.hidden = true; return; }
+      } catch (e) {}
+      showGuide();
+    });
+    revealInstall();
+  }
 })();
 </script>
 </body>
