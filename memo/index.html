@@ -213,8 +213,8 @@
   #editor li{margin:2px 0;padding-left:1px}
   #editor li::marker{color:var(--muted)}
   /* 네모 체크리스트 (Simplenote 스타일) — div[data-chk] 안의 .chk 를 누르면 체크 토글 */
-  #editor div[data-chk]{position:relative;padding-left:29px;min-height:1.64em}
-  #editor div[data-chk] > .chk{position:absolute;left:0;top:.28em;width:19px;height:19px;border:1.6px solid var(--muted);border-radius:5px;background:var(--bg);display:block;cursor:pointer;-webkit-user-select:none;user-select:none;touch-action:manipulation}
+  #editor div[data-chk]{position:relative;display:block;padding-left:30px;min-height:27px;margin:8px 0;line-height:1.64}
+  #editor div[data-chk] > .chk{position:absolute;left:0;top:4px;width:19px;height:19px;border:1.6px solid var(--muted);border-radius:5px;background:var(--bg);display:block;cursor:pointer;-webkit-user-select:none;user-select:none;touch-action:manipulation}
   #editor div[data-chk] > .chk::after{content:"";position:absolute;left:5.5px;top:1.5px;width:5px;height:10px;border:solid #fff;border-width:0 2.2px 2.2px 0;transform:rotate(42deg);opacity:0}
   #editor div[data-chk]:hover > .chk{border-color:var(--blue)}
   #editor div[data-chk="1"]{color:var(--muted);text-decoration:line-through;text-decoration-color:var(--muted)}
@@ -788,6 +788,14 @@
               cs.setAttribute("contenteditable", "false");
               n.insertBefore(cs, n.firstChild);
             }
+            /* 빈 체크리스트 줄에는 끝에 <br>을 둬서 캐럿이 설 줄을 만든다 */
+            var qHasBr = false, qHasText = false;
+            for (var q = n.firstChild; q; q = q.nextSibling) {
+              if (q === n.firstChild) continue;
+              if (q.nodeType === 1 && q.tagName === "BR") qHasBr = true;
+              else if (String(q.textContent || "").replace(/[\u200b\u00a0\s]/g, "").length) qHasText = true;
+            }
+            if (!qHasBr && !qHasText) n.appendChild(doc.createElement("br"));
           }
         }
       } else if (n.nodeType !== 3) {
@@ -2733,9 +2741,24 @@
     var f = block && block.firstChild;
     return (f && f.nodeType === 1 && f.tagName === "SPAN" && f.className === "chk") ? f : null;
   }
+  /* 빈 체크리스트 줄 보정 — .chk 가 맨 앞에 있고, 내용이 없으면 끝에 <br>을 둬서 캐럿이 설 줄을 만든다 */
+  function ensureChkLine(block) {
+    if (!block || !isChkBlock(block)) return block;
+    if (!chkBoxOf(block)) block.insertBefore(makeChkBox(), block.firstChild);
+    if (!chkIsEmpty(block)) return block;
+    var hasBr = false, empties = [];
+    for (var c = block.firstChild; c; c = c.nextSibling) {
+      if (c.nodeType === 1 && c.tagName === "BR") hasBr = true;
+      else if (c.nodeType === 3 && !c.nodeValue) empties.push(c);
+    }
+    for (var i = 0; i < empties.length; i++) if (empties[i].parentNode === block) block.removeChild(empties[i]);
+    if (!hasBr) block.appendChild(document.createElement("br"));
+    return block;
+  }
   function toChkBlock(block, checked) {
     block.setAttribute("data-chk", checked ? "1" : "0");
     if (!chkBoxOf(block)) block.insertBefore(makeChkBox(), block.firstChild);
+    ensureChkLine(block);
     return block;
   }
   function toPlainBlock(block) {
@@ -2758,18 +2781,32 @@
       while (w.nextNode()) {
         var t = w.currentNode, p = t.parentNode;
         if (p && p.nodeType === 1 && p.className === "chk") continue;
-        lastText = t;
         var len = (t.nodeValue || "").length;
+        if (!len) continue;
+        lastText = t;
         if (rem <= len) { target = [t, rem]; break; }
         rem -= len;
       }
       if (!target && lastText) target = [lastText, lastText.nodeValue.length];
       var r = document.createRange();
       if (target) r.setStart(target[0], target[1]);
-      else r.setStart(block, chkBoxOf(block) ? 1 : 0);
+      else r.setStart(block, chkBoxOf(block) ? 1 : 0);  /* .chk 바로 뒤(오른쪽) — .chk 앞 0 금지 */
       r.collapse(true);
       var sel = window.getSelection();
       sel.removeAllRanges(); sel.addRange(r);
+    } catch (e) {}
+  }
+  /* 탭으로 캐럿이 .chk 앞(왼쪽·아래)에 놓이면 .chk 오른쪽으로 옮긴다 */
+  function fixChkCaret(block) {
+    try {
+      var r = caretInRoot();
+      if (!r || !r.collapsed || !block) return;
+      if (chkBlockOf(r.startContainer) !== block) return;
+      var box = chkBoxOf(block);
+      if (!box) return;
+      if ((r.startContainer === block && r.startOffset === 0) || r.startContainer === box || box.contains(r.startContainer)) {
+        placeCaretAfterChk(block, false);
+      }
     } catch (e) {}
   }
   function placeCaretAfterChk(block, atEnd) {
@@ -2845,10 +2882,9 @@
         newDiv.appendChild(after.extractContents());
       } catch (e) {}
     }
-    var rest = chkBoxOf(newDiv) ? newDiv.lastChild : newDiv.firstChild;
-    if (!rest || (rest === chkBoxOf(newDiv))) newDiv.appendChild(document.createElement("br"));
+    ensureChkLine(newDiv);   /* 비면 <span class="chk"></span><br> */
     editor.insertBefore(newDiv, block.nextSibling);
-    if (!block.lastChild || block.lastChild === chkBoxOf(block)) block.appendChild(document.createElement("br"));
+    ensureChkLine(block);
     placeCaretAfterChk(newDiv, false);
     commitEditorChange();
     return true;
@@ -2961,9 +2997,8 @@
         var tmp = document.createElement("div");
         tmp.innerHTML = inner2;
         while (tmp.firstChild) ckDiv.appendChild(tmp.firstChild);
-      } else {
-        ckDiv.appendChild(document.createElement("br"));
       }
+      ensureChkLine(ckDiv);
       editor.insertBefore(ckDiv, block);
       editor.removeChild(block);
       placeCaretAfterChk(ckDiv, false);
@@ -3096,7 +3131,12 @@
         if (e.clientX - rect.left <= 24) block = b;
       }
     }
-    if (!block) return;
+    if (!block) {
+      // 체크박스 바깥(줄의 빈 공간·글자)을 탭한 경우 — 캐럿이 .chk 앞에 놓이면 .chk 오른쪽으로 옮긴다
+      var tapped = topBlockOf(t);
+      if (isChkBlock(tapped)) setTimeout(function () { fixChkCaret(tapped); }, 0);
+      return;
+    }
     block.setAttribute("data-chk", block.getAttribute("data-chk") === "1" ? "0" : "1");
     commitEditorChange(m);
     updateFmtState();
