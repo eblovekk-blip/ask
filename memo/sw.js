@@ -1,7 +1,7 @@
 /* 메모 전용 경량 서비스워커 — /ask/memo/ 스코프 전용
  * 네트워크 우선, 오프라인일 때만 캐시 셸로 응답한다.
  * Apps Script API(script.google.com 등 외부 요청)는 절대 가로채거나 캐시하지 않는다. */
-const CACHE = "ask-memo-shell-v5";
+const CACHE = "ask-memo-shell-v6";
 const SHELL = [
   "./",
   "./index.html",
