@@ -1,15 +1,15 @@
 /* 메모 전용 경량 서비스워커 — /ask/memo/ 스코프 전용
  * 네트워크 우선, 오프라인일 때만 캐시 셸로 응답한다.
  * Apps Script API(script.google.com 등 외부 요청)는 절대 가로채거나 캐시하지 않는다. */
-const CACHE = "ask-memo-shell-v1";
+const CACHE = "ask-memo-shell-v2";
 const SHELL = [
   "./",
   "./index.html",
-  "./manifest.json",
-  "./icon-192.png",
-  "./icon-512.png",
-  "./icon-maskable-512.png",
-  "./apple-touch-icon.png"
+  "./manifest.json?v=2",
+  "./icon-192.png?v=2",
+  "./icon-512.png?v=2",
+  "./icon-maskable-512.png?v=2",
+  "./apple-touch-icon.png?v=2"
 ];
 
 self.addEventListener("install", (event) => {
