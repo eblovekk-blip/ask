@@ -31,6 +31,7 @@
     --danger:#C9423D; --danger-soft:#FBECEA;
     --toast:#2B3036; --toast-ink:#F2F4F6;
     --shadow:0 6px 20px rgba(20,30,50,.14);
+    --font-text:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Noto Sans","Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic","Noto Sans Symbols","Noto Sans Symbols 2","Segoe UI Symbol","Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif;
   }
   @media (prefers-color-scheme: dark){
     :root:not([data-theme="light"]){
@@ -151,15 +152,15 @@
   .search-clear{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:28px;height:28px;border-radius:6px;display:grid;place-items:center;color:var(--muted);font-size:13px}
   .search-clear:hover{background:var(--hover);color:var(--ink)}
   #noteList{flex:1;overflow-y:auto;min-height:0}
-  .note-item{display:block;width:100%;padding:12px 16px 11px;border-bottom:1px solid var(--line-soft);text-align:left;cursor:pointer}
+  .note-item{display:block;width:100%;padding:12px 16px 11px;border-bottom:1px solid var(--line-soft);text-align:left;cursor:pointer;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
   .note-item:hover{background:var(--hover)}
   .note-item.active{background:var(--blue-soft)}
   .note-item .trow{display:flex;align-items:center;gap:5px}
   .note-item .pin-ic{width:13px;height:13px;color:var(--blue);flex:0 0 auto}
-  .note-item .t{font-size:15px;font-weight:650;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1;min-width:0}
+  .note-item .t{font-size:15px;font-weight:650;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1;min-width:0;font-family:var(--font-text);letter-spacing:normal}
   .note-item.active .t{color:var(--blue-ink)}
   .note-item .when{font-size:11.5px;color:var(--muted);flex:0 0 auto;font-weight:400}
-  .note-item .p{font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px;min-height:1.3em}
+  .note-item .p{font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px;min-height:1.3em;font-family:var(--font-text);letter-spacing:normal}
   .empty{padding:38px 20px;text-align:center;color:var(--muted);font-size:13.5px;line-height:1.7}
 
   /* 에디터 */
@@ -196,7 +197,9 @@
   .swatch.def{font-size:11.5px;font-weight:700;color:var(--ink)}
   .swatch.none{font-size:12px;color:var(--muted)}
 
-  #editor{flex:1;overflow-y:auto;padding:20px 30px 12px;outline:none;font-size:16px;line-height:1.75;word-break:break-word;overflow-wrap:anywhere;caret-color:var(--blue);min-height:0}
+  #editor{flex:1;overflow-y:auto;padding:20px 30px 12px;outline:none;font-size:16px;line-height:1.75;word-break:break-word;overflow-wrap:anywhere;caret-color:var(--blue);min-height:0;font-family:var(--font-text);letter-spacing:normal}
+  /* 첫 줄 제목 스타일 — ::first-line 이면 맨 앞 텍스트 노드든 <div>든 첫 줄 모두에 적용된다 */
+  #editor::first-line{font-size:20px;font-weight:700;line-height:1.45}
   #editor[contenteditable="false"]{opacity:.85}
   #editor:empty::before{content:attr(data-placeholder);color:var(--faint);pointer-events:none}
   #editor span[style*="background-color"]:not([style*="transparent"]){color:#22272E}
@@ -208,10 +211,10 @@
   }
 
   /* 미리보기 (마크다운 + 체크리스트) */
-  .preview{flex:1;overflow-y:auto;padding:20px 30px 12px;font-size:16px;line-height:1.75;word-break:break-word;overflow-wrap:anywhere;min-height:0}
+  .preview{flex:1;overflow-y:auto;padding:20px 30px 12px;font-size:16px;line-height:1.75;word-break:break-word;overflow-wrap:anywhere;min-height:0;font-family:var(--font-text);letter-spacing:normal}
   .preview .pv-p{margin:0 0 4px}
-  .preview > .pv-p:first-child{font-size:19px;font-weight:650;line-height:1.5}
-  .preview .pv-h{margin:14px 0 6px;font-weight:700;line-height:1.4;letter-spacing:-.02em}
+  .preview > .pv-p:first-child{font-size:20px;font-weight:700;line-height:1.45}
+  .preview .pv-h{margin:14px 0 6px;font-weight:700;line-height:1.4;letter-spacing:normal}
   .preview .pv-h1{font-size:24px}
   .preview .pv-h2{font-size:20px}
   .preview .pv-h3{font-size:17px}
@@ -255,21 +258,53 @@
 
   #drawerBg{display:none}
 
+  /* 메모 길게 누르기 메뉴 — 데스크톱은 커서 옆 팝업, 모바일은 아래에서 올라오는 시트 */
+  #sheetBg{position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.32);opacity:0;pointer-events:none;transition:opacity .18s ease}
+  body.sheet-open #sheetBg{opacity:1;pointer-events:auto}
+  #actionSheet{position:fixed;z-index:71;left:var(--sheet-x,50%);top:var(--sheet-y,50%);width:236px;max-width:calc(100vw - 20px);background:var(--bg);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);padding:6px;color:var(--ink);font-family:var(--font-text);opacity:0;visibility:hidden;pointer-events:none;transform:translate(-50%,-50%) scale(.96);transition:opacity .14s ease,transform .14s ease,visibility 0s linear .14s}
+  body.sheet-open #actionSheet{opacity:1;visibility:visible;pointer-events:auto;transform:translate(-50%,-50%) scale(1);transition:opacity .14s ease,transform .14s ease,visibility 0s}
+  .sheet-grip{display:none}
+  .sheet-title{padding:8px 12px 5px;font-size:12.5px;font-weight:600;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .sheet-item{display:flex;align-items:center;gap:10px;width:100%;min-height:46px;padding:0 12px;border-radius:8px;font-size:14.5px;font-weight:550;color:var(--ink);text-align:left;letter-spacing:-.01em;touch-action:manipulation}
+  .sheet-item:hover{background:var(--hover)}
+  .sheet-item:active{background:var(--hover)}
+  .sheet-item > svg{width:18px;height:18px;flex:0 0 auto;color:var(--muted)}
+  .sheet-item .sheet-label{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .sheet-item .sheet-cur{font-size:12px;color:var(--muted);max-width:96px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:0 0 auto}
+  .sheet-item .sheet-check{width:16px;height:16px;flex:0 0 auto;color:var(--blue)}
+  .sheet-item.danger{color:var(--danger)}
+  .sheet-item.danger > svg{color:var(--danger)}
+  .sheet-item.danger:hover{background:var(--danger-soft)}
+  .sheet-item.active{color:var(--blue-ink);background:var(--blue-soft);font-weight:650}
+  .sheet-item.active > svg{color:var(--blue)}
+  .sheet-item.sheet-back{color:var(--blue);font-weight:600}
+  .sheet-item.sheet-back > svg{color:var(--blue)}
+  .sheet-sep{height:1px;background:var(--line-soft);margin:4px 8px}
+
   @media (max-width:1100px){
     #sidebar{width:200px;flex-basis:200px}
     #listPane{width:280px;flex-basis:280px}
   }
   @media (max-width:760px){
-    #sidebar{position:fixed;left:0;top:0;bottom:0;width:276px;max-width:84vw;z-index:60;transform:translateX(-104%);transition:transform .22s ease;box-shadow:var(--shadow);flex-basis:auto}
-    body.drawer-open #sidebar{transform:none}
-    #drawerBg{display:none;position:fixed;inset:0;background:rgba(0,0,0,.32);z-index:55}
-    body.drawer-open #drawerBg{display:block}
+    #sidebar{position:fixed;left:0;top:0;bottom:0;width:276px;max-width:84vw;z-index:60;transform:translate3d(-104%,0,0);transition:transform .24s cubic-bezier(.2,.85,.25,1);box-shadow:var(--shadow);flex-basis:auto;touch-action:pan-y;will-change:transform}
+    body.drawer-open #sidebar{transform:translate3d(0,0,0)}
+    body.drawer-dragging #sidebar,body.drawer-dragging #drawerBg{transition:none}
+    #drawerBg{display:block;position:fixed;inset:0;background:rgba(0,0,0,.32);z-index:55;opacity:0;pointer-events:none;transition:opacity .24s cubic-bezier(.2,.85,.25,1);touch-action:none}
+    body.drawer-open #drawerBg{opacity:1;pointer-events:auto}
+    #listPane{touch-action:pan-y}
+    #actionSheet{left:0;right:0;top:auto;bottom:0;width:auto;max-width:none;border:0;border-radius:16px 16px 0 0;padding:6px 8px calc(10px + env(safe-area-inset-bottom));transform:translateY(104%);transition:transform .24s cubic-bezier(.2,.85,.25,1),opacity .18s ease,visibility 0s linear .24s}
+    body.sheet-open #actionSheet{transform:translateY(0);transition:transform .24s cubic-bezier(.2,.85,.25,1),opacity .18s ease,visibility 0s}
+    .sheet-grip{display:block;width:36px;height:4px;border-radius:99px;background:var(--line);margin:4px auto 4px}
+    .sheet-title{padding:6px 10px 8px;font-size:13px}
+    .sheet-item{min-height:54px;font-size:15.5px;gap:12px;padding:0 12px}
+    .sheet-item > svg{width:20px;height:20px}
     #btnCloseDrawer{display:grid}
-    #listPane{width:100%;flex:1;border-right:0}
+    #listPane{width:100%;flex:1;border-right:0;transition:transform .19s cubic-bezier(.22,1,.36,1);will-change:transform}
+    body.editing #listPane{transform:translate3d(-24%,0,0)}
     #btnMenu{display:grid}
     .list-head{padding:0 8px 0 6px}
-    #editorPane{position:fixed;inset:0;z-index:50;display:none}
-    body.editing #editorPane{display:flex}
+    #editorPane{position:fixed;inset:0;z-index:50;display:flex;transform:translate3d(100%,0,0);visibility:hidden;pointer-events:none;transition:transform .19s cubic-bezier(.22,1,.36,1),visibility 0s linear .19s;will-change:transform;background:var(--bg)}
+    body.editing #editorPane{transform:translate3d(0,0,0);visibility:visible;pointer-events:auto;transition:transform .19s cubic-bezier(.22,1,.36,1),visibility 0s}
     .editor-empty{display:none}
     #btnBack{display:grid}
     #fab{display:flex}
@@ -498,6 +533,43 @@
   <button id="fab" type="button" title="새 메모" aria-label="새 메모">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
   </button>
+  <div id="sheetBg"></div>
+  <div id="actionSheet" role="dialog" aria-modal="true" aria-label="메모 메뉴" aria-hidden="true">
+    <div class="sheet-grip" aria-hidden="true"></div>
+    <div class="sheet-title" id="sheetTitle"></div>
+    <div id="sheetMain" class="sheet-view">
+      <button class="sheet-item" id="sheetPin" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg>
+        <span class="sheet-label" id="sheetPinLabel">고정</span>
+      </button>
+      <button class="sheet-item" id="sheetMove" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a1.8 1.8 0 0 1-2-2z"/></svg>
+        <span class="sheet-label">폴더 이동</span>
+        <span class="sheet-cur" id="sheetCurFolder"></span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+      </button>
+      <button class="sheet-item danger" id="sheetDelete" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 6h17"/><path d="M8 6V4.5A1.5 1.5 0 0 1 9.5 3h5A1.5 1.5 0 0 1 16 4.5V6"/><path d="M18.5 6l-.9 13a2 2 0 0 1-2 1.9H8.4a2 2 0 0 1-2-1.9L5.5 6"/></svg>
+        <span class="sheet-label">삭제</span>
+      </button>
+      <button class="sheet-item" id="sheetRestore" type="button" hidden>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg>
+        <span class="sheet-label">복원</span>
+      </button>
+      <button class="sheet-item danger" id="sheetPurge" type="button" hidden>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 6h17"/><path d="M8 6V4.5A1.5 1.5 0 0 1 9.5 3h5A1.5 1.5 0 0 1 16 4.5V6"/><path d="M18.5 6l-.9 13a2 2 0 0 1-2 1.9H8.4a2 2 0 0 1-2-1.9L5.5 6"/></svg>
+        <span class="sheet-label">영구 삭제</span>
+      </button>
+    </div>
+    <div id="sheetFolders" class="sheet-view" hidden>
+      <button class="sheet-item sheet-back" id="sheetFolderBack" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg>
+        <span class="sheet-label">폴더 이동</span>
+      </button>
+      <div class="sheet-sep" aria-hidden="true"></div>
+      <div id="sheetFolderList"></div>
+    </div>
+  </div>
   <div id="toast" role="status" aria-live="polite"></div>
 </div>
 
@@ -545,7 +617,7 @@
 
   var $ = function (id) { return document.getElementById(id); };
   var lockEl = $("lock"), appEl = $("app"), pinInput = $("pinInput"), pinMsg = $("pinMsg");
-  var sidebarEl = $("sidebar"), folderListEl = $("folderList"), tagListEl = $("tagList");
+  var sidebarEl = $("sidebar"), folderListEl = $("folderList"), tagListEl = $("tagList"), drawerBgEl = $("drawerBg");
   var listTitleEl = $("listTitle"), searchInput = $("searchInput"), searchClear = $("searchClear");
   var noteListEl = $("noteList"), listEmptyEl = $("listEmpty"), listPaneEl = $("listPane");
   var editorPaneEl = $("editorPane"), editorEmptyEl = $("editorEmpty"), editorWrapEl = $("editorWrap");
@@ -1160,6 +1232,7 @@
     m._saving = true;
     var htmlAtStart = m.body;
     var safeHtml = sanitizeHtml(htmlAtStart);      // 서버로 보내기 전에 반드시 정제
+    var metaAtStart = JSON.stringify(m.meta);       // 본문과 함께 meta(삭제·고정·폴더) 변경도 감지
     var payload = memoQuestion(m, safeHtml);
     try {
       if (isTmp(m)) {
@@ -1188,16 +1261,20 @@
           throw new Error((d && d.error) || "update");
         }
       }
-      // 저장 성공
+      // 저장 성공 — 요청 중에 본문이든 meta(삭제·고정·폴더)든 바뀌었으면 다시 저장
       broadcastChange("save");
-      if (m.body === htmlAtStart) {
+      var bodySame = m.body === htmlAtStart;
+      var metaSame = JSON.stringify(m.meta) === metaAtStart;
+      if (bodySame) {
         m.body = safeHtml;
         m._plain = null;
+      }
+      if (bodySame && metaSame) {
         m._dirty = false;
         m.edited_at = new Date().toISOString();
         if (state.selectedId === m.id) setSaveState("", "저장됨 " + hhmm());
       } else {
-        // 저장 중에 더 쳤다 → 이어서 다시 저장
+        // 저장 중에 더 쳤거나 삭제·고정·폴더가 바뀜 → 이어서 다시 저장
         m._again = true;
       }
       if (state.selectedId === m.id) paintEditedAt(m);
@@ -1576,6 +1653,7 @@
   function selectMemo(id, force) {
     var m = memoById(id);
     if (!m) return;
+    collapseDrawer();
     if (state.selectedId === m.id && !force) {
       if (isMobile()) openEditorMobile();
       return;
@@ -1613,6 +1691,7 @@
   }
   function openEditorMobile() {
     if (!isMobile()) return;
+    collapseDrawer();
     if (!document.body.classList.contains("editing")) {
       document.body.classList.add("editing");
       try { history.pushState({ memoEditor: 1 }, ""); state.pushed = true; } catch (e) {}
@@ -1623,28 +1702,360 @@
     document.body.classList.remove("editing");
     maybeDropEmptyDraft();
   }
-  function collapseDrawer() { document.body.classList.remove("drawer-open"); }
+  function openDrawer() {
+    if (!isMobile() || drawerLocked()) return;
+    drawerSwipe = null;
+    document.body.classList.remove("drawer-dragging");
+    drawerClearFrame();
+    document.body.classList.add("drawer-open");
+  }
+  function collapseDrawer() {
+    drawerSwipe = null;
+    document.body.classList.remove("drawer-open");
+    document.body.classList.remove("drawer-dragging");
+    drawerClearFrame();
+  }
+
+  /* ── 왼쪽 스와이프 메뉴 드로어 (Simplenote 스타일) ──
+     · 목록 화면에서 손가락을 오른쪽으로 끌면 드로어가 손가락을 따라 열림
+     · 드로어/가림막에서 왼쪽으로 끌면 닫힘
+     · 세로 스크롤은 touch-action: pan-y 로 그대로 양보 */
+  var drawerSwipe = null;
+  var drawerSuppressClickUntil = 0;
+  var DRAWER_OPEN_RATIO = 0.35;   // 드로어 폭의 35% 넘게 끌면 열림
+  var DRAWER_CLOSE_RATIO = 0.35;  // 35% 넘게 왼쪽으로 끌면 닫힘
+  var DRAWER_FLICK = 0.32;        // px/ms — 빠르게 튕겨도 열림/닫힘
+  function drawerNow() { return (window.performance && performance.now) ? performance.now() : Date.now(); }
+  function drawerLocked() { return !document.documentElement.classList.contains("has-pin") || lockEl.hidden === false; }
+  function drawerIsOpen() { return document.body.classList.contains("drawer-open"); }
+  function drawerWidth() { return sidebarEl.offsetWidth || Math.min(276, Math.round(window.innerWidth * 0.84)); }
+  function drawerHiddenX() { return -(drawerWidth() + 12); }
+  function drawerClearFrame() {
+    sidebarEl.style.transform = "";
+    drawerBgEl.style.opacity = "";
+  }
+  function drawerSetFrame(x) {
+    var hidden = drawerHiddenX();
+    var p = Math.max(0, Math.min(1, (x - hidden) / -hidden));
+    sidebarEl.style.transform = "translate3d(" + x.toFixed(1) + "px,0,0)";
+    drawerBgEl.style.opacity = p.toFixed(3);
+  }
+  function drawerPushPoint(s, x, t) {
+    s.hist.push({ x: x, t: t });
+    if (s.hist.length > 10) s.hist.shift();
+  }
+  function drawerVelocity(s, endX, endT) {
+    var last = s.hist[s.hist.length - 1];
+    if (!last || endT - last.t > 150) return 0;   // 멈춘 뒤 손을 들었으면 관성 없음
+    if (Math.abs(endX - last.x) > 0.5) { s.hist.push({ x: endX, t: endT }); last = s.hist[s.hist.length - 1]; }
+    var ref = s.hist[0];
+    for (var i = s.hist.length - 1; i >= 0; i--) {
+      if (last.t - s.hist[i].t >= 60) { ref = s.hist[i]; break; }
+    }
+    var dt = last.t - ref.t;
+    return dt > 0 ? (last.x - ref.x) / dt : 0;
+  }
+  function drawerSettle(open) {
+    document.body.classList.remove("drawer-dragging");
+    void sidebarEl.offsetWidth;   // 전환을 되살린 상태에서 현재 손가락 위치를 기준으로 이어서 움직이게
+    if (open) document.body.classList.add("drawer-open");
+    else document.body.classList.remove("drawer-open");
+    drawerClearFrame();
+  }
+  listPaneEl.addEventListener("touchstart", function (e) {
+    if (!isMobile() || drawerLocked() || drawerIsOpen() || document.body.classList.contains("editing")) return;
+    if (e.touches.length !== 1) return;
+    var tg = e.target;
+    if (tg && tg.closest && tg.closest("input,textarea,select,a,#fab,#btnMenu,#btnNewTop,#btnInstall,.search-clear")) return;
+    var t = e.touches[0];
+    drawerSwipe = { mode: "open", pending: true, dragging: false, startX: t.clientX, startY: t.clientY, lastX: t.clientX, hist: [] };
+    drawerPushPoint(drawerSwipe, t.clientX, drawerNow());
+  }, { passive: true });
+  function drawerCloseStart(e) {
+    if (!isMobile() || drawerLocked() || !drawerIsOpen() || drawerSwipe) return;
+    if (e.touches.length !== 1) return;
+    var tg = e.target;
+    if (tg && tg.closest && tg.closest("input,textarea,select")) return;
+    var t = e.touches[0];
+    drawerSwipe = { mode: "close", pending: true, dragging: false, startX: t.clientX, startY: t.clientY, lastX: t.clientX, hidden: drawerHiddenX(), hist: [] };
+    drawerPushPoint(drawerSwipe, t.clientX, drawerNow());
+  }
+  sidebarEl.addEventListener("touchstart", drawerCloseStart, { passive: true });
+  drawerBgEl.addEventListener("touchstart", drawerCloseStart, { passive: true });
+  document.addEventListener("touchmove", function (e) {
+    var s = drawerSwipe;
+    if (!s) return;
+    if (e.touches.length !== 1) {
+      if (s.dragging) { document.body.classList.remove("drawer-dragging"); drawerClearFrame(); }
+      drawerSwipe = null;
+      return;
+    }
+    var t = e.touches[0];
+    var now = drawerNow();
+    var dx = t.clientX - s.startX;
+    var dy = t.clientY - s.startY;
+    if (s.pending) {
+      if (Math.abs(dx) < 7 && Math.abs(dy) < 7) return;
+      if (Math.abs(dy) >= Math.abs(dx)) { if (Math.abs(dy) > 12) drawerSwipe = null; return; }   // 세로 스크롤에 양보
+      var dirOk = s.mode === "open" ? dx > 0 : dx < 0;
+      if (!dirOk && Math.abs(dx) > 10) { drawerSwipe = null; return; }
+      if (dirOk && Math.abs(dx) > Math.abs(dy) * 1.3) s.dragging = true;
+      else return;
+      s.pending = false;
+      document.body.classList.add("drawer-dragging");
+    }
+    if (!s.dragging) return;
+    if (e.cancelable) e.preventDefault();
+    s.lastX = t.clientX;
+    var x;
+    if (s.mode === "open") {
+      x = drawerHiddenX() + Math.max(0, dx);
+      if (x > 0) x = 0;
+    } else {
+      x = Math.max(s.hidden, Math.min(0, dx));
+    }
+    drawerPushPoint(s, t.clientX, now);
+    drawerSetFrame(x);
+  }, { passive: false });
+  function drawerOnEnd(e) {
+    var s = drawerSwipe;
+    if (!s) return;
+    if (!s.dragging) { drawerSwipe = null; return; }
+    var t = e.changedTouches && e.changedTouches[0];
+    var endX = t ? t.clientX : s.lastX;
+    var now = drawerNow();
+    var hidden = s.mode === "close" ? s.hidden : drawerHiddenX();
+    var v = drawerVelocity(s, endX, now);
+    if (s.mode === "open") {
+      var cur = Math.max(hidden, Math.min(0, hidden + (endX - s.startX)));
+      var p = (cur - hidden) / -hidden;
+      var moved = cur - hidden;
+      drawerSettle(p >= DRAWER_OPEN_RATIO || (moved >= 24 && v >= DRAWER_FLICK));
+    } else {
+      var cur2 = Math.max(hidden, Math.min(0, endX - s.startX));
+      var p2 = (cur2 - hidden) / -hidden;
+      var movedL = -cur2;
+      drawerSettle(!((1 - p2) >= DRAWER_CLOSE_RATIO || (movedL >= 24 && v <= -DRAWER_FLICK)));
+    }
+    drawerSwipe = null;
+    drawerSuppressClickUntil = Date.now() + 280;
+    if (e.cancelable) e.preventDefault();
+  }
+  document.addEventListener("touchend", drawerOnEnd, { passive: false });
+  document.addEventListener("touchcancel", function () {
+    var s = drawerSwipe;
+    if (!s) return;
+    if (s.dragging) {
+      document.body.classList.remove("drawer-dragging");
+      drawerClearFrame();
+    }
+    drawerSwipe = null;
+  });
+  document.addEventListener("click", function (e) {
+    if (Date.now() < drawerSuppressClickUntil) { e.preventDefault(); e.stopPropagation(); return; }
+    // 길게 누르기 직후에 따라오는 클릭은 시트 바깥(메모 항목·가림막)에서는 무시
+    if (Date.now() < lpSuppressClickUntil && !(e.target && e.target.closest && e.target.closest("#actionSheet"))) {
+      e.preventDefault(); e.stopPropagation();
+    }
+  }, true);
+  document.addEventListener("keydown", function (e) {
+    if (e.key !== "Escape") return;
+    if (document.body.classList.contains("sheet-open")) { closeMemoSheet(); return; }
+    if (!drawerIsOpen()) return;
+    var tg = e.target;
+    if (tg && tg.matches && tg.matches("input,textarea,select")) return;
+    collapseDrawer();
+  });
+
+  /* ── 메모 길게 누르기 메뉴 (고정 · 폴더 이동 · 삭제 / 휴지통은 복원·영구 삭제) ── */
+  var sheetMemoId = "";
+  var sheetAnchorX = 0, sheetAnchorY = 0;
+  var LP_MS = 500, LP_MOVE = 10;
+  var lpState = null, lpTimer = 0, lpSuppressClickUntil = 0;
+  var SHEET_FOLDER_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a1.8 1.8 0 0 1-2-2z"/></svg>';
+  var SHEET_CHECK_SVG = '<svg class="sheet-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>';
+  function placeSheet(x, y) {
+    var el = $("actionSheet");
+    if (isMobile()) { el.style.removeProperty("--sheet-x"); el.style.removeProperty("--sheet-y"); return; }
+    var sw = el.offsetWidth || 236, sh = el.offsetHeight || 180;
+    var left = Math.min(Math.max(x, sw / 2 + 8), window.innerWidth - sw / 2 - 8);
+    var top = Math.min(Math.max(y, sh / 2 + 8), window.innerHeight - sh / 2 - 8);
+    el.style.setProperty("--sheet-x", left.toFixed(1) + "px");
+    el.style.setProperty("--sheet-y", top.toFixed(1) + "px");
+  }
+  function openMemoSheet(id, x, y) {
+    var m = memoById(id);
+    if (!m) return;
+    cancelLongPress();
+    drawerSwipe = null;
+    collapseDrawer();
+    sheetMemoId = m.id;
+    sheetAnchorX = (typeof x === "number" ? x : window.innerWidth / 2);
+    sheetAnchorY = (typeof y === "number" ? y : window.innerHeight / 2);
+    var tp = titlePreview(plainOf(m));
+    $("sheetTitle").textContent = tp.title || (isTmp(m) ? "새 메모" : "(빈 메모)");
+    var trashed = isTrash(m);
+    $("sheetPin").hidden = trashed;
+    $("sheetMove").hidden = trashed;
+    $("sheetDelete").hidden = trashed;
+    $("sheetRestore").hidden = !trashed;
+    $("sheetPurge").hidden = !trashed;
+    $("sheetPinLabel").textContent = m.meta.pinned ? "고정 해제" : "고정";
+    var f = folderById(m.meta.folder);
+    $("sheetCurFolder").textContent = f ? f.name : "미분류";
+    $("sheetFolders").hidden = true;
+    $("sheetMain").hidden = false;
+    document.body.classList.add("sheet-open");
+    $("actionSheet").setAttribute("aria-hidden", "false");
+    placeSheet(sheetAnchorX, sheetAnchorY);
+  }
+  function closeMemoSheet() {
+    if (!document.body.classList.contains("sheet-open")) return;
+    sheetMemoId = "";
+    document.body.classList.remove("sheet-open");
+    $("actionSheet").setAttribute("aria-hidden", "true");
+  }
+  function showSheetFolders() {
+    var m = memoById(sheetMemoId);
+    if (!m) return;
+    var cur = (m.meta.folder && folderById(m.meta.folder)) ? m.meta.folder : "";
+    var html = '<button class="sheet-item sheet-folder' + (cur === "" ? " active" : "") + '" type="button" data-mf="">' + SHEET_FOLDER_SVG + '<span class="sheet-label">미분류</span>' + (cur === "" ? SHEET_CHECK_SVG : "") + '</button>';
+    state.folders.forEach(function (f) {
+      html += '<button class="sheet-item sheet-folder' + (cur === f.id ? " active" : "") + '" type="button" data-mf="' + esc(f.id) + '">' + SHEET_FOLDER_SVG + '<span class="sheet-label">' + esc(f.name) + '</span>' + (cur === f.id ? SHEET_CHECK_SVG : "") + '</button>';
+    });
+    $("sheetFolderList").innerHTML = html;
+    $("sheetMain").hidden = true;
+    $("sheetFolders").hidden = false;
+    placeSheet(sheetAnchorX, sheetAnchorY);
+  }
+  function moveMemoToFolder(m, fid) {
+    if (!m) return;
+    var target = (fid && folderById(fid)) ? fid : "";
+    if ((m.meta.folder || "") === target) { closeMemoSheet(); return; }
+    m.meta.folder = target;
+    touch(m);
+    clearTimeout(m._timer);
+    m._timer = setTimeout(function () { flush(m); }, 200);
+    renderSidebar(); renderList();
+    if (state.selectedId === m.id) renderFolderSelect();
+    var f = folderById(target);
+    toast(f ? "‘" + f.name + "’ 폴더로 옮겼어요" : "미분류로 옮겼어요");
+    closeMemoSheet();
+  }
+  function togglePinMemo(m) {
+    if (!m || isTrash(m)) return;
+    m.meta.pinned = !m.meta.pinned;
+    touch(m);
+    clearTimeout(m._timer);
+    m._timer = setTimeout(function () { flush(m); }, 200);
+    if (state.selectedId === m.id) paintEditorHeader(m);
+    renderList();
+    toast(m.meta.pinned ? "맨 위에 고정했어요" : "고정을 풀었어요");
+    closeMemoSheet();
+  }
+  function cancelLongPress() {
+    if (lpTimer) { clearTimeout(lpTimer); lpTimer = 0; }
+    lpState = null;
+  }
+  function fireLongPress() {
+    lpTimer = 0;
+    var s = lpState;
+    if (!s) return;
+    s.fired = true;
+    lpSuppressClickUntil = Date.now() + 500;
+    if (drawerSwipe && drawerSwipe.mode === "open" && drawerSwipe.pending) drawerSwipe = null;
+    try { if (navigator.vibrate) navigator.vibrate(15); } catch (e) {}
+    openMemoSheet(s.id, s.x, s.y);
+  }
+  noteListEl.addEventListener("touchstart", function (e) {
+    if (drawerLocked() || drawerIsOpen() || e.touches.length !== 1) return;
+    var it = e.target.closest ? e.target.closest(".note-item") : null;
+    if (!it) return;
+    cancelLongPress();
+    var t = e.touches[0];
+    lpState = { id: it.getAttribute("data-id"), x: t.clientX, y: t.clientY, fired: false };
+    lpTimer = setTimeout(fireLongPress, LP_MS);
+  }, { passive: true });
+  noteListEl.addEventListener("touchmove", function (e) {
+    if (!lpState) return;
+    if (e.touches.length !== 1) { cancelLongPress(); return; }
+    var t = e.touches[0];
+    if (Math.abs(t.clientX - lpState.x) > LP_MOVE || Math.abs(t.clientY - lpState.y) > LP_MOVE) cancelLongPress();
+  }, { passive: true });
+  noteListEl.addEventListener("touchend", function () {
+    if (lpTimer) { clearTimeout(lpTimer); lpTimer = 0; }
+    if (lpState && lpState.fired) lpSuppressClickUntil = Math.max(lpSuppressClickUntil, Date.now() + 180);
+    lpState = null;
+  }, { passive: true });
+  noteListEl.addEventListener("touchcancel", cancelLongPress, { passive: true });
+  noteListEl.addEventListener("contextmenu", function (e) {
+    var it = e.target.closest ? e.target.closest(".note-item") : null;
+    if (!it) return;
+    e.preventDefault();
+    cancelLongPress();
+    lpSuppressClickUntil = Date.now() + 400;
+    var id = it.getAttribute("data-id");
+    if (document.body.classList.contains("sheet-open") && sheetMemoId === id) return;
+    openMemoSheet(id, e.clientX, e.clientY);
+  });
+  $("sheetBg").addEventListener("click", function () {
+    if (Date.now() < lpSuppressClickUntil) return;
+    closeMemoSheet();
+  });
+  $("sheetPin").addEventListener("click", function () { togglePinMemo(memoById(sheetMemoId)); });
+  $("sheetMove").addEventListener("click", showSheetFolders);
+  $("sheetFolderBack").addEventListener("click", function () {
+    $("sheetFolders").hidden = true;
+    $("sheetMain").hidden = false;
+    placeSheet(sheetAnchorX, sheetAnchorY);
+  });
+  $("sheetFolderList").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-mf]");
+    if (!b) return;
+    moveMemoToFolder(memoById(sheetMemoId), b.getAttribute("data-mf"));
+  });
+  $("sheetDelete").addEventListener("click", function () {
+    var m = memoById(sheetMemoId);
+    closeMemoSheet();
+    if (m) trashMemo(m);
+  });
+  $("sheetRestore").addEventListener("click", function () {
+    var m = memoById(sheetMemoId);
+    closeMemoSheet();
+    if (m) restoreMemo(m);
+  });
+  $("sheetPurge").addEventListener("click", function () {
+    var m = memoById(sheetMemoId);
+    closeMemoSheet();
+    if (m) purgeMemo(m);
+  });
 
   /* ── 휴지통 · 영구 삭제 ─────────────────────── */
+  /* 휴지통으로 옮기기 — UI는 즉시 반영하고 서버 저장은 뒤에서 따라간다 */
   async function trashMemo(m) {
     if (!m || isTrash(m)) return;
-    if (isTmp(m)) {
-      if (!plainOf(m).trim()) { dropLocal(m); return; }
-      clearTimeout(m._timer);
-      await flush(m);
-      if (isTmp(m)) { toast("아직 저장하지 못했어요 · 잠시 뒤 다시 시도해 주세요", "warn"); return; }
+    clearTimeout(m._timer);
+    if (isTmp(m) && !m._saving) {
+      // 아직 서버에 없고 저장 중도 아닌 임시 메모 → 바로 버린다 (업로드 불필요)
+      dropLocal(m);
+      toast("삭제했어요");
+      return;
     }
-    m.meta.deleted_at = new Date().toISOString();
+    var wasSel = state.selectedId === m.id;
+    var nowIso = new Date().toISOString();
+    m.meta.deleted_at = nowIso;
     m.meta.pinned = false;
-    m.meta.updated_at = new Date().toISOString();
+    m.meta.updated_at = nowIso;
     m._dirty = true;
     clearTimeout(m._timer);
-    touch(m); clearTimeout(m._timer);
-    await flush(m);
-    if (!m._dirty) broadcastChange("trash");
-    deselect(true);
-    renderSidebar(); renderList();
+    if (wasSel) { deselect(true); setSaveState("", ""); }
+    saveCache(); renderSidebar(); renderList();
     toast("휴지통으로 옮겼어요");
+    if (m._saving) { m._again = true; return; }   // 진행 중 저장이 끝나면 flush 가 이어서 저장
+    try {
+      await flush(m);
+      if (!m._dirty && !m._saving) broadcastChange("trash");
+    } catch (e) {}
   }
   async function restoreMemo(m) {
     if (!m || !isTrash(m)) return;
@@ -1988,11 +2399,12 @@
     if (e.key === "Enter") { e.preventDefault(); submitNewFolder(); }
     else if (e.key === "Escape") { $("newFolderRow").hidden = true; }
   });
-  $("btnMenu").addEventListener("click", function () { document.body.classList.add("drawer-open"); });
+  $("btnMenu").addEventListener("click", openDrawer);
   $("drawerBg").addEventListener("click", collapseDrawer);
 
   // 목록
   noteListEl.addEventListener("click", function (e) {
+    if (Date.now() < lpSuppressClickUntil) return;   // 길게 누르기 직후의 클릭은 무시
     var it = e.target.closest(".note-item");
     if (it) selectMemo(it.getAttribute("data-id"));
   });
@@ -2015,17 +2427,7 @@
 
   // 에디터 헤더
   $("btnBack").addEventListener("click", closeEditorMobile);
-  $("btnPin").addEventListener("click", function () {
-    var m = currentMemo();
-    if (!m || isTrash(m)) return;
-    m.meta.pinned = !m.meta.pinned;
-    touch(m);
-    clearTimeout(m._timer);
-    m._timer = setTimeout(function () { flush(m); }, 200);
-    paintEditorHeader(m);
-    renderList();
-    toast(m.meta.pinned ? "맨 위에 고정했어요" : "고정을 풀었어요");
-  });
+  $("btnPin").addEventListener("click", function () { togglePinMemo(currentMemo()); });
   folderSel.addEventListener("change", function () {
     var m = currentMemo();
     if (!m || isTrash(m)) return;
@@ -2112,7 +2514,7 @@
     if (m && m._dirty) { /* 디바운스 저장이 그대로 돈다 */ }
   });
   window.addEventListener("resize", function () {
-    if (!isMobile()) document.body.classList.remove("editing");
+    if (!isMobile()) { document.body.classList.remove("editing"); collapseDrawer(); }
     closePalettes();
   });
 
