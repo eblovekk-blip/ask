@@ -942,7 +942,7 @@
   function saveSel() { try { if (state.selectedId) localStorage.setItem(SEL_KEY, state.selectedId); else localStorage.removeItem(SEL_KEY); } catch (e) {} }
 
   /* ── 원격 목록 반영(합치기) ──────────────────── */
-  function applyRemote(d) {
+  function applyRemote(d, startedAt) {
     var rows = d.items || [];
     var folders = [], folderRowId = "", memoRows = [];
     rows.forEach(function (it) {
@@ -958,8 +958,11 @@
         if (!it.starred) protect(it.id);
       }
     });
-    state.folders = folders;
-    state.folderRowId = folderRowId;
+    // 응답을 받는 사이에 폴더를 바꿨으면 묵은 응답으로 덮어쓰지 않는다
+    if (!startedAt || !state.folderTouchedAt || state.folderTouchedAt <= startedAt) {
+      state.folders = folders;
+      state.folderRowId = folderRowId;
+    }
 
     var byId = {};
     state.memos.forEach(function (m) { if (m.id && !isTmp(m)) byId[m.id] = m; });
@@ -971,9 +974,14 @@
       var local = byId[parsed.id];
       if (local) {
         if (!local._dirty && !local._saving) {
-          local.body = parsed.body; local._plain = null;
-          local.meta = parsed.meta;
-          local.created_at = parsed.created_at; local.edited_at = parsed.edited_at; local.starred = parsed.starred;
+          // 묵은 응답(updated_at이 로컬보다 옛날)은 무시한다
+          var lt = Date.parse(local.meta.updated_at || local.edited_at || "") || 0;
+          var pt = Date.parse(parsed.meta.updated_at || parsed.edited_at || "") || 0;
+          if (pt >= lt) {
+            local.body = parsed.body; local._plain = null;
+            local.meta = parsed.meta;
+            local.created_at = parsed.created_at; local.edited_at = parsed.edited_at; local.starred = parsed.starred;
+          }
         }
         next.push(local);
       } else {
@@ -1001,13 +1009,14 @@
   async function loadRemote(silent) {
     if (!state.pin || state.loading) return;
     state.loading = true;
-    state.lastFetch = Date.now();
+    var startedAt = Date.now();
+    state.lastFetch = startedAt;
     var btn = $("btnRefresh");
     if (btn && !silent) btn.classList.add("spin");
     try {
       var d = await jsonp({ pin: state.pin, action: "qna_list", noimage: "1" }, 25000);
       if (d && d.ok) {
-        applyRemote(d);
+        applyRemote(d, startedAt);
         if (!silent) toast("새로고침했어요");
       } else if (d && d.error === "INVALID_PIN") {
         try { localStorage.removeItem(PIN_KEY); } catch (e) {}
@@ -1577,6 +1586,7 @@
   }
   function folderText() { return folderQuestion(); }
   async function saveFolders() {
+    state.folderTouchedAt = Date.now();
     var payload = folderText();
     if (state.folderRowId) {
       var d = await apiUpdate(state.folderRowId, payload);
@@ -1602,6 +1612,7 @@
         toast("같은 이름의 폴더가 있어요", "warn"); return "";
       }
       var f = { id: newFolderId(), name: name };
+      state.folderTouchedAt = Date.now();
       state.folders.push(f);
       renderSidebar(); renderFolderSelect();
       var ok = await saveFolders();
@@ -1644,6 +1655,7 @@
     queueFolder(async function () {
       var wasFilter = state.filter.type === "folder" && state.filter.folder === id;
       var saved = { id: f.id, name: f.name };
+      state.folderTouchedAt = Date.now();
       state.folders = state.folders.filter(function (x) { return x.id !== id; });
       if (wasFilter) state.filter = { type: "all" };
       renderSidebar(); renderFolderSelect(); renderList();
@@ -1673,6 +1685,7 @@
     var f = folderById(id);
     if (!f) return;
     state.renamingFolder = id;
+    state.folderTouchedAt = Date.now();
     var row = folderListEl.querySelector('.folder-row[data-fid="' + (window.CSS && CSS.escape ? CSS.escape(id) : id) + '"]');
     if (!row) { state.renamingFolder = ""; return; }
     var item = row.querySelector(".sb-item");
@@ -1803,7 +1816,7 @@
         state.pin = pin;
         try { localStorage.setItem(PIN_KEY, pin); } catch (e) {}
         state.memos = []; state.folders = []; state.folderRowId = ""; state.selectedId = "";
-        applyRemote(d);
+        applyRemote(d, Date.now());
         showApp();
         pickInitial();
         pinMsg.textContent = "";
