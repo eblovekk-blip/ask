@@ -213,7 +213,7 @@
   #composeImg img{display:block;max-height:110px;border-radius:10px;border:1px solid var(--line)}
   #composeImg button{position:absolute;top:-7px;right:-7px;width:24px;height:24px;border-radius:50%;background:#1F2937;color:#F7F9FB;font-size:12px;display:grid;place-items:center}
 
-  #jump{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(104px + env(safe-area-inset-bottom));z-index:45;
+  #jump{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(162px + env(safe-area-inset-bottom));z-index:45;
     display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 14px;border-radius:999px;
     background:#1F2937;color:#F7F9FB;font-size:12.6px;font-weight:700;box-shadow:0 8px 22px rgba(16,24,40,.28)}
 
@@ -370,7 +370,7 @@
   </div>
 </main>
 
-<button id="jump" hidden type="button">새 글 <span id="jumpN"></span> ↓</button>
+<button id="jump" hidden type="button"><span id="jumpLabel">↓ 최신글</span></button>
 
 <!-- ── 입력 ── -->
 <div id="composer" hidden>
@@ -876,37 +876,88 @@
     });
     var newest = state.msgs.length ? state.msgs[state.msgs.length - 1].created_at : "";
     if (!state.lastMax) state.lastMax = newest;
-    updateJump(newest);
+    updateJump();
   }
 
-  function updateJump(newest) {
+  // 맨 아래가 아닐 때만 뜨는 작은 ↓ 버튼. 새 글이 있으면 개수를 함께 보여 준다.
+  function updateJump() {
     var btn = $("jump");
-    if (!state.msgs.length || state.atBottom) { btn.hidden = true; return; }
+    if (!state.msgs.length || state.atBottom || $("app").hidden) { btn.hidden = true; return; }
     var n = 0;
     for (var i = 0; i < state.msgs.length; i++) if (state.msgs[i].created_at > state.seen) n++;
-    if (!n) { btn.hidden = true; return; }
-    $("jumpN").textContent = n;
+    $("jumpLabel").textContent = n ? ("새 글 " + n + " ↓") : "↓ 최신글";
     btn.hidden = false;
   }
 
-  function scrollStart() {
-    var el = document.querySelector("#list .newline");
-    if (el && el.getBoundingClientRect) {
-      el.scrollIntoView({ block: "center" });
-      setTimeout(function () { window.scrollBy(0, -80); }, 30);
+  // ── 맨 아래(최신 글) 고정 ────────────────
+  // 대화방을 열면 늘 맨 아래(가장 최근 글)에서 시작한다.
+  // 웹폰트·사진·줄바꿈 때문에 높이가 뒤늦게 커져도 중간에 남지 않도록,
+  // 잠깐(약 1.5초) 동안은 레이아웃이 바뀔 때마다 맨 아래로 다시 붙인다.
+  // 사용자가 손으로 위로 스크롤하면 그 즉시 고정을 멈춘다.
+  var bottomPinUntil = 0, userUp = false, lastScrollY = 0, lastDocH = 0, layoutAt = 0, listRO = null, listWatched = false;
+  function pageBottom() {
+    return Math.max(document.documentElement.scrollHeight || 0, document.body ? document.body.scrollHeight : 0);
+  }
+  function snapBottom() {
+    window.scrollTo(0, pageBottom());
+    lastScrollY = window.scrollY;
+    lastDocH = pageBottom();
+    state.atBottom = true;
+    $("jump").hidden = true;
+  }
+  function stopBottomPin() {
+    userUp = true;
+    bottomPinUntil = 0;
+  }
+  function reassertBottom() {
+    if (userUp || Date.now() > bottomPinUntil || $("app").hidden) return;
+    snapBottom();
+  }
+  function watchListLayout() {
+    if (listWatched) return;
+    listWatched = true;
+    try {
+      if (typeof ResizeObserver !== "undefined") {
+        listRO = new ResizeObserver(function () {
+          if (pageBottom() < lastDocH) layoutAt = Date.now();   // 내용이 줄어든 순간 표시
+          reassertBottom();
+        });
+        listRO.observe($("list"));
+      }
+    } catch (e) {}
+    try { $("list").addEventListener("load", reassertBottom, true); } catch (e) {}
+    window.addEventListener("resize", reassertBottom);
+    try {
+      if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener("loadingdone", reassertBottom);
+    } catch (e) {}
+  }
+  // smoothFirst=true면 부드럽게 먼저 내려간 뒤 도착 즈음에 정확히 맨 아래로 맞춘다.
+  // 처음 열 때(스크롤 시작)는 즉시 이동(behavior:"auto")만 쓴다.
+  function pinBottom(ms, smoothFirst) {
+    userUp = false;
+    var until = Date.now() + (ms || 1200);
+    if (until > bottomPinUntil) bottomPinUntil = until;
+    if (smoothFirst) {
+      state.atBottom = true;
+      $("jump").hidden = true;
+      window.scrollTo({ top: pageBottom(), behavior: "smooth" });
     } else {
-      window.scrollTo(0, document.body.scrollHeight);
+      snapBottom();
     }
-    state.atBottom = true;
-    $("jump").hidden = true;
+    watchListLayout();
+    var gaps = smoothFirst ? [450, 750, 1100] : [0, 60, 200, 450, 900, 1300];
+    gaps.forEach(function (d) { setTimeout(reassertBottom, d); });
+    if (!smoothFirst) requestAnimationFrame(function () { reassertBottom(); requestAnimationFrame(reassertBottom); });
+    try {
+      if (document.fonts && document.fonts.ready && document.fonts.ready.then) {
+        document.fonts.ready.then(function () { reassertBottom(); });
+      }
+    } catch (e) {}
   }
-  function scrollEnd(smooth) {
-    window.scrollTo({ top: document.body.scrollHeight, behavior: smooth ? "smooth" : "auto" });
-    state.atBottom = true;
-    $("jump").hidden = true;
-  }
+  function scrollStart() { pinBottom(1500, false); }
+  function scrollEnd(smooth) { pinBottom(smooth ? 1300 : 900, !!smooth); }
   function nearBottom() {
-    return (window.innerHeight + window.scrollY) >= (document.body.scrollHeight - 140);
+    return (window.innerHeight + window.scrollY) >= (pageBottom() - 140);
   }
 
   // ── 새로고침 ────────────────────────────
@@ -1307,6 +1358,7 @@
   document.addEventListener("keydown", function (e) {
     if (!$("lock").hidden && /^[0-9]$/.test(e.key) && document.activeElement !== $("pinInput")) pressKey(e.key);
     if ($("app").hidden) return;
+    if (e.key === "ArrowUp" || e.key === "PageUp" || e.key === "Home") stopBottomPin();
     if ((e.ctrlKey || e.metaKey) && e.key === "Enter") { e.preventDefault(); send(); }
     if (e.key === "Escape" && !$("light").hidden) closeLight();
     if (e.key === "Escape" && !$("guide").hidden) closeGuide();
@@ -1400,9 +1452,31 @@
   });
 
   window.addEventListener("scroll", function () {
-    state.atBottom = nearBottom();
-    if (state.atBottom) $("jump").hidden = true;
+    var y = window.scrollY, h = pageBottom();
+    // 웹폰트 교체·다시 그리기로 높이가 줄면 브라우저가 스크롤을 줄이기도 한다.
+    // 그건 사용자가 위로 올린 게 아니므로 그때는 고정을 풀지 않는다.
+    if (h < lastDocH) layoutAt = Date.now();
+    if (y < lastScrollY - 6 && h === lastDocH && Date.now() - layoutAt > 200) stopBottomPin();   // 손으로 위로 스크롤 → 맨 아래 고정 해제
+    lastScrollY = y;
+    lastDocH = h;
+    var ab = nearBottom();
+    state.atBottom = ab;
+    var pinned = !userUp && Date.now() <= bottomPinUntil;
+    if (ab) $("jump").hidden = true;
+    else if (!$("app").hidden && !pinned) updateJump();
   }, { passive: true });
+  // 스크롤을 올리려는 손짓(휠·터치)은 스크롤 이벤트보다 먼저 고정을 풀어 준다.
+  window.addEventListener("wheel", function (e) { if (e.deltaY < 0) stopBottomPin(); }, { passive: true });
+  var touchStartY = 0;
+  window.addEventListener("touchstart", function (e) {
+    if (e.touches && e.touches.length === 1) touchStartY = e.touches[0].clientY;
+  }, { passive: true });
+  window.addEventListener("touchmove", function (e) {
+    if (e.touches && e.touches.length === 1 && e.touches[0].clientY > touchStartY + 10) stopBottomPin();
+  }, { passive: true });
+  window.addEventListener("pageshow", function (e) {
+    if (e.persisted && !$("app").hidden) scrollStart();   // 뒤로가기 캐시로 돌아올 때도 맨 아래
+  });
 
   document.addEventListener("visibilitychange", function () {
     if (document.hidden) markSeen();
@@ -1415,6 +1489,7 @@
 
   // ── 시작 ────────────────────────────────
   (async function init() {
+    try { if ("scrollRestoration" in history) history.scrollRestoration = "manual"; } catch (e) {}
     renderGuide();
     try { if (localStorage.getItem(AUTO_KEY) === "0") state.auto = false; } catch (e) {}
     $("autoToggle").checked = state.auto;
@@ -1427,20 +1502,21 @@
       state.pin = saved;
       beginSession();
       var had = loadCache();
-      if (had) { showApp(); scrollEnd(false); updateSendState(); }
+      if (had) { showApp(); scrollStart(); updateSendState(); }
       $("pinMsg").textContent = had ? "" : "여는 중…";
       try {
         var d = await fetchList(saved, { noimages: had });
         if (d && d.ok) {
           applyList(d);
           showApp();
-          if (had) render(); else scrollStart();
+          // 새로 받은 목록(사진 포함)으로 다시 그린 뒤에도 맨 아래에 붙인다
+          if (!had) scrollStart(); else pinBottom(1500, false);
           updateSendState();
           return;
         }
         if (d && d.error === "INVALID_PIN") { lockNow("다시 PIN을 입력해 주세요."); return; }
       } catch (e) { /* 오프라인이면 저장된 목록으로 계속 */ }
-      if (had) return;
+      if (had) { pinBottom(900, false); return; }
       state.pin = "";
       $("pinMsg").textContent = "";
     }
