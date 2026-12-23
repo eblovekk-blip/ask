@@ -212,6 +212,14 @@
   #editor ul{margin:4px 0;padding-left:22px;list-style:disc}
   #editor li{margin:2px 0;padding-left:1px}
   #editor li::marker{color:var(--muted)}
+  /* 네모 체크리스트 (Simplenote 스타일) — div[data-chk] 안의 .chk 를 누르면 체크 토글 */
+  #editor div[data-chk]{position:relative;padding-left:29px;min-height:1.64em}
+  #editor div[data-chk] > .chk{position:absolute;left:0;top:.28em;width:19px;height:19px;border:1.6px solid var(--muted);border-radius:5px;background:var(--bg);display:block;cursor:pointer;-webkit-user-select:none;user-select:none;touch-action:manipulation}
+  #editor div[data-chk] > .chk::after{content:"";position:absolute;left:5.5px;top:1.5px;width:5px;height:10px;border:solid #fff;border-width:0 2.2px 2.2px 0;transform:rotate(42deg);opacity:0}
+  #editor div[data-chk]:hover > .chk{border-color:var(--blue)}
+  #editor div[data-chk="1"]{color:var(--muted);text-decoration:line-through;text-decoration-color:var(--muted)}
+  #editor div[data-chk="1"] > .chk{background:var(--blue);border-color:var(--blue)}
+  #editor div[data-chk="1"] > .chk::after{opacity:1}
   #editor[contenteditable="false"]{opacity:.85}
   #editor:empty::before{content:attr(data-placeholder);color:var(--faint);pointer-events:none}
   #editor span[style*="background-color"]:not([style*="transparent"]){color:#22272E}
@@ -529,6 +537,10 @@
         <button class="fmt-btn" id="btnClearFmt" type="button" title="서식 지우기" aria-label="서식 지우기">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7V4h16v3"/><path d="M5 20h6"/><path d="M13 4 8 20"/><path d="m15 15 5 5"/><path d="m20 15-5 5"/></svg>
         </button>
+        <span class="fmt-sep" aria-hidden="true"></span>
+        <button class="fmt-btn" id="fChk" type="button" title="체크리스트" aria-label="체크리스트">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="3.6"/><path d="m8 12.2 2.9 2.9L16 9.3"/></svg>
+        </button>
       </div>
       </div></div>
 
@@ -736,6 +748,14 @@
         } else {
           var color = "", bg = "";
           var st = n.getAttribute("style") || "";
+          var chk = null, isChkSpan = false;
+          if (tag === "DIV") {
+            var cv = String(n.getAttribute("data-chk") || "").trim().toLowerCase();
+            if (cv === "0" || cv === "false") chk = "0";
+            else if (cv === "1" || cv === "true" || cv === "x") chk = "1";
+          } else if (tag === "SPAN") {
+            if ((" " + String(n.getAttribute("class") || "") + " ").indexOf(" chk ") >= 0) isChkSpan = true;
+          }
           if (st) {
             var tmp = doc.createElement("span");
             tmp.setAttribute("style", st);
@@ -749,7 +769,26 @@
           if (color) out += "color:" + color + ";";
           if (bg) out += "background-color:" + bg + ";";
           if (out) n.setAttribute("style", out);
+          if (isChkSpan) {
+            n.setAttribute("class", "chk");
+            n.setAttribute("contenteditable", "false");
+            while (n.firstChild) n.removeChild(n.firstChild);
+          }
           cleanChildren(n, doc);
+          if (chk !== null) {
+            n.setAttribute("data-chk", chk);
+            var first = n.firstChild, extra = [];
+            for (var cc = n.firstChild; cc; cc = cc.nextSibling) {
+              if (cc.nodeType === 1 && cc.tagName === "SPAN" && cc.getAttribute("class") === "chk" && cc !== first) extra.push(cc);
+            }
+            for (var ei = 0; ei < extra.length; ei++) n.removeChild(extra[ei]);
+            if (!(first && first.nodeType === 1 && first.tagName === "SPAN" && first.getAttribute("class") === "chk")) {
+              var cs = doc.createElement("span");
+              cs.setAttribute("class", "chk");
+              cs.setAttribute("contenteditable", "false");
+              n.insertBefore(cs, n.firstChild);
+            }
+          }
         }
       } else if (n.nodeType !== 3) {
         parent.removeChild(n);
@@ -786,6 +825,10 @@
           }
           if (t === "DIV" || t === "P") {
             if (s && s.charAt(s.length - 1) !== "\n") s += "\n";
+            if (t === "DIV") {
+              var ck = c.getAttribute("data-chk");
+              if (ck === "0" || ck === "1") s += ck === "1" ? "[x] " : "[ ] ";
+            }
             walk(c);
             if (s && s.charAt(s.length - 1) !== "\n") s += "\n";
           } else walk(c);
@@ -829,12 +872,13 @@
     var sb = sanitizedBox(html);
     var doc = sb.doc, box = sb.box;
     var blocks = [], buf = null;
-    function flush() {
+    function flush(prefix) {
       if (buf === null) return;
       var d = doc.createElement("div");
       buf.forEach(function (n) { d.appendChild(n); });
       var h = d.innerHTML;
-      blocks.push(h === "<br>" ? "" : h);
+      if (h === "<br>" || h === "<br/>") h = "";
+      blocks.push((prefix || "") + h);
       buf = null;
     }
     function addInline(n) {
@@ -859,7 +903,14 @@
           });
           return;
         }
-        if (t === "DIV" || t === "P") { flush(); buf = []; processInline(n); flush(); return; }
+        if (t === "DIV" || t === "P") {
+          var ck = t === "DIV" ? (n.getAttribute("data-chk") || "") : "";
+          flush();
+          buf = [];
+          processInline(n);
+          flush(ck === "0" || ck === "1" ? (ck === "1" ? "- [x] " : "- [ ] ") : "");
+          return;
+        }
         addInline(n);
       });
     }
@@ -955,7 +1006,7 @@
       ti = i; break;
     }
     if (ti < 0) return { title: "", preview: "" };
-    var title = ls[ti].trim().replace(/^[-*+]\s+/, "");
+    var title = ls[ti].trim().replace(/^[-*+]\s+/, "").replace(/^\[[ xX]?\]\s*/, "");
     if (title.length > 90) title = title.slice(0, 90) + "…";
     var rest = ls.slice(ti + 1).filter(function (l) { return !/^\s*-{3,}\s*$/.test(l); }).map(function (l) {
       return l.replace(/^\s*(?:[-*+]\s+)?\[ \]\s*/, "☐ ")
@@ -1611,6 +1662,10 @@
       $("fB").classList.toggle("on", document.queryCommandState("bold"));
       $("fU").classList.toggle("on", document.queryCommandState("underline"));
     } catch (e) {}
+    var chkOn = false;
+    var r = caretInRoot();
+    if (r) chkOn = !!chkBlockOf(r.startContainer);
+    $("fChk").classList.toggle("on", chkOn);
   }
   function execFmt(cmd, val) {
     var m = currentMemo();
@@ -1704,10 +1759,19 @@
     if (!m || isTrash(m)) return;
     var blocks = splitBlocks(m.body);
     if (i < 0 || i >= blocks.length) return;
-    var mm = blocks[i].match(/\[([ xX])\]/);
+    var mm = blocks[i].match(/^(\s*)(?:[-*+]\s+)?\[([ xX]?)\]/);
     if (!mm) return;
-    blocks[i] = blocks[i].replace(/\[([ xX])\]/, mm[1].trim() === "" ? "[x]" : "[ ]");
-    var html = blocks.map(function (x) { return "<div>" + (x || "<br>") + "</div>"; }).join("");
+    var wasChecked = String(mm[2]).trim().toLowerCase() === "x";
+    blocks[i] = mm[0].replace(/\[[ xX]?\]/, wasChecked ? "[ ]" : "[x]") + blocks[i].slice(mm[0].length);
+    var html = blocks.map(function (x) {
+      var cm = x.match(/^\s*(?:[-*+]?\s+)?\[([ xX]?)\]\s?/);
+      if (cm) {
+        var on = String(cm[1]).trim().toLowerCase() === "x";
+        var rest = x.slice(cm[0].length);
+        return '<div data-chk="' + (on ? "1" : "0") + '"><span class="chk" contenteditable="false"></span>' + (rest || "<br>") + "</div>";
+      }
+      return "<div>" + (x || "<br>") + "</div>";
+    }).join("");
     m.body = sanitizeHtml(html);
     m._plain = null;
     editor.innerHTML = m.body;
@@ -2543,6 +2607,7 @@
   $("fB").addEventListener("click", function () { execFmt("bold"); });
   $("fU").addEventListener("click", function () { execFmt("underline"); });
   $("btnClearFmt").addEventListener("click", function () { execFmt("removeFormat"); });
+  $("fChk").addEventListener("click", function () { toggleChecklistLine(); });
   $("btnColor").addEventListener("click", function () {
     var p = $("palColor"); var was = p.hidden;
     closePalettes(); p.hidden = !was;
@@ -2646,6 +2711,149 @@
       sel.removeAllRanges(); sel.addRange(range);
     } catch (err) {}
   }
+  /* ── 네모 체크리스트 (Simplenote 스타일) — div[data-chk] + span.chk ── */
+  function makeChkBox() {
+    var s = document.createElement("span");
+    s.className = "chk";
+    s.setAttribute("contenteditable", "false");
+    return s;
+  }
+  function isChkBlock(n) {
+    return !!(n && n.nodeType === 1 && n.tagName === "DIV" && (n.getAttribute("data-chk") === "0" || n.getAttribute("data-chk") === "1"));
+  }
+  function chkBlockOf(node) {
+    var n = node && node.nodeType === 3 ? node.parentNode : node;
+    while (n && n !== editor) {
+      if (isChkBlock(n)) return n;
+      n = n.parentNode;
+    }
+    return null;
+  }
+  function chkBoxOf(block) {
+    var f = block && block.firstChild;
+    return (f && f.nodeType === 1 && f.tagName === "SPAN" && f.className === "chk") ? f : null;
+  }
+  function toChkBlock(block, checked) {
+    block.setAttribute("data-chk", checked ? "1" : "0");
+    if (!chkBoxOf(block)) block.insertBefore(makeChkBox(), block.firstChild);
+    return block;
+  }
+  function toPlainBlock(block) {
+    block.removeAttribute("data-chk");
+    var junk = [];
+    for (var c = block.firstChild; c; c = c.nextSibling) {
+      if (c.nodeType === 1 && c.tagName === "SPAN" && c.className === "chk") junk.push(c);
+      else if (c.nodeType === 3 && !c.nodeValue) junk.push(c);
+    }
+    for (var i = 0; i < junk.length; i++) if (junk[i].parentNode === block) block.removeChild(junk[i]);
+    var hasBr = false;
+    for (var k = block.firstChild; k; k = k.nextSibling) if (k.nodeType === 1 && k.tagName === "BR") hasBr = true;
+    if (!block.textContent.length && !hasBr) block.innerHTML = "<br>";
+    return block;
+  }
+  function placeCaretInBlockAt(block, offset) {
+    try {
+      var rem = Math.max(0, offset || 0), target = null, lastText = null;
+      var w = document.createTreeWalker(block, NodeFilter.SHOW_TEXT, null);
+      while (w.nextNode()) {
+        var t = w.currentNode, p = t.parentNode;
+        if (p && p.nodeType === 1 && p.className === "chk") continue;
+        lastText = t;
+        var len = (t.nodeValue || "").length;
+        if (rem <= len) { target = [t, rem]; break; }
+        rem -= len;
+      }
+      if (!target && lastText) target = [lastText, lastText.nodeValue.length];
+      var r = document.createRange();
+      if (target) r.setStart(target[0], target[1]);
+      else r.setStart(block, chkBoxOf(block) ? 1 : 0);
+      r.collapse(true);
+      var sel = window.getSelection();
+      sel.removeAllRanges(); sel.addRange(r);
+    } catch (e) {}
+  }
+  function placeCaretAfterChk(block, atEnd) {
+    placeCaretInBlockAt(block, atEnd ? 1e9 : 0);
+  }
+  function chkIsEmpty(block) {
+    return !String(block.textContent || "").replace(/[\u200b\u00a0\s]/g, "").length;
+  }
+  /* 서식 바 체크리스트 버튼 — 현재 줄을 체크리스트 항목으로/다시 일반 줄로 */
+  function toggleChecklistLine() {
+    var m = currentMemo();
+    if (!m || isTrash(m)) return;
+    var r = caretInRoot();
+    var block = r ? topBlockOf(r.startContainer) : null;
+    if (!block) {
+      var last = editor.lastElementChild;
+      if (last && last.nodeType === 1 && (last.tagName === "DIV" || last.tagName === "P")) block = last;
+    }
+    if (!block) {
+      block = makeEmptyLine();
+      editor.appendChild(block);
+    }
+    if (block.tagName === "P") {
+      var d = document.createElement("div");
+      while (block.firstChild) d.appendChild(block.firstChild);
+      block.parentNode.replaceChild(d, block);
+      block = d;
+    }
+    var caretOff = r ? textLenBefore(block, r) : 0;
+    if (caretOff < 0) caretOff = 0;
+    if (isChkBlock(block)) {
+      toPlainBlock(block);
+      placeCaretInBlockAt(block, caretOff);
+    } else {
+      var lead = String(block.textContent || "");
+      var lm = lead.match(/^\s*(?:[-*+]\s+)?\[[ xX]?\]\s?/);
+      if (lm && lm[0].length) {
+        var inner = stripLeadingChars(block.innerHTML, lm[0].length);
+        block.innerHTML = inner && inner !== "<br>" && inner !== "<br/>" ? inner : "<br>";
+        caretOff = caretOff >= lm[0].length ? caretOff - lm[0].length : 0;
+      }
+      toChkBlock(block, false);
+      placeCaretInBlockAt(block, caretOff);
+    }
+    try { editor.focus(); } catch (e) {}
+    commitEditorChange(m);
+    updateFmtState();
+  }
+  /* 체크리스트 항목에서 Enter — 내용 있으면 아래에 새 항목, 비었으면 일반 줄로 종료 */
+  function handleChecklistEnter() {
+    var r = caretInRoot();
+    if (!r) return false;
+    var block = chkBlockOf(r.startContainer);
+    if (!block) return false;
+    if (chkIsEmpty(block)) {
+      toPlainBlock(block);
+      placeCaretAfterChk(block, false);
+      commitEditorChange();
+      return true;
+    }
+    var newDiv = document.createElement("div");
+    newDiv.setAttribute("data-chk", "0");
+    newDiv.appendChild(makeChkBox());
+    if (r.collapsed) {
+      try {
+        var sc = r.startContainer, so = r.startOffset;
+        if (sc === block && so < 1) so = 1;
+        var box = chkBoxOf(block);
+        if (box && sc === box) { sc = block; so = 1; }
+        var after = document.createRange();
+        after.setStart(sc, so);
+        after.setEnd(block, block.childNodes.length);
+        newDiv.appendChild(after.extractContents());
+      } catch (e) {}
+    }
+    var rest = chkBoxOf(newDiv) ? newDiv.lastChild : newDiv.firstChild;
+    if (!rest || (rest === chkBoxOf(newDiv))) newDiv.appendChild(document.createElement("br"));
+    editor.insertBefore(newDiv, block.nextSibling);
+    if (!block.lastChild || block.lastChild === chkBoxOf(block)) block.appendChild(document.createElement("br"));
+    placeCaretAfterChk(newDiv, false);
+    commitEditorChange();
+    return true;
+  }
+
   /* ── 노션식 입력 단축키: --- (가로선) · "- " (점 목록) ── */
   function caretInRoot() {
     try {
@@ -2742,6 +2950,26 @@
       commitEditorChange(m);
       return true;
     }
+    // 3) 줄 맨 앞 "[ ] " / "[] " / "[x] " → 네모 체크리스트
+    var cm = txt.match(/^\[(\s|x|X)?\]\s$/);
+    if (cm && textLenBefore(block, r) === txt.length) {
+      var ckDiv = document.createElement("div");
+      ckDiv.setAttribute("data-chk", cm[1] && cm[1].toLowerCase() === "x" ? "1" : "0");
+      ckDiv.appendChild(makeChkBox());
+      var inner2 = stripLeadingChars(block.innerHTML, txt.length);
+      if (inner2 && inner2 !== "<br>" && inner2 !== "<br/>") {
+        var tmp = document.createElement("div");
+        tmp.innerHTML = inner2;
+        while (tmp.firstChild) ckDiv.appendChild(tmp.firstChild);
+      } else {
+        ckDiv.appendChild(document.createElement("br"));
+      }
+      editor.insertBefore(ckDiv, block);
+      editor.removeChild(block);
+      placeCaretAfterChk(ckDiv, false);
+      commitEditorChange(m);
+      return true;
+    }
     return false;
   }
   function liIsEmpty(li) {
@@ -2785,6 +3013,13 @@
           commitEditorChange();
           return true;
         }
+      }
+      // 체크리스트 항목 맨 앞 Backspace → 일반 줄로
+      if (isChkBlock(block) && textLenBefore(block, r) === 0) {
+        toPlainBlock(block);
+        placeCaretAfterChk(block, false);
+        commitEditorChange();
+        return true;
       }
       return false;
     }
@@ -2843,11 +3078,35 @@
     }
   });
   editor.addEventListener("drop", function (e) { e.preventDefault(); });
+  // 네모 체크박스 누르기 — 체크/해제 토글(커서·서식 바 유지)
+  editor.addEventListener("mousedown", function (e) {
+    var t = e.target;
+    if (t && t.closest && t.closest("#editor .chk")) e.preventDefault();
+  });
+  editor.addEventListener("click", function (e) {
+    var m = currentMemo();
+    if (!m || isTrash(m)) return;
+    var t = e.target;
+    if (!t || !t.closest) return;
+    var block = chkBlockOf(t.closest("#editor .chk"));
+    if (!block) {
+      var b = topBlockOf(t);
+      if (isChkBlock(b)) {
+        var rect = b.getBoundingClientRect();
+        if (e.clientX - rect.left <= 24) block = b;
+      }
+    }
+    if (!block) return;
+    block.setAttribute("data-chk", block.getAttribute("data-chk") === "1" ? "0" : "1");
+    commitEditorChange(m);
+    updateFmtState();
+  });
   editor.addEventListener("keydown", function (e) {
     var mod = e.ctrlKey || e.metaKey;
     if (!mod) {
       if (e.isComposing || e.keyCode === 229) return;
       if (e.key === "Enter" && !e.shiftKey && !e.altKey) {
+        if (handleChecklistEnter()) { e.preventDefault(); return; }
         if (exitEmptyListItem()) e.preventDefault();
         return;
       }
