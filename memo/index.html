@@ -207,6 +207,11 @@
   #editor::first-line,
   #editor > div:first-child,
   #editor > p:first-child{font-size:21px;font-weight:700;line-height:1.4}
+  /* 가로선 · 점 목록 (노션식 --- / - 입력) */
+  #editor hr{border:0;border-top:1px solid var(--line);height:0;width:100%;margin:14px 0;padding:0;-webkit-user-select:none;user-select:none}
+  #editor ul{margin:4px 0;padding-left:22px;list-style:disc}
+  #editor li{margin:2px 0;padding-left:1px}
+  #editor li::marker{color:var(--muted)}
   #editor[contenteditable="false"]{opacity:.85}
   #editor:empty::before{content:attr(data-placeholder);color:var(--faint);pointer-events:none}
   #editor span[style*="background-color"]:not([style*="transparent"]){color:#22272E}
@@ -611,14 +616,14 @@
   var FOLDER_MARK = "[[MEMOF1]]";                 // 폴더 목록 행 첫 줄 표식
 
   /* HTML 화이트리스트 (저장 전·읽을 때 모두 적용) */
-  var ALLOWED = { B: 1, STRONG: 1, U: 1, BR: 1, DIV: 1, P: 1, SPAN: 1 };
+  var ALLOWED = { B: 1, STRONG: 1, U: 1, BR: 1, DIV: 1, P: 1, SPAN: 1, HR: 1, UL: 1, LI: 1 };
   var DROP = {
     SCRIPT: 1, STYLE: 1, IFRAME: 1, OBJECT: 1, EMBED: 1, IMG: 1, SVG: 1, MATH: 1, LINK: 1, META: 1,
     BASE: 1, FORM: 1, INPUT: 1, BUTTON: 1, TEXTAREA: 1, SELECT: 1, OPTION: 1, VIDEO: 1, AUDIO: 1,
     SOURCE: 1, TRACK: 1, CANVAS: 1, TEMPLATE: 1, NOSCRIPT: 1, TITLE: 1, HEAD: 1
   };
   var COLOR_RE = /^(#[0-9a-fA-F]{3,8}|rgba?\(\s*\d{1,3}\s*,\s*\d{1,3}\s*,\s*\d{1,3}(\s*,\s*(0|1|0?\.\d+|\d+%))?\s*\)|inherit|transparent|currentcolor|[a-zA-Z]{3,20})$/;
-  var REAL_TAG_RE = /<(div|p|br|span|b|strong|u)[\s>\/]/i;
+  var REAL_TAG_RE = /<(div|p|br|span|b|strong|u|hr|ul|li)[\s>\/]/i;
 
   var state = {
     pin: "", memos: [], folders: [], folderRowId: "",
@@ -696,7 +701,7 @@
     return box.innerHTML;
   }
   function isBlockNode(n) {
-    return !!(n && n.nodeType === 1 && (n.tagName === "DIV" || n.tagName === "P"));
+    return !!(n && n.nodeType === 1 && (n.tagName === "DIV" || n.tagName === "P" || n.tagName === "HR" || n.tagName === "UL" || n.tagName === "OL"));
   }
   /* 맨 앞이 블록(DIV·P)이 아니면 앞쪽 인라인 노드를 한 블록으로 감싼다.
      (예: 맨 앞이 텍스트 노드로 저장된 메모) 그래야 첫 줄 제목 크기·굵기가 줄바꿈된 줄까지 전체에 적용된다. */
@@ -761,6 +766,24 @@
         else if (c.nodeType === 1) {
           var t = c.tagName;
           if (t === "BR") { s += "\n"; continue; }
+          if (t === "HR") {
+            if (s && s.charAt(s.length - 1) !== "\n") s += "\n";
+            s += "---\n";
+            continue;
+          }
+          if (t === "UL" || t === "OL") {
+            if (s && s.charAt(s.length - 1) !== "\n") s += "\n";
+            walk(c);
+            if (s && s.charAt(s.length - 1) !== "\n") s += "\n";
+            continue;
+          }
+          if (t === "LI") {
+            if (s && s.charAt(s.length - 1) !== "\n") s += "\n";
+            s += "- ";
+            walk(c);
+            s += "\n";
+            continue;
+          }
           if (t === "DIV" || t === "P") {
             if (s && s.charAt(s.length - 1) !== "\n") s += "\n";
             walk(c);
@@ -825,6 +848,17 @@
         if (n.nodeType !== 1) return;
         var t = n.tagName;
         if (t === "BR") { if (buf === null) buf = []; flush(); return; }
+        if (t === "HR") { flush(); blocks.push("<hr>"); return; }
+        if (t === "UL" || t === "OL") {
+          flush();
+          Array.prototype.slice.call(n.children).forEach(function (li) {
+            if (li.tagName !== "LI") return;
+            var lh = li.innerHTML;
+            if (lh === "<br>" || lh === "<br/>") lh = "";
+            blocks.push("- " + lh);
+          });
+          return;
+        }
         if (t === "DIV" || t === "P") { flush(); buf = []; processInline(n); flush(); return; }
         addInline(n);
       });
@@ -915,11 +949,15 @@
   function titlePreview(text) {
     var ls = String(text || "").split("\n");
     var ti = -1;
-    for (var i = 0; i < ls.length; i++) { if (ls[i].trim()) { ti = i; break; } }
+    for (var i = 0; i < ls.length; i++) {
+      var l0 = ls[i].trim();
+      if (!l0 || /^(?:-{3,}|_{3,}|\*{3,})$/.test(l0)) continue;
+      ti = i; break;
+    }
     if (ti < 0) return { title: "", preview: "" };
-    var title = ls[ti].trim();
+    var title = ls[ti].trim().replace(/^[-*+]\s+/, "");
     if (title.length > 90) title = title.slice(0, 90) + "…";
-    var rest = ls.slice(ti + 1).map(function (l) {
+    var rest = ls.slice(ti + 1).filter(function (l) { return !/^\s*-{3,}\s*$/.test(l); }).map(function (l) {
       return l.replace(/^\s*(?:[-*+]\s+)?\[ \]\s*/, "☐ ")
               .replace(/^\s*(?:[-*+]\s+)?\[[xX]\]\s*/, "☑ ")
               .replace(/^\s*#{1,3}\s+/, "");
@@ -1531,6 +1569,7 @@
     hideFmtBar();
     state.preview = false;
     editor.innerHTML = m.body;
+    markHrNodes(editor);
     m._plain = null;
     editor.scrollTop = 0;
     paintEditorHeader(m);
@@ -1552,6 +1591,7 @@
       var cur = sanitizeHtml(editor.innerHTML);
       if (cur !== m.body) {
         editor.innerHTML = m.body;
+        markHrNodes(editor);
         m._plain = null;
         if (state.preview) renderPreview();
       }
@@ -2606,10 +2646,178 @@
       sel.removeAllRanges(); sel.addRange(range);
     } catch (err) {}
   }
+  /* ── 노션식 입력 단축키: --- (가로선) · "- " (점 목록) ── */
+  function caretInRoot() {
+    try {
+      var sel = window.getSelection();
+      if (!sel || !sel.rangeCount) return null;
+      var r = sel.getRangeAt(0);
+      if (!editor.contains(r.startContainer)) return null;
+      return r;
+    } catch (err) { return null; }
+  }
+  function topBlockOf(node) {
+    var n = node;
+    if (!n || n === editor) return null;
+    while (n && n.parentNode && n.parentNode !== editor) n = n.parentNode;
+    if (!n || n.parentNode !== editor) return null;
+    return (n.nodeType === 1 && (n.tagName === "DIV" || n.tagName === "P")) ? n : null;
+  }
+  function closestTag(node, tag) {
+    var n = node && node.nodeType === 3 ? node.parentNode : node;
+    while (n && n !== editor) {
+      if (n.nodeType === 1 && n.tagName === tag) return n;
+      n = n.parentNode;
+    }
+    return null;
+  }
+  function textLenBefore(block, r) {
+    try {
+      var pre = document.createRange();
+      pre.selectNodeContents(block);
+      pre.setEnd(r.startContainer, r.startOffset);
+      return pre.toString().replace(/\u200b/g, "").length;
+    } catch (err) { return -1; }
+  }
+  function placeCaretIn(el, atStart) {
+    try {
+      var r = document.createRange();
+      r.selectNodeContents(el);
+      r.collapse(!!atStart);
+      var sel = window.getSelection();
+      sel.removeAllRanges(); sel.addRange(r);
+    } catch (err) {}
+  }
+  function commitEditorChange(m) {
+    if (!m) m = currentMemo();
+    if (!m) return;
+    m.body = editor.innerHTML;
+    m._plain = null;
+    touch(m);
+    renderList();
+    if (state.preview) renderPreview();
+  }
+  function makeEmptyLine() {
+    var d = document.createElement("div");
+    d.appendChild(document.createElement("br"));
+    return d;
+  }
+  function markHrNodes(root) {
+    if (!root) return;
+    var hrs = root.querySelectorAll("hr");
+    for (var i = 0; i < hrs.length; i++) hrs[i].setAttribute("contenteditable", "false");
+  }
+  /* 입력 직후 한 줄이 "---" 또는 "- "로 시작하면 변환. 변환했으면 true */
+  function tryAutoFormat() {
+    var m = currentMemo();
+    if (!m || isTrash(m)) return false;
+    var r = caretInRoot();
+    if (!r || !r.collapsed) return false;
+    var block = topBlockOf(r.startContainer);
+    if (!block) return false;
+    var txt = String(block.textContent || "").replace(/[\u200b\u00a0]/g, " ").replace(/\u200b/g, "");
+    // 1) --- → 가로선 + 아래 새 줄
+    if (txt === "---") {
+      var hr = document.createElement("hr");
+      hr.setAttribute("contenteditable", "false");
+      var line = makeEmptyLine();
+      editor.insertBefore(line, block);
+      editor.insertBefore(hr, line);
+      editor.removeChild(block);
+      placeCaretIn(line, true);
+      commitEditorChange(m);
+      return true;
+    }
+    // 2) 줄 맨 앞 "- " → 점 목록
+    if (txt.length >= 2 && txt.slice(0, 2) === "- " && textLenBefore(block, r) === 2) {
+      var inner = stripLeadingChars(block.innerHTML, 2);
+      var ul = document.createElement("ul");
+      var li = document.createElement("li");
+      if (inner && inner !== "<br>" && inner !== "<br/>") li.innerHTML = inner;
+      else li.appendChild(document.createElement("br"));
+      ul.appendChild(li);
+      editor.insertBefore(ul, block);
+      editor.removeChild(block);
+      placeCaretIn(li, true);
+      commitEditorChange(m);
+      return true;
+    }
+    return false;
+  }
+  function liIsEmpty(li) {
+    return !String(li.textContent || "").replace(/[\u200b\u00a0\s]/g, "").length;
+  }
+  /* 빈 목록 항목에서 Enter → 목록을 빠져나와 일반 줄로. 처리했으면 true */
+  function exitEmptyListItem() {
+    var r = caretInRoot();
+    if (!r || !r.collapsed) return false;
+    var li = closestTag(r.startContainer, "LI");
+    if (!li || !liIsEmpty(li)) return false;
+    var ul = li.parentNode;
+    if (!ul || ul.tagName !== "UL" || !ul.parentNode) return false;
+    var div = makeEmptyLine();
+    var after = [];
+    for (var nx = li.nextSibling; nx; nx = nx.nextSibling) after.push(nx);
+    ul.removeChild(li);
+    ul.parentNode.insertBefore(div, ul.nextSibling);
+    if (after.length) {
+      var ul2 = document.createElement("ul");
+      after.forEach(function (n) { ul2.appendChild(n); });
+      div.parentNode.insertBefore(ul2, div.nextSibling);
+    }
+    if (!ul.childNodes.length) ul.parentNode.removeChild(ul);
+    placeCaretIn(div, true);
+    commitEditorChange();
+    return true;
+  }
+  /* Backspace: (1) HR 바로 뒤 빈 줄 → HR 삭제  (2) 목록 항목 맨 앞 → 일반 줄로. 처리했으면 true */
+  function backspaceInEditor() {
+    var r = caretInRoot();
+    if (!r || !r.collapsed) return false;
+    var block = topBlockOf(r.startContainer);
+    if (block) {
+      var txt = String(block.textContent || "").replace(/[\u200b\u00a0\s]/g, "");
+      if (!txt.length && textLenBefore(block, r) === 0) {
+        var prev = block.previousSibling;
+        if (prev && prev.nodeType === 1 && prev.tagName === "HR") {
+          editor.removeChild(prev);
+          placeCaretIn(block, true);
+          commitEditorChange();
+          return true;
+        }
+      }
+      return false;
+    }
+    var li = closestTag(r.startContainer, "LI");
+    if (!li || !li.parentNode || li.parentNode.tagName !== "UL") return false;
+    if (textLenBefore(li, r) !== 0) return false;
+    var ul = li.parentNode;
+    var div = document.createElement("div");
+    var inner = li.innerHTML;
+    if (inner && inner !== "<br>" && inner !== "<br/>") div.innerHTML = inner;
+    else div.appendChild(document.createElement("br"));
+    var after = [];
+    for (var nx = li.nextSibling; nx; nx = nx.nextSibling) after.push(nx);
+    if (!ul.parentNode) return false;
+    ul.parentNode.insertBefore(div, ul.nextSibling);
+    ul.removeChild(li);
+    if (after.length) {
+      var ul2 = document.createElement("ul");
+      after.forEach(function (n) { ul2.appendChild(n); });
+      div.parentNode.insertBefore(ul2, div.nextSibling);
+    }
+    if (!ul.childNodes.length) ul.parentNode.removeChild(ul);
+    placeCaretIn(div, true);
+    commitEditorChange();
+    return true;
+  }
   editor.addEventListener("input", function (e) {
     var m = currentMemo();
     if (!m || isTrash(m)) return;
-    if (!(e && e.isComposing)) wrapEditorLeadingBlock();
+    if (!(e && e.isComposing)) {
+      wrapEditorLeadingBlock();
+      if (tryAutoFormat()) return;
+    }
     m.body = editor.innerHTML;
     m._plain = null;
     touch(m);
@@ -2637,7 +2845,18 @@
   editor.addEventListener("drop", function (e) { e.preventDefault(); });
   editor.addEventListener("keydown", function (e) {
     var mod = e.ctrlKey || e.metaKey;
-    if (!mod) return;
+    if (!mod) {
+      if (e.isComposing || e.keyCode === 229) return;
+      if (e.key === "Enter" && !e.shiftKey && !e.altKey) {
+        if (exitEmptyListItem()) e.preventDefault();
+        return;
+      }
+      if (e.key === "Backspace") {
+        if (backspaceInEditor()) e.preventDefault();
+        return;
+      }
+      return;
+    }
     var k = String(e.key || "").toLowerCase();
     if (k === "s") { e.preventDefault(); saveNow(); return; }
     if (k === "b") { e.preventDefault(); execFmt("bold"); return; }
