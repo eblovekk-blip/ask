@@ -333,7 +333,7 @@
   .ncard:hover{transform:none;border-color:var(--accent-line);box-shadow:0 2px 8px rgba(20,30,50,.06)}
   .abadge{height:19px;padding:0 7px;border-radius:5px;font-size:10.8px;font-weight:600}
   .abadge.pitja{background:var(--accent-soft);color:var(--accent-deep)}
-  .abadge.pitja::before{content:"🟡 "}
+  .abadge.pitja::before{content:"";width:13px;height:13px;flex:0 0 auto;border-radius:50%;background:url("../pitja-face.svg?v=1") center/contain no-repeat;margin-right:3px}
   .abadge.remi{background:var(--tint);color:#5B6470}
   .abadge.remi::before{content:"🌿 "}
   .sbadge{height:19px;padding:0 7px;border-radius:5px;background:var(--tint);color:var(--muted);font-size:10.8px;font-weight:500}
@@ -379,6 +379,8 @@
     .stitle{font-size:18px}
   }
 
+  /* 핏자 얼굴 아이콘 */
+  .nav-pill .nf{width:17px;height:17px;display:block;flex:0 0 auto;border-radius:50%;object-fit:contain}
 </style>
 <script>
 function pinHash(s) {
@@ -415,7 +417,7 @@ function pinHash(s) {
     </div>
   </div>
   <nav class="nav-row" aria-label="쪽지함 이동">
-    <a class="nav-pill" href="../" title="핏자 쪽지함으로 이동">🟡 핏자</a>
+    <a class="nav-pill" href="../" title="핏자 쪽지함으로 이동"><img class="nf" src="../pitja-face.svg?v=1" alt="" width="17" height="17">핏자</a>
     <a class="nav-pill" href="../remi/" title="인스팅트 비서(레미) 쪽지함으로 이동">🌿 레미</a>
     <a class="nav-pill" href="../luna/" title="루나 쪽지함으로 이동">🌙 루나</a>
     <a class="nav-pill" href="../talk/" title="은빈·핏자·인스팅트 공동 대화방">💬 대화방</a>

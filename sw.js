@@ -1,7 +1,7 @@
 /* 쪽지함·대화방 PWA 공용 서비스워커 — /ask/ 스코프 전용 (/ask/memo/ 는 제외)
  * 네트워크 우선, 오프라인일 때만 캐시 셸로 응답한다.
  * Apps Script API(script.google.com 등 외부 요청)와 /ask/memo/ 는 절대 가로채거나 캐시하지 않는다. */
-const CACHE = "ask-shell-v2";
+const CACHE = "ask-shell-v3";
 const SCOPE = new URL("./", self.location.href).pathname;   // "/ask/"
 const EXCLUDE = SCOPE + "memo/";
 const SHELL = [
@@ -9,7 +9,8 @@ const SHELL = [
   "./talk/", "./remi/", "./luna/", "./box/", "./draw/", "./news/",
   "./manifest.json?v=5", "./pwa.js", "./icon.svg?v=5",
   "./icon-192.png?v=5", "./icon-512.png?v=5", "./icon-maskable-512.png?v=5",
-  "./apple-touch-icon.png?v=5", "./favicon.png?v=5"
+  "./apple-touch-icon.png?v=5", "./favicon.png?v=5",
+  "./pitja-face.svg?v=1", "./pitja-face.png?v=1"
 ];
 
 self.addEventListener("install", (event) => {

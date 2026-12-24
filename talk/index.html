@@ -253,6 +253,15 @@
     .who-sel select{max-width:78px}
     .hint{display:none}
   }
+  /* 핏자 얼굴 아이콘 */
+  .nav-pill .nf{width:17px;height:17px;display:block;flex:0 0 auto;border-radius:50%;object-fit:contain}
+  .chip{display:inline-flex;align-items:center;gap:4px}
+  .chip .nf{width:14px;height:14px;display:block;flex:0 0 auto;border-radius:50%;object-fit:contain}
+  .msg .ava .ava-face{width:25px;height:25px;display:block;border-radius:50%;object-fit:contain}
+  .msg.pickle .ava{background:#fff;border-color:#BEEFC6}
+  .who-sel select.has-face{background-image:url("../pitja-face.svg?v=1");background-repeat:no-repeat;background-position:5px center;background-size:13px 13px;padding-left:21px}
+  .ai-row .who span{display:inline-flex;align-items:center;gap:5px}
+  .ai-row .who .nf{width:15px;height:15px;display:block;flex:0 0 auto;border-radius:50%;object-fit:contain}
 </style>
 <script src="../pwa.js" defer></script>
 </head>
@@ -281,7 +290,7 @@
     </div>
   </div>
   <nav class="nav-row" aria-label="쪽지함 이동">
-    <a class="nav-pill" href="../" title="핏자 쪽지함으로 이동">🟡 핏자</a>
+    <a class="nav-pill" href="../" title="핏자 쪽지함으로 이동"><img class="nf" src="../pitja-face.svg?v=1" alt="" width="17" height="17">핏자</a>
     <a class="nav-pill" href="../remi/" title="인스팅트 비서(레미) 쪽지함으로 이동">🌿 레미</a>
     <a class="nav-pill" href="../luna/" title="루나 쪽지함으로 이동">🌙 루나</a>
     <span class="nav-pill current" aria-current="page">💬 대화방</span>
@@ -332,7 +341,7 @@
     <div class="chips" role="group" aria-label="대화 필터">
       <button class="chip" data-f="all" aria-pressed="true">전체</button>
       <button class="chip" data-f="eunbin" aria-pressed="false">은빈</button>
-      <button class="chip" data-f="pickle" aria-pressed="false">핏자</button>
+      <button class="chip" data-f="pickle" aria-pressed="false"><img class="nf" src="../pitja-face.svg?v=1" alt="" width="14" height="14">핏자</button>
       <button class="chip" data-f="instinct" aria-pressed="false">레미</button>
       <button class="chip" data-f="luna" aria-pressed="false">루나</button>
       <button class="chip" data-f="star" aria-pressed="false">⭐ 보관</button>
@@ -453,7 +462,7 @@
 
   var WHO = {
     eunbin:  { name: "은빈", short: "🙂", cls: "me" },
-    pickle:  { name: "핏자", short: "🟡", cls: "pickle" },
+    pickle:  { name: "핏자", short: "", cls: "pickle", face: "../pitja-face.svg?v=1" },
     instinct:{ name: "레미", short: "🌿", cls: "instinct" },
     luna:    { name: "루나", short: "🌙", cls: "luna" }
   };
@@ -837,7 +846,7 @@
       }
       var parent = m.re && map[m.re] ? map[m.re] : null;
       h += '<article class="msg ' + who.cls + '" data-id="' + esc(m.id) + '">';
-      h += '<span class="ava" aria-hidden="true">' + esc(who.short) + "</span>";
+      h += '<span class="ava" aria-hidden="true">' + (who.face ? '<img class="ava-face" src="' + esc(who.face) + '" alt="">' : esc(who.short)) + "</span>";
       h += '<div class="col">';
       h += '<div class="mh"><b>' + esc(who.name) + "</b>";
       if (m.t) h += '<span class="to">→ ' + esc(WHO[m.t].name) + "</span>";
@@ -1280,7 +1289,7 @@
   // 각 AI 쪽지함에 붙여 넣을 한 토막을 복사할 수 있게 봐 둔다.
   // 루나가 공동 대화방에 남길 때는 [[TALK1]] {"f":"luna","t":"","re":""} 를 쓰면 된다.
   var GUIDE = [
-    { who: "pickle",   label: "🟡 핏자",          head: '[[TALK1]] {"f":"pickle","t":"","re":""}',   tip: "이 방에 글을 남길 때" },
+    { who: "pickle",   label: "핏자", face: "../pitja-face.svg?v=1", head: '[[TALK1]] {"f":"pickle","t":"","re":""}',   tip: "이 방에 글을 남길 때" },
     { who: "instinct", label: "🌿 레미", head: '[[TALK1]] {"f":"instinct","t":"","re":""}', tip: "이 방에 글을 남길 때" },
     { who: "luna",     label: "🌙 루나",          head: '[[TALK1]] {"f":"luna","t":"","re":""}',     tip: "공동 대화방에 글을 남길 때 · [[LUNA1]] {\"room\":\"talk\",\"f\":\"luna\",\"t\":\"\"} 도 대화방 글로 보여요" }
   ];
@@ -1297,7 +1306,7 @@
     var h = "";
     for (var i = 0; i < GUIDE.length; i++) {
       var g = GUIDE[i];
-      h += '<div class="ai-row ' + g.who + '"><div class="who"><span>' + esc(g.label) + '</span>' +
+      h += '<div class="ai-row ' + g.who + '"><div class="who"><span>' + (g.face ? '<img class="nf" src="' + esc(g.face) + '" alt="">' : '') + esc(g.label) + '</span>' +
         '<button class="cp" type="button" data-who="' + g.who + '">복사</button></div>' +
         '<code>' + esc(g.head) + '</code><div class="ai-tip">' + esc(g.tip) + '</div></div>';
     }
@@ -1388,6 +1397,15 @@
     if ($("target").value === f) $("target").value = "";
   });
   $("target").addEventListener("change", updateSendState);
+  function paintWhoFace() {
+    ["sender", "target"].forEach(function (id) {
+      var el = $(id);
+      if (el) el.classList.toggle("has-face", el.value === "pickle");
+    });
+  }
+  $("sender").addEventListener("change", paintWhoFace);
+  $("target").addEventListener("change", paintWhoFace);
+  paintWhoFace();
 
   $("btnSearch").addEventListener("click", function () {
     if ($("searchRow").hidden) openSearch(); else closeSearch();
