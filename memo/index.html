@@ -109,17 +109,25 @@
   .sb-label button{margin-left:auto;font-size:12px;font-weight:600;color:var(--blue);padding:3px 4px;border-radius:5px}
   .sb-label button:hover{background:var(--blue-soft)}
   .folder-row{display:flex;align-items:center;border-radius:7px;position:relative}
-  .folder-row .sb-item{flex:1;min-width:0;padding-right:2px}
+  .folder-row .sb-item{flex:1;min-width:0;padding-right:2px;padding-left:8px}
   .folder-row.active .sb-item{background:var(--blue-soft);color:var(--blue-ink);font-weight:600}
   .folder-row.active .sb-item .cnt{color:var(--blue)}
+  .folder-caret{width:22px;height:28px;border-radius:6px;display:grid;place-items:center;color:var(--muted);flex:0 0 auto}
+  .folder-caret svg{width:12px;height:12px;transition:transform .15s ease}
+  .folder-caret.open svg{transform:rotate(90deg)}
+  .folder-caret:hover{background:var(--hover);color:var(--ink)}
+  .folder-caret-space{width:22px;height:28px;flex:0 0 auto}
   .sb-mini{width:28px;height:28px;border-radius:6px;display:grid;place-items:center;color:var(--muted);flex:0 0 auto;opacity:0}
   .sb-mini svg{width:14px;height:14px}
   .folder-row:hover .sb-mini,.folder-row:focus-within .sb-mini,.folder-row.active .sb-mini{opacity:.8}
   .sb-mini:hover{background:var(--hover);color:var(--ink)}
   @media (hover:none){ .sb-mini{opacity:.55} }
   .sb-edit{flex:1;min-width:0;height:34px;margin:2px 4px;border:1px solid var(--blue);border-radius:6px;background:var(--field-focus);padding:0 8px;font-size:13.5px;outline:none}
-  #newFolderRow{display:flex;align-items:center;gap:4px;padding:4px 6px}
+  #newFolderRow{padding:4px 6px}
+  #newFolderRow .nf-line{display:flex;align-items:center;gap:4px}
   #newFolderInput{flex:1;min-width:0;height:34px;border:1px solid var(--blue);border-radius:6px;background:var(--field-focus);padding:0 8px;font-size:13.5px;outline:none}
+  #newFolderParent{display:block;width:100%;height:30px;margin-top:4px;border:1px solid var(--line);border-radius:6px;background:var(--bg);padding:0 6px;font-size:12.5px;color:var(--ink-soft);outline:none}
+  #newFolderParent:focus{border-color:var(--blue)}
   #newFolderRow .mini-btn{width:30px;height:30px;border-radius:6px;display:grid;place-items:center;color:var(--muted);flex:0 0 auto}
   #newFolderRow .mini-btn svg{width:15px;height:15px}
   #newFolderRow .mini-btn:hover{background:var(--hover);color:var(--ink)}
@@ -160,6 +168,7 @@
   .note-item .t{font-size:15px;font-weight:650;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1;min-width:0;font-family:var(--font-text);letter-spacing:normal}
   .note-item.active .t{color:var(--blue-ink)}
   .note-item .when{display:none}
+  .note-item .fpath{font-size:11.5px;color:var(--muted);flex:0 0 auto;max-width:112px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .note-item .p{font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px;min-height:1.3em;font-family:var(--font-text);letter-spacing:normal}
   .empty{padding:38px 20px;text-align:center;color:var(--muted);font-size:13.5px;line-height:1.7}
 
@@ -301,6 +310,12 @@
   .sheet-item.sheet-back > svg{color:var(--blue)}
   .sheet-sep{height:1px;background:var(--line-soft);margin:4px 8px}
 
+  /* 폴더 관리 시트(폴더 메뉴·상위 폴더 이동) */
+  #folderSheet{position:fixed;z-index:71;left:var(--fsheet-x,50%);top:var(--fsheet-y,50%);width:236px;max-width:calc(100vw - 20px);background:var(--bg);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);padding:6px;color:var(--ink);font-family:var(--font-text);opacity:0;visibility:hidden;pointer-events:none;transform:translate(-50%,-50%) scale(.96);transition:opacity .14s ease,transform .14s ease,visibility 0s linear .14s}
+  body.fsheet-open #folderSheet{opacity:1;visibility:visible;pointer-events:auto;transform:translate(-50%,-50%) scale(1);transition:opacity .14s ease,transform .14s ease,visibility 0s}
+  body.fsheet-open #sheetBg{opacity:1;pointer-events:auto}
+  #fsParentList{max-height:min(54vh,320px);overflow-y:auto}
+
   @media (max-width:1100px){
     #sidebar{width:200px;flex-basis:200px}
     #listPane{width:280px;flex-basis:280px}
@@ -314,6 +329,8 @@
     #listPane{touch-action:pan-y}
     #actionSheet{left:0;right:0;top:auto;bottom:0;width:auto;max-width:none;border:0;border-radius:16px 16px 0 0;padding:6px 8px calc(10px + env(safe-area-inset-bottom));transform:translateY(104%);transition:transform .24s cubic-bezier(.2,.85,.25,1),opacity .18s ease,visibility 0s linear .24s}
     body.sheet-open #actionSheet{transform:translateY(0);transition:transform .24s cubic-bezier(.2,.85,.25,1),opacity .18s ease,visibility 0s}
+    #folderSheet{left:0;right:0;top:auto;bottom:0;width:auto;max-width:none;max-height:78vh;overflow-y:auto;border:0;border-radius:16px 16px 0 0;padding:6px 8px calc(10px + env(safe-area-inset-bottom));transform:translateY(104%);transition:transform .24s cubic-bezier(.2,.85,.25,1),opacity .18s ease,visibility 0s linear .24s}
+    body.fsheet-open #folderSheet{transform:translateY(0);transition:transform .24s cubic-bezier(.2,.85,.25,1),opacity .18s ease,visibility 0s}
     .sheet-grip{display:block;width:36px;height:4px;border-radius:99px;background:var(--line);margin:4px auto 4px}
     .sheet-title{padding:6px 10px 8px;font-size:13px}
     .sheet-item{min-height:54px;font-size:15.5px;gap:12px;padding:0 12px}
@@ -337,8 +354,14 @@
     .btn-txt{height:44px;padding:0 12px}
     #folderSel{height:38px;max-width:112px}
     .sb-item{height:44px;font-size:14.5px}
+    .folder-caret{width:30px;height:38px}
+    .folder-caret svg{width:14px;height:14px}
+    .folder-caret-space{width:30px;height:38px}
     .sb-mini{width:38px;height:38px}
     .sb-mini svg{width:16px;height:16px}
+    #newFolderInput{height:40px;font-size:14.5px}
+    #newFolderParent{height:38px;font-size:13.5px}
+    #newFolderRow .mini-btn{width:38px;height:38px}
     .sb-foot .icon-btn{width:44px;height:44px}
     .search-wrap > svg{width:16px;height:16px;left:11px}
     #searchInput{height:44px;font-size:15px}
@@ -423,13 +446,16 @@
       <div class="sb-label">폴더 <button id="btnAddFolder" type="button">+ 새 폴더</button></div>
       <div id="folderList"></div>
       <div id="newFolderRow" hidden>
-        <input id="newFolderInput" type="text" maxlength="30" placeholder="폴더 이름" aria-label="새 폴더 이름">
-        <button class="mini-btn" id="btnNewFolderOk" type="button" title="추가" aria-label="폴더 추가">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m5 12 5 5 9-10"/></svg>
-        </button>
-        <button class="mini-btn" id="btnNewFolderCancel" type="button" title="취소" aria-label="취소">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
-        </button>
+        <div class="nf-line">
+          <input id="newFolderInput" type="text" maxlength="30" placeholder="폴더 이름" aria-label="새 폴더 이름">
+          <button class="mini-btn" id="btnNewFolderOk" type="button" title="추가" aria-label="폴더 추가">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m5 12 5 5 9-10"/></svg>
+          </button>
+          <button class="mini-btn" id="btnNewFolderCancel" type="button" title="취소" aria-label="취소">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+          </button>
+        </div>
+        <select id="newFolderParent" aria-label="상위 폴더"></select>
       </div>
       <div class="sb-label" id="tagLabel" hidden>태그</div>
       <div id="tagList" hidden></div>
@@ -601,6 +627,38 @@
       <div id="sheetFolderList"></div>
     </div>
   </div>
+  <div id="folderSheet" role="dialog" aria-modal="true" aria-label="폴더 관리" aria-hidden="true">
+    <div class="sheet-grip" aria-hidden="true"></div>
+    <div class="sheet-title" id="folderSheetTitle"></div>
+    <div id="folderSheetMain" class="sheet-view">
+      <button class="sheet-item" id="fsAddSub" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a1.8 1.8 0 0 1-2-2z"/><path d="M12 11v6M9 14h6"/></svg>
+        <span class="sheet-label">하위 폴더 추가</span>
+      </button>
+      <button class="sheet-item" id="fsRename" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+        <span class="sheet-label">이름 바꾸기</span>
+      </button>
+      <button class="sheet-item" id="fsMove" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a1.8 1.8 0 0 1-2-2z"/><path d="M9 16h6"/><path d="m13 13 3 3-3 3"/></svg>
+        <span class="sheet-label">상위 폴더 변경</span>
+        <span class="sheet-cur" id="fsCurParent"></span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+      </button>
+      <button class="sheet-item danger" id="fsDelete" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 6h17"/><path d="M8 6V4.5A1.5 1.5 0 0 1 9.5 3h5A1.5 1.5 0 0 1 16 4.5V6"/><path d="M18.5 6l-.9 13a2 2 0 0 1-2 1.9H8.4a2 2 0 0 1-2-1.9L5.5 6"/></svg>
+        <span class="sheet-label">삭제</span>
+      </button>
+    </div>
+    <div id="folderSheetParent" class="sheet-view" hidden>
+      <button class="sheet-item sheet-back" id="fsParentBack" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg>
+        <span class="sheet-label">상위 폴더 선택</span>
+      </button>
+      <div class="sheet-sep" aria-hidden="true"></div>
+      <div id="fsParentList"></div>
+    </div>
+  </div>
   <div id="toast" role="status" aria-live="polite"></div>
 </div>
 
@@ -614,6 +672,7 @@
   var CACHE_KEY = "ask.memo.cache.v1";
   var THEME_KEY = "ask.memo.theme";
   var SEL_KEY = "ask.memo.sel";
+  var COLLAPSE_KEY = "ask.memo.collapsed.v1";   // 접어 둔 상위 폴더 id 들(이 기기에서만)
 
   /* 초고속 동기화 설정 */
   var POLL_BASE = 4000;                            // 자동 동기화 4초
@@ -638,7 +697,7 @@
   var REAL_TAG_RE = /<(div|p|br|span|b|strong|u|hr|ul|li)[\s>\/]/i;
 
   var state = {
-    pin: "", memos: [], folders: [], folderRowId: "",
+    pin: "", memos: [], folders: [], folderRowId: "", collapsed: {},
     filter: { type: "all", folder: "", tag: "" },
     q: "", selectedId: "",
     loading: false, lastFetch: 0, starTried: {},
@@ -693,6 +752,116 @@
     return null;
   }
   function effectiveFolder(m) { return (m && folderById(m.meta.folder)) ? m.meta.folder : ""; }
+
+  /* ── 폴더 계층(하위 폴더) ─────────────────────
+     폴더 객체는 { id, name } 에 선택적 parent(상위 폴더 id)를 더한 모양이다.
+     parent 가 없거나 가리키는 폴더가 없으면 최상위로 본다. */
+  function folderParent(id) {
+    var f = folderById(id);
+    if (!f) return "";
+    var p = String(f.parent || "");
+    if (!p || p === f.id || !folderById(p)) return "";
+    return p;
+  }
+  function folderChildren(id) {
+    var pid = id || "", out = [];
+    for (var i = 0; i < state.folders.length; i++) {
+      if (folderParent(state.folders[i].id) === pid) out.push(state.folders[i]);
+    }
+    return out;
+  }
+  function folderPath(id) {
+    var out = [], seen = {}, f = folderById(id), guard = 0;
+    while (f && !seen[f.id] && guard++ < 60) {
+      seen[f.id] = 1;
+      out.unshift(f);
+      var p = folderParent(f.id);
+      f = p ? folderById(p) : null;
+    }
+    return out;
+  }
+  function folderIsDescendant(id, ancestorId) {
+    var p = folderParent(id), guard = 0;
+    while (p && guard++ < 60) {
+      if (p === ancestorId) return true;
+      p = folderParent(p);
+    }
+    return false;
+  }
+  function folderInTree(id, rootId) { return id === rootId || folderIsDescendant(id, rootId); }
+  function foldersTreeOrder() {
+    var out = [];
+    (function walk(pid, depth) {
+      folderChildren(pid).forEach(function (f) {
+        out.push({ f: f, depth: depth });
+        walk(f.id, depth + 1);
+      });
+    })("", 0);
+    return out;
+  }
+  function folderPathName(id, sep) {
+    return folderPath(id).map(function (f) { return f.name; }).join(sep || " › ");
+  }
+  function folderRelativePath(id, rootId) {
+    var path = folderPath(id), names = [], hit = false;
+    for (var i = 0; i < path.length; i++) {
+      if (hit) names.push(path[i].name);
+      if (path[i].id === rootId) hit = true;
+    }
+    return names.join(" › ");
+  }
+  function normalizeFolders(arr) {
+    var list = [], ids = {};
+    (Array.isArray(arr) ? arr : []).forEach(function (f) {
+      if (!f || !f.id || !f.name) return;
+      var id = String(f.id);
+      if (ids[id]) return;
+      ids[id] = 1;
+      list.push({ id: id, name: String(f.name).slice(0, 30), parent: String(f.parent || "") });
+    });
+    list.forEach(function (f) {
+      if (!f.parent || f.parent === f.id || !ids[f.parent]) f.parent = "";
+    });
+    // 혹시 저장된 데이터에 순환 참조가 있으면 그 자리에서 최상위로 끊는다
+    list.forEach(function (f) {
+      var seen = {}, cur = f, guard = 0;
+      seen[cur.id] = 1;
+      while (cur && cur.parent && ids[cur.parent] && guard++ < list.length + 1) {
+        if (seen[cur.parent]) { cur.parent = ""; break; }
+        seen[cur.parent] = 1;
+        var pid = cur.parent, nx = null;
+        for (var i = 0; i < list.length; i++) if (list[i].id === pid) { nx = list[i]; break; }
+        cur = nx;
+      }
+    });
+    return list;
+  }
+  function loadCollapsed() {
+    try {
+      var o = JSON.parse(localStorage.getItem(COLLAPSE_KEY) || "{}");
+      state.collapsed = (o && typeof o === "object" && !Array.isArray(o)) ? o : {};
+    } catch (e) { state.collapsed = {}; }
+  }
+  function saveCollapsed() {
+    try { localStorage.setItem(COLLAPSE_KEY, JSON.stringify(state.collapsed)); } catch (e) {}
+  }
+  function isFolderCollapsed(id) { return !!state.collapsed[id]; }
+  function toggleFolderCollapse(id) {
+    if (isFolderCollapsed(id)) delete state.collapsed[id]; else state.collapsed[id] = 1;
+    saveCollapsed();
+    renderSidebar();
+  }
+  function revealFolder(id) {
+    // 폴더 자신과 위쪽 상위 폴더를 모두 펼쳐 둔다 (하위 폴더가 생기면 바로 보이게)
+    if (!id) return;
+    delete state.collapsed[id];
+    var p = folderParent(id);
+    while (p) {
+      delete state.collapsed[p];
+      p = folderParent(p);
+    }
+    saveCollapsed();
+  }
 
   var toastTimer = null;
   function toast(msg, kind) {
@@ -987,7 +1156,11 @@
   }
   function folderQuestion() {
     return FOLDER_MARK + " " + JSON.stringify({
-      folders: state.folders.map(function (f) { return { id: f.id, name: f.name }; })
+      folders: state.folders.map(function (f) {
+        var o = { id: f.id, name: f.name };
+        if (f.parent) o.parent = f.parent;   // 최상위 폴더는 예전 형식 그대로(하위 호환)
+        return o;
+      })
     }) + "\n";
   }
   function parseFolderRow(it) {
@@ -999,11 +1172,7 @@
     var o = {};
     try { o = JSON.parse(head) || {}; } catch (e) { o = {}; }
     var arr = Array.isArray(o.folders) ? o.folders : [];
-    var out = [];
-    arr.forEach(function (f) {
-      if (f && f.id && f.name) out.push({ id: String(f.id), name: String(f.name).slice(0, 30) });
-    });
-    return out;
+    return normalizeFolders(arr);
   }
   function titlePreview(text) {
     var ls = String(text || "").split("\n");
@@ -1151,7 +1320,7 @@
       if (!raw) return false;
       var c = JSON.parse(raw);
       if (!c) return false;
-      state.folders = Array.isArray(c.folders) ? c.folders.filter(function (f) { return f && f.id && f.name; }) : [];
+      state.folders = normalizeFolders(c.folders);
       state.folderRowId = String(c.folderRowId || "");
       var arr = Array.isArray(c.memos) ? c.memos : [];
       state.memos = arr.map(function (x) {
@@ -1449,22 +1618,38 @@
     setActive($("sbNone"), state.filter.type === "none");
     setActive($("sbTrash"), state.filter.type === "trash");
 
+    // 폴더 개수는 하위 폴더의 메모까지 합한 수(폴더를 누르면 보이는 목록의 길이와 같다)
+    var folderTotal = {};
+    (function sum(id) {
+      var n = folderCnt[id] || 0;
+      folderChildren(id).forEach(function (c) { n += sum(c.id); });
+      folderTotal[id] = n;
+      return n;
+    })("");
+
     if (!state.renamingFolder) {
-      folderListEl.innerHTML = state.folders.map(function (f) {
-        var on = state.filter.type === "folder" && state.filter.folder === f.id;
-        return '<div class="folder-row' + (on ? " active" : "") + '" data-fid="' + esc(f.id) + '">' +
-          '<button class="sb-item" type="button" data-folder-open="' + esc(f.id) + '">' +
-            '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4.2l2 2H19a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/></svg>' +
-            '<span class="name">' + esc(f.name) + '</span><span class="cnt">' + (folderCnt[f.id] || 0) + '</span>' +
-          '</button>' +
-          '<button class="sb-mini" type="button" data-folder-rename="' + esc(f.id) + '" title="이름 바꾸기" aria-label="폴더 이름 바꾸기">' +
-            '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>' +
-          '</button>' +
-          '<button class="sb-mini" type="button" data-folder-del="' + esc(f.id) + '" title="폴더 삭제" aria-label="폴더 삭제">' +
-            '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 6h17"/><path d="M8 6V4.5A1.5 1.5 0 0 1 9.5 3h5A1.5 1.5 0 0 1 16 4.5V6"/><path d="M18.5 6l-.9 13a2 2 0 0 1-2 1.9H8.4a2 2 0 0 1-2-1.9L5.5 6"/></svg>' +
-          '</button>' +
-        '</div>';
-      }).join("");
+      var fRows = [];
+      var CARET_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>';
+      var MORE_SVG = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg>';
+      (function walk(pid, depth) {
+        folderChildren(pid).forEach(function (f) {
+          var hasKids = folderChildren(f.id).length > 0;
+          var closed = hasKids && isFolderCollapsed(f.id);
+          var on = state.filter.type === "folder" && state.filter.folder === f.id;
+          fRows.push('<div class="folder-row' + (on ? " active" : "") + '" data-fid="' + esc(f.id) + '"' + (depth ? ' data-depth="' + depth + '" style="padding-left:' + Math.min(depth, 8) * 13 + 'px"' : "") + '>' +
+            (hasKids
+              ? '<button class="folder-caret' + (closed ? "" : " open") + '" type="button" data-folder-toggle="' + esc(f.id) + '" title="' + (closed ? "펼치기" : "접기") + '" aria-label="' + (closed ? "펼치기" : "접기") + '" aria-expanded="' + (!closed) + '">' + CARET_SVG + '</button>'
+              : '<span class="folder-caret-space" aria-hidden="true"></span>') +
+            '<button class="sb-item" type="button" data-folder-open="' + esc(f.id) + '">' +
+              '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4.2l2 2H19a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/></svg>' +
+              '<span class="name">' + esc(f.name) + '</span><span class="cnt">' + (folderTotal[f.id] || 0) + '</span>' +
+            '</button>' +
+            '<button class="sb-mini" type="button" data-folder-menu="' + esc(f.id) + '" title="폴더 관리" aria-label="폴더 관리">' + MORE_SVG + '</button>' +
+          '</div>');
+          if (hasKids && !closed) walk(f.id, depth + 1);
+        });
+      })("", 0);
+      folderListEl.innerHTML = fRows.join("");
     }
 
     var tagNames = Object.keys(tagCnt).sort(function (a, b) { return tagCnt[b] - tagCnt[a] || (a < b ? -1 : 1); });
@@ -1483,8 +1668,10 @@
   function renderFolderSelect() {
     var cur = currentMemo();
     var val = cur ? effectiveFolder(cur) : "";
-    var opts = '<option value="">미분류</option>' + state.folders.map(function (f) {
-      return '<option value="' + esc(f.id) + '">' + esc(f.name) + '</option>';
+    var opts = '<option value="">미분류</option>' + foldersTreeOrder().map(function (x) {
+      var f = x.f;
+      var pad = x.depth ? new Array(x.depth + 1).join("\u00A0\u00A0") + "└ " : "";
+      return '<option value="' + esc(f.id) + '">' + pad + esc(f.name) + '</option>';
     }).join("");
     if (folderSel.getAttribute("data-sig") !== opts) {
       folderSel.innerHTML = opts;
@@ -1512,7 +1699,7 @@
       } else {
         if (trashed) return false;
         if (f.type === "none") { if (effectiveFolder(m)) return false; }
-        else if (f.type === "folder") { if (effectiveFolder(m) !== f.folder) return false; }
+        else if (f.type === "folder") { var efm = effectiveFolder(m); if (!efm || !folderInTree(efm, f.folder)) return false; }
         else if (f.type === "tag") { if (m.meta.tags.indexOf(f.tag) < 0) return false; }
       }
       if (q) {
@@ -1549,9 +1736,15 @@
       var pinned = !isTrash(m) && m.meta.pinned;
       var active = m.id === state.selectedId;
       var when = fmtWhen(isTrash(m) ? (m.meta.deleted_at || m.meta.updated_at) : (m.meta.updated_at || m.edited_at || m.created_at));
+      var subPath = "";
+      if (state.filter.type === "folder" && !isTrash(m)) {
+        var efm2 = effectiveFolder(m);
+        if (efm2 && efm2 !== state.filter.folder) subPath = folderRelativePath(efm2, state.filter.folder);
+      }
       return '<div class="note-item' + (active ? " active" : "") + '" role="listitem" tabindex="0" data-id="' + esc(m.id) + '">' +
         '<div class="trow">' + (pinned ? PIN_SVG : "") +
           '<span class="t">' + esc(title) + '</span>' +
+          (subPath ? '<span class="fpath">↳ ' + esc(subPath) + '</span>' : "") +
           (when ? '<span class="when">' + esc(when) + '</span>' : "") +
         '</div>' +
         '<div class="p">' + esc(tp.preview) + '</div>' +
@@ -2018,6 +2211,7 @@
   }, true);
   document.addEventListener("keydown", function (e) {
     if (e.key !== "Escape") return;
+    if (document.body.classList.contains("fsheet-open")) { closeFolderSheet(); return; }
     if (document.body.classList.contains("sheet-open")) { closeMemoSheet(); return; }
     if (!drawerIsOpen()) return;
     var tg = e.target;
@@ -2046,6 +2240,7 @@
     if (!m) return;
     cancelLongPress();
     drawerSwipe = null;
+    closeFolderSheet();
     collapseDrawer();
     sheetMemoId = m.id;
     sheetAnchorX = (typeof x === "number" ? x : window.innerWidth / 2);
@@ -2060,7 +2255,7 @@
     $("sheetPurge").hidden = !trashed;
     $("sheetPinLabel").textContent = m.meta.pinned ? "고정 해제" : "고정";
     var f = folderById(m.meta.folder);
-    $("sheetCurFolder").textContent = f ? f.name : "미분류";
+    $("sheetCurFolder").textContent = f ? folderPathName(f.id) : "미분류";
     $("sheetFolders").hidden = true;
     $("sheetMain").hidden = false;
     document.body.classList.add("sheet-open");
@@ -2078,8 +2273,9 @@
     if (!m) return;
     var cur = (m.meta.folder && folderById(m.meta.folder)) ? m.meta.folder : "";
     var html = '<button class="sheet-item sheet-folder' + (cur === "" ? " active" : "") + '" type="button" data-mf="">' + SHEET_FOLDER_SVG + '<span class="sheet-label">미분류</span>' + (cur === "" ? SHEET_CHECK_SVG : "") + '</button>';
-    state.folders.forEach(function (f) {
-      html += '<button class="sheet-item sheet-folder' + (cur === f.id ? " active" : "") + '" type="button" data-mf="' + esc(f.id) + '">' + SHEET_FOLDER_SVG + '<span class="sheet-label">' + esc(f.name) + '</span>' + (cur === f.id ? SHEET_CHECK_SVG : "") + '</button>';
+    foldersTreeOrder().forEach(function (x) {
+      var f = x.f;
+      html += '<button class="sheet-item sheet-folder' + (cur === f.id ? " active" : "") + '" type="button" data-mf="' + esc(f.id) + '"' + (x.depth ? ' style="padding-left:' + (12 + x.depth * 16) + 'px"' : "") + '>' + SHEET_FOLDER_SVG + '<span class="sheet-label">' + esc(f.name) + '</span>' + (cur === f.id ? SHEET_CHECK_SVG : "") + '</button>';
     });
     $("sheetFolderList").innerHTML = html;
     $("sheetMain").hidden = true;
@@ -2097,7 +2293,7 @@
     renderSidebar(); renderList();
     if (state.selectedId === m.id) renderFolderSelect();
     var f = folderById(target);
-    toast(f ? "‘" + f.name + "’ 폴더로 옮겼어요" : "미분류로 옮겼어요");
+    toast(f ? "‘" + folderPathName(f.id) + "’ 폴더로 옮겼어요" : "미분류로 옮겼어요");
     closeMemoSheet();
   }
   function togglePinMemo(m) {
@@ -2158,6 +2354,7 @@
   });
   $("sheetBg").addEventListener("click", function () {
     if (Date.now() < lpSuppressClickUntil) return;
+    if (document.body.classList.contains("fsheet-open")) { closeFolderSheet(); return; }
     closeMemoSheet();
   });
   $("sheetPin").addEventListener("click", function () { togglePinMemo(memoById(sheetMemoId)); });
@@ -2268,16 +2465,18 @@
     return false;
   }
   function newFolderId() { return "f" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5); }
-  function createFolder(name) {
+  function createFolder(name, parentId) {
     return queueFolder(async function () {
       name = String(name || "").trim().replace(/\s+/g, " ").slice(0, 30);
       if (!name) return "";
+      parentId = (parentId && folderById(parentId)) ? parentId : "";
       if (state.folders.some(function (f) { return f.name.toLowerCase() === name.toLowerCase(); })) {
         toast("같은 이름의 폴더가 있어요", "warn"); return "";
       }
-      var f = { id: newFolderId(), name: name };
+      var f = { id: newFolderId(), name: name, parent: parentId };
       state.folderTouchedAt = Date.now();
       state.folders.push(f);
+      if (parentId) revealFolder(parentId);   // 새 하위 폴더가 접힌 상위 폴더 안에 숨지 않게
       renderSidebar(); renderFolderSelect();
       var ok = await saveFolders();
       if (!ok) {
@@ -2288,6 +2487,34 @@
       broadcastChange("folders");
       saveCache();
       return f.id;
+    });
+  }
+  function moveFolderParent(id, newParent) {
+    return queueFolder(async function () {
+      var f = folderById(id);
+      if (!f) return false;
+      var parent = (newParent && folderById(newParent)) ? newParent : "";
+      // 순환 참조 방지: 자기 자신이나 자기 하위 폴더 밑으로는 옮길 수 없다
+      if (parent && (parent === id || folderIsDescendant(parent, id))) {
+        toast("자기 자신이나 하위 폴더 밑으로는 옮길 수 없어요", "warn"); return false;
+      }
+      var old = f.parent || "";
+      if (old === parent) return true;
+      f.parent = parent;
+      state.folderTouchedAt = Date.now();
+      if (parent) revealFolder(parent);
+      renderSidebar(); renderFolderSelect(); renderList();
+      var ok = await saveFolders();
+      if (!ok) {
+        f.parent = old;
+        renderSidebar(); renderFolderSelect(); renderList();
+        toast("폴더를 옮기지 못했어요", "warn"); return false;
+      }
+      broadcastChange("folders");
+      saveCache();
+      var np = folderById(parent);
+      toast(np ? "‘" + f.name + "’ 폴더를 ‘" + np.name + "’ 아래로 옮겼어요" : "‘" + f.name + "’ 폴더를 최상위로 올렸어요");
+      return true;
     });
   }
   function renameFolder(id, name) {
@@ -2317,22 +2544,31 @@
   function deleteFolder(id) {
     var f = folderById(id);
     if (!f) return;
-    if (!confirm("‘" + f.name + "’ 폴더를 지울까요?\n안의 메모는 지워지지 않고 미분류로 옮겨집니다.")) return;
+    var kids = folderChildren(id);
+    var msg = "‘" + f.name + "’ 폴더를 지울까요?";
+    if (kids.length) msg += "\n하위 폴더 " + kids.length + "개는 지워지지 않고 최상위 폴더로 올라갑니다.";
+    msg += "\n안의 메모는 지워지지 않고 미분류로 옮겨집니다.";
+    if (!confirm(msg)) return;
     queueFolder(async function () {
       var wasFilter = state.filter.type === "folder" && state.filter.folder === id;
-      var saved = { id: f.id, name: f.name };
+      var savedIdx = state.folders.indexOf(f);
+      var saved = { id: f.id, name: f.name, parent: f.parent || "" };
       state.folderTouchedAt = Date.now();
       state.folders = state.folders.filter(function (x) { return x.id !== id; });
+      // 하위 폴더는 지우지 않고 최상위로 올린다
+      state.folders.forEach(function (x) { if ((x.parent || "") === id) x.parent = ""; });
+      if (state.collapsed[id]) { delete state.collapsed[id]; saveCollapsed(); }
       if (wasFilter) state.filter = { type: "all" };
       renderSidebar(); renderFolderSelect(); renderList();
       var ok = await saveFolders();
       if (!ok) {
-        state.folders.push(saved);
-        renderSidebar(); renderFolderSelect();
+        state.folders.splice(savedIdx, 0, saved);
+        kids.forEach(function (k) { var kf = folderById(k.id); if (kf) kf.parent = id; });
+        renderSidebar(); renderFolderSelect(); renderList();
         toast("폴더를 지우지 못했어요", "warn"); return;
       }
       broadcastChange("folders");
-      // 폴더 안의 메모는 지우지 않고 미분류로 옮긴다
+      // 이 폴더에 바로 들어 있던 메모는 지우지 않고 미분류로 옮긴다(하위 폴더 메모는 그대로)
       var affected = state.memos.filter(function (m) { return m.meta.folder === id; });
       for (var i = 0; i < affected.length; i++) {
         var m = affected[i];
@@ -2345,7 +2581,7 @@
       saveCache();
       renderSidebar(); renderList(); syncEditorFromState();
       if (state.selectedId) folderSel.value = effectiveFolder(currentMemo());
-      toast("폴더를 지웠어요 · 메모는 미분류로 옮겼어요");
+      toast(kids.length ? "폴더를 지웠어요 · 하위 폴더는 최상위로, 메모는 미분류로 옮겼어요" : "폴더를 지웠어요 · 메모는 미분류로 옮겼어요");
     });
   }
   function startRenameFolder(id) {
@@ -2380,23 +2616,113 @@
     });
     inp.addEventListener("blur", function () { finish(true); });
   }
-  function openNewFolder() {
+  function openNewFolder(parentId) {
+    parentId = (parentId && folderById(parentId)) ? parentId : "";
     var row = $("newFolderRow");
+    var sel = $("newFolderParent");
+    sel.innerHTML = '<option value="">최상위</option>' + foldersTreeOrder().map(function (x) {
+      var pad = x.depth ? new Array(x.depth + 1).join("\u00A0\u00A0") + "└ " : "";
+      return '<option value="' + esc(x.f.id) + '">' + pad + esc(x.f.name) + '</option>';
+    }).join("");
+    sel.value = parentId;
     row.hidden = false;
     var inp = $("newFolderInput");
     inp.value = "";
+    inp.placeholder = parentId ? "‘" + folderById(parentId).name + "’ 안 폴더 이름" : "폴더 이름";
     setTimeout(function () { try { inp.focus(); } catch (e) {} }, 20);
+    try { row.scrollIntoView({ block: "nearest" }); } catch (e) {}
   }
   function submitNewFolder() {
     var inp = $("newFolderInput");
     var name = inp.value.trim();
+    var parentId = $("newFolderParent").value || "";
     $("newFolderRow").hidden = true;
     inp.value = "";
+    inp.placeholder = "폴더 이름";
     if (!name) return;
-    createFolder(name).then(function (id) {
+    createFolder(name, parentId).then(function (id) {
       if (id) { setFilter({ type: "folder", folder: id }); toast("폴더를 만들었어요"); }
     });
   }
+
+  /* ── 폴더 관리 시트(하위 폴더 추가·이름 바꾸기·상위 폴더 변경·삭제) ── */
+  var fsheetId = "", fsheetAnchorX = 0, fsheetAnchorY = 0;
+  function placeFolderSheet(x, y) {
+    var el = $("folderSheet");
+    if (isMobile()) { el.style.removeProperty("--fsheet-x"); el.style.removeProperty("--fsheet-y"); return; }
+    var sw = el.offsetWidth || 236, sh = el.offsetHeight || 200;
+    var left = Math.min(Math.max(x, sw / 2 + 8), window.innerWidth - sw / 2 - 8);
+    var top = Math.min(Math.max(y, sh / 2 + 8), window.innerHeight - sh / 2 - 8);
+    el.style.setProperty("--fsheet-x", left.toFixed(1) + "px");
+    el.style.setProperty("--fsheet-y", top.toFixed(1) + "px");
+  }
+  function showFolderSheetMain() {
+    var f = folderById(fsheetId);
+    if (!f) { closeFolderSheet(); return; }
+    $("folderSheetTitle").textContent = folderPathName(f.id);
+    var p = folderParent(f.id);
+    var pf = p ? folderById(p) : null;
+    $("fsCurParent").textContent = pf ? pf.name : "최상위";
+    $("folderSheetMain").hidden = false;
+    $("folderSheetParent").hidden = true;
+    setTimeout(function () { placeFolderSheet(fsheetAnchorX, fsheetAnchorY); }, 0);
+  }
+  function showFolderSheetParent() {
+    var f = folderById(fsheetId);
+    if (!f) { closeFolderSheet(); return; }
+    var cur = folderParent(f.id);
+    var html = '<button class="sheet-item sheet-folder' + (cur === "" ? " active" : "") + '" type="button" data-fsp="">' + SHEET_FOLDER_SVG + '<span class="sheet-label">최상위</span>' + (cur === "" ? SHEET_CHECK_SVG : "") + '</button>';
+    foldersTreeOrder().forEach(function (x) {
+      var fo = x.f;
+      // 자기 자신과 자기 하위 폴더는 상위 폴더로 고를 수 없다(순환 참조 방지)
+      if (fo.id === f.id || folderIsDescendant(fo.id, f.id)) return;
+      html += '<button class="sheet-item sheet-folder' + (cur === fo.id ? " active" : "") + '" type="button" data-fsp="' + esc(fo.id) + '"' + (x.depth ? ' style="padding-left:' + (12 + x.depth * 16) + 'px"' : "") + '>' + SHEET_FOLDER_SVG + '<span class="sheet-label">' + esc(fo.name) + '</span>' + (cur === fo.id ? SHEET_CHECK_SVG : "") + '</button>';
+    });
+    $("fsParentList").innerHTML = html;
+    $("folderSheetMain").hidden = true;
+    $("folderSheetParent").hidden = false;
+    setTimeout(function () { placeFolderSheet(fsheetAnchorX, fsheetAnchorY); }, 0);
+  }
+  function openFolderSheet(id, x, y) {
+    var f = folderById(id);
+    if (!f) return;
+    cancelLongPress();
+    drawerSwipe = null;
+    closeMemoSheet();
+    fsheetId = id;
+    fsheetAnchorX = (typeof x === "number" ? x : window.innerWidth / 2);
+    fsheetAnchorY = (typeof y === "number" ? y : window.innerHeight / 2);
+    showFolderSheetMain();
+    document.body.classList.add("fsheet-open");
+    $("folderSheet").setAttribute("aria-hidden", "false");
+    placeFolderSheet(fsheetAnchorX, fsheetAnchorY);
+  }
+  function closeFolderSheet() {
+    if (!document.body.classList.contains("fsheet-open")) return;
+    fsheetId = "";
+    document.body.classList.remove("fsheet-open");
+    $("folderSheet").setAttribute("aria-hidden", "true");
+    $("folderSheetMain").hidden = false;
+    $("folderSheetParent").hidden = true;
+  }
+  $("fsAddSub").addEventListener("click", function () {
+    var id = fsheetId; closeFolderSheet(); openNewFolder(id);
+  });
+  $("fsRename").addEventListener("click", function () {
+    var id = fsheetId; closeFolderSheet(); startRenameFolder(id);
+  });
+  $("fsMove").addEventListener("click", showFolderSheetParent);
+  $("fsParentBack").addEventListener("click", showFolderSheetMain);
+  $("fsParentList").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-fsp]");
+    if (!b) return;
+    var id = fsheetId, p = b.getAttribute("data-fsp");
+    closeFolderSheet();
+    moveFolderParent(id, p);
+  });
+  $("fsDelete").addEventListener("click", function () {
+    var id = fsheetId; closeFolderSheet(); deleteFolder(id);
+  });
 
   /* ── 필터·검색 ──────────────────────────────── */
   function setFilter(f) {
@@ -2536,9 +2862,13 @@
       setFilter(k === "all" ? { type: "all" } : k === "none" ? { type: "none" } : { type: "trash" });
       return;
     }
+    if ((t = e.target.closest("[data-folder-toggle]"))) { toggleFolderCollapse(t.getAttribute("data-folder-toggle")); return; }
+    if ((t = e.target.closest("[data-folder-menu]"))) {
+      var mrect = t.getBoundingClientRect();
+      openFolderSheet(t.getAttribute("data-folder-menu"), mrect.left, mrect.bottom + 4);
+      return;
+    }
     if ((t = e.target.closest("[data-folder-open]"))) { setFilter({ type: "folder", folder: t.getAttribute("data-folder-open") }); return; }
-    if ((t = e.target.closest("[data-folder-rename]"))) { startRenameFolder(t.getAttribute("data-folder-rename")); return; }
-    if ((t = e.target.closest("[data-folder-del]"))) { deleteFolder(t.getAttribute("data-folder-del")); return; }
     if ((t = e.target.closest("[data-tag-filter]"))) { setFilter({ type: "tag", tag: t.getAttribute("data-tag-filter") }); return; }
     if (e.target.closest("#btnAddFolder")) { openNewFolder(); return; }
     if (e.target.closest("#btnNewFolderOk")) { submitNewFolder(); return; }
@@ -2595,7 +2925,7 @@
     m._timer = setTimeout(function () { flush(m); }, 200);
     renderSidebar(); renderList();
     var f = folderById(m.meta.folder);
-    toast(f ? "‘" + f.name + "’ 폴더로 옮겼어요" : "미분류로 옮겼어요");
+    toast(f ? "‘" + folderPathName(f.id) + "’ 폴더로 옮겼어요" : "미분류로 옮겼어요");
   });
   $("btnPreview").addEventListener("click", function () {
     if (!currentMemo()) return;
@@ -3241,6 +3571,7 @@
 
   /* ── 시작 ───────────────────────────────────── */
   (async function init() {
+    loadCollapsed();
     paintTheme();
     if (window.matchMedia) {
       try {
