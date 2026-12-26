@@ -702,7 +702,8 @@
     q: "", selectedId: "",
     loading: false, lastFetch: 0, starTried: {},
     pollTimer: 0, pollMs: POLL_BASE, pollFails: 0,
-    preview: false, renamingFolder: "", pushed: false
+    preview: false, renamingFolder: "", pushed: false,
+    folderTouchedAt: 0, folderSaving: 0, folderSavedAt: 0
   };
 
   var $ = function (id) { return document.getElementById(id); };
@@ -1352,8 +1353,13 @@
         if (!it.starred) protect(it.id);
       }
     });
-    // 응답을 받는 사이에 폴더를 바꿨으면 묵은 응답으로 덮어쓰지 않는다
-    if (!startedAt || !state.folderTouchedAt || state.folderTouchedAt <= startedAt) {
+    // 응답을 받는 사이에 폴더를 바꿨으면 묵은 응답으로 덮어쓰지 않는다.
+    // 폴더 저장이 진행 중이거나, 저장이 끝난 직후에 시작한 폴링은 아직 시트에 반영되기 전의
+    // 낡은 목록일 수 있으므로 그 응답으로는 폴더 목록을 바꾸지 않는다(방금 만든 폴더가 사라져 보이던 문제).
+    var folderSaveBusy = state.folderSaving > 0 ||
+      (state.folderTouchedAt && state.folderTouchedAt > startedAt) ||
+      (state.folderSavedAt && startedAt <= state.folderSavedAt + FOLDER_SAVE_GRACE_MS);
+    if (!startedAt || !folderSaveBusy) {
       state.folders = folders;
       state.folderRowId = folderRowId;
     }
@@ -2440,6 +2446,7 @@
   }
 
   /* ── 폴더 ───────────────────────────────────── */
+  var FOLDER_SAVE_GRACE_MS = 1500;   // 폴더 저장 직후 이 시간 안에 시작한 폴링 응답은 덮어쓰지 않는다
   var folderQueue = Promise.resolve();
   function queueFolder(fn) {
     folderQueue = folderQueue.then(fn, fn);
@@ -2449,20 +2456,26 @@
   async function saveFolders() {
     state.folderTouchedAt = Date.now();
     var payload = folderText();
-    if (state.folderRowId) {
-      var d = await apiUpdate(state.folderRowId, payload);
-      if (d && d.error === "NOT_FOUND") { state.folderRowId = ""; }
-      else if (d && d.ok) return true;
-      else return false;
+    state.folderSaving++;
+    try {
+      if (state.folderRowId) {
+        var d = await apiUpdate(state.folderRowId, payload);
+        if (d && d.error === "NOT_FOUND") { state.folderRowId = ""; }
+        else if (d && d.ok) { state.folderSavedAt = Date.now(); return true; }
+        else return false;
+      }
+      if (!state.folderRowId) {
+        var id = await apiAdd(payload);
+        if (!id) return false;
+        state.folderRowId = id;
+        protect(id);
+        state.folderSavedAt = Date.now();
+        return true;
+      }
+      return false;
+    } finally {
+      state.folderSaving = Math.max(0, state.folderSaving - 1);
     }
-    if (!state.folderRowId) {
-      var id = await apiAdd(payload);
-      if (!id) return false;
-      state.folderRowId = id;
-      protect(id);
-      return true;
-    }
-    return false;
   }
   function newFolderId() { return "f" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5); }
   function createFolder(name, parentId) {
