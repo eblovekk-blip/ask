@@ -245,6 +245,12 @@
   #editor div[data-chk="1"] > .chk{background:var(--blue);border-color:var(--blue)}
   #editor div[data-chk="1"] > .chk::after{opacity:1}
   #editor[contenteditable="false"]{opacity:.85}
+  /* 자동 링크 — 파란색 밑줄, 클릭하면 새 탭으로 열림 */
+  #editor a[href]{color:#1D6FD6;text-decoration:underline;text-underline-offset:2px;cursor:pointer;word-break:break-all}
+  :root[data-theme="dark"] #editor a[href]{color:#7AA7FF}
+  @media (prefers-color-scheme: dark){
+    :root:not([data-theme="light"]) #editor a[href]{color:#7AA7FF}
+  }
   #editor:empty::before{content:attr(data-placeholder);color:var(--faint);pointer-events:none}
   #editor span[style*="background-color"]:not([style*="transparent"]){color:#22272E}
   :root[data-theme="dark"] #editor span[style*="background-color"]:not([style*="transparent"]),
@@ -270,7 +276,7 @@
   .preview .pv-quote{border-left:3px solid var(--line);padding-left:12px;color:var(--muted);margin:4px 0}
   .preview .pv-hr{border-top:1px solid var(--line);margin:12px 0}
   .preview code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.9em;background:var(--field);border-radius:4px;padding:1px 5px}
-  .preview a{color:var(--blue);word-break:break-all}
+  .preview a{color:var(--blue);word-break:break-all;text-decoration:underline;text-underline-offset:2px;cursor:pointer}
 
   /* 태그 줄 · 상태줄 */
   .tag-row{display:flex;align-items:center;flex-wrap:wrap;gap:6px;padding:8px 16px 4px;border-top:1px solid var(--line-soft);flex:0 0 auto;font-size:12.5px}
@@ -709,14 +715,82 @@
   var ORDER_MARK = "[[MEMOO1]]";                  // 메모 사용자 순서 행 첫 줄 표식
 
   /* HTML 화이트리스트 (저장 전·읽을 때 모두 적용) */
-  var ALLOWED = { B: 1, STRONG: 1, U: 1, BR: 1, DIV: 1, P: 1, SPAN: 1, HR: 1, UL: 1, LI: 1 };
+  var ALLOWED = { B: 1, STRONG: 1, U: 1, BR: 1, DIV: 1, P: 1, SPAN: 1, HR: 1, UL: 1, LI: 1, A: 1 };
   var DROP = {
     SCRIPT: 1, STYLE: 1, IFRAME: 1, OBJECT: 1, EMBED: 1, IMG: 1, SVG: 1, MATH: 1, LINK: 1, META: 1,
     BASE: 1, FORM: 1, INPUT: 1, BUTTON: 1, TEXTAREA: 1, SELECT: 1, OPTION: 1, VIDEO: 1, AUDIO: 1,
     SOURCE: 1, TRACK: 1, CANVAS: 1, TEMPLATE: 1, NOSCRIPT: 1, TITLE: 1, HEAD: 1
   };
   var COLOR_RE = /^(#[0-9a-fA-F]{3,8}|rgba?\(\s*\d{1,3}\s*,\s*\d{1,3}\s*,\s*\d{1,3}(\s*,\s*(0|1|0?\.\d+|\d+%))?\s*\)|inherit|transparent|currentcolor|[a-zA-Z]{3,20})$/;
-  var REAL_TAG_RE = /<(div|p|br|span|b|strong|u|hr|ul|li)[\s>\/]/i;
+  var REAL_TAG_RE = /<(div|p|br|span|b|strong|u|hr|ul|li|a)[\s>\/]/i;
+  /* URL 자동 링크: http:// · https:// 만 허용(대소문자 무시). 한글 문장부호(、。·「」 등)는 URL 로 먹지 않는다 */
+  var URL_RE_SRC = "\\bhttps?:\\/\\/[^\\s<>\"'\\u3000-\\u303f]+";
+  function safeHref(h) {
+    h = String(h == null ? "" : h).trim();
+    return /^https?:\/\/[^\s<>"']+$/i.test(h) ? h : null;
+  }
+  /* 문장 끝에 붙은 마침표·쉼표·닫는 괄호 등은 링크에서 떼어 낸다 (짝이 맞는 괄호는 유지) */
+  function trimUrlTail(u) {
+    var s = String(u || "");
+    while (s.length > 8) {
+      var last = s.charAt(s.length - 1);
+      if (".,;:!?'\"…".indexOf(last) >= 0) { s = s.slice(0, -1); continue; }
+      if (last === ")" || last === "]" || last === "}") {
+        var open = last === ")" ? "(" : (last === "]" ? "[" : "{");
+        var no = s.split(open).length - 1, nc = s.split(last).length - 1;
+        if (nc > no) { s = s.slice(0, -1); continue; }
+      }
+      break;
+    }
+    return s;
+  }
+  function isInAnchor(node) {
+    var n = node && node.nodeType === 3 ? node.parentNode : node;
+    while (n && n.nodeType === 1) {
+      if (n.tagName === "A") return true;
+      n = n.parentNode;
+    }
+    return false;
+  }
+  function makeLinkEl(doc, url) {
+    var a = doc.createElement("a");
+    a.setAttribute("href", url);
+    a.setAttribute("target", "_blank");
+    a.setAttribute("rel", "noopener noreferrer");
+    a.textContent = url;
+    return a;
+  }
+  function linkifyTextNode(tn, doc) {
+    if (!tn || tn.nodeType !== 3) return false;
+    if (isInAnchor(tn.parentNode)) return false;
+    var p = tn.parentNode;
+    if (p && p.nodeType === 1 && p.className === "chk") return false;
+    var raw = String(tn.nodeValue || "");
+    if (raw.indexOf("://") < 0) return false;
+    var re = new RegExp(URL_RE_SRC, "gi");
+    var frag = null, last = 0, m;
+    while ((m = re.exec(raw))) {
+      var url = trimUrlTail(m[0]);
+      if (!safeHref(url)) continue;
+      if (!frag) frag = doc.createDocumentFragment();
+      if (m.index > last) frag.appendChild(doc.createTextNode(raw.slice(last, m.index)));
+      frag.appendChild(makeLinkEl(doc, url));
+      last = m.index + url.length;
+    }
+    if (!frag) return false;
+    if (last < raw.length) frag.appendChild(doc.createTextNode(raw.slice(last)));
+    p.replaceChild(frag, tn);
+    return true;
+  }
+  function linkifyTree(root, doc) {
+    if (!root) return 0;
+    doc = doc || root.ownerDocument || document;
+    var nodes = [], w = doc.createTreeWalker(root, 4, null);
+    while (w.nextNode()) nodes.push(w.currentNode);
+    var n = 0;
+    for (var i = 0; i < nodes.length; i++) if (linkifyTextNode(nodes[i], doc)) n++;
+    return n;
+  }
 
   var state = {
     pin: "", memos: [], folders: [], folderRowId: "", collapsed: {},
@@ -903,6 +977,7 @@
     box.innerHTML = String(html == null ? "" : html);
     cleanChildren(box, doc);
     wrapLeadingBlock(box, doc);
+    linkifyTree(box, doc);
     return box.innerHTML;
   }
   function isBlockNode(n) {
@@ -927,6 +1002,27 @@
         var tag = n.tagName.toUpperCase();
         if (DROP[tag]) {
           parent.removeChild(n);
+        } else if (tag === "A") {
+          /* 링크는 http(s) 주소만 남기고 target·rel 을 강제한다. javascript: 등 위험한 주소는 풀어서 일반 텍스트로 */
+          var ahref = safeHref(n.getAttribute("href"));
+          while (n.attributes.length) n.removeAttribute(n.attributes[0].name);
+          if (!ahref) {
+            cleanChildren(n, doc);
+            while (n.firstChild) parent.insertBefore(n.firstChild, n);
+            parent.removeChild(n);
+          } else {
+            n.setAttribute("href", ahref);
+            n.setAttribute("target", "_blank");
+            n.setAttribute("rel", "noopener noreferrer");
+            cleanChildren(n, doc);
+            /* 링크 안에 링크가 또 생기지 않게(중복 감싸기 방지) 안쪽 A 는 풀어 낸다 */
+            var innerA = n.getElementsByTagName("a");
+            while (innerA.length) {
+              var na = innerA[0];
+              while (na.firstChild) na.parentNode.insertBefore(na.firstChild, na);
+              na.parentNode.removeChild(na);
+            }
+          }
         } else if (tag === "FONT") {
           var col = String(n.getAttribute("color") || "").trim();
           var sp = doc.createElement("span");
@@ -2002,7 +2098,7 @@
     (function walk(n) {
       for (var c = n.firstChild; c; c = c.nextSibling) {
         if (c.nodeType === 3) nodes.push(c);
-        else if (c.nodeType === 1) walk(c);
+        else if (c.nodeType === 1 && c.tagName !== "A") walk(c);   /* 이미 링크인 곳은 다시 감싸지 않는다 */
       }
     })(el);
     nodes.forEach(function (tn) {
@@ -3795,6 +3891,70 @@
     }
     return false;
   }
+  /* ── URL 자동 링크(편집 중인 에디터 DOM) ────────────
+     - force=false: 지금 캐럿이 붙어 있는(아직 입력 중인) URL 은 건드리지 않는다.
+     - 링크 글자 수가 그대로라(URL 텍스트 → 같은 글자수의 <a>) 캐럿이 닿은 텍스트 노드만
+       오프셋으로 복원하면 커서가 튀지 않는다. 다른 노드에 있는 캐럿은 DOM 변경의 영향을 받지 않는다.
+     - force=true(붙여넣기·blur): 캐럿이 URL 끝에 있어도 바꾸고, 캐럿을 링크 바로 뒤로 보낸다. */
+  function linkifyEditor(force) {
+    if (!editor) return 0;
+    var r0 = caretInRoot();
+    var ctn = r0 && r0.startContainer && r0.startContainer.nodeType === 3 ? r0.startContainer : null;
+    var coff = r0 ? r0.startOffset : -1;
+    var nodes = [], w = document.createTreeWalker(editor, 4, null);
+    while (w.nextNode()) nodes.push(w.currentNode);
+    var plan = [];
+    for (var i = 0; i < nodes.length; i++) {
+      var tn = nodes[i];
+      if (isInAnchor(tn.parentNode)) continue;
+      var p = tn.parentNode;
+      if (p && p.nodeType === 1 && p.className === "chk") continue;
+      var raw = String(tn.nodeValue || "");
+      if (!raw || raw.indexOf("://") < 0) continue;
+      var re = new RegExp(URL_RE_SRC, "gi"), m, parts = [], last = 0, any = false;
+      while ((m = re.exec(raw))) {
+        var url = trimUrlTail(m[0]);
+        if (!safeHref(url)) continue;
+        if (!force && tn === ctn && coff >= m.index && coff <= m.index + m[0].length) continue;  // 입력 중(URL 끝·문장부호 직후까지)
+        if (m.index > last) parts.push({ t: raw.slice(last, m.index) });
+        parts.push({ a: url });
+        last = m.index + url.length;
+        any = true;
+      }
+      if (!any) continue;
+      if (last < raw.length) parts.push({ t: raw.slice(last) });
+      plan.push({ node: tn, parts: parts });
+    }
+    if (!plan.length) return 0;
+    var affected = false;
+    if (ctn) { for (var k = 0; k < plan.length; k++) if (plan[k].node === ctn) { affected = true; break; } }
+    var saved = affected ? selOffsetsIn(editor) : null;
+    for (var j = 0; j < plan.length; j++) {
+      var item = plan[j], frag = document.createDocumentFragment();
+      for (var q = 0; q < item.parts.length; q++) {
+        var pt = item.parts[q];
+        if (pt.a) frag.appendChild(makeLinkEl(document, pt.a));
+        else frag.appendChild(document.createTextNode(pt.t));
+      }
+      item.node.parentNode.replaceChild(frag, item.node);
+    }
+    if (saved) restoreSelIn(editor, saved);
+    if (force) {
+      /* 붙여넣기 직후: 캐럿이 링크 글자 끝에 있으면 링크 바로 뒤로 옮겨 다음에 치는 글자가 링크에 섞이지 않게 */
+      try {
+        var rr = caretInRoot();
+        if (rr && rr.collapsed && rr.startContainer && rr.startContainer.nodeType === 3) {
+          var an = rr.startContainer.parentNode;
+          if (an && an.tagName === "A" && rr.startOffset === rr.startContainer.nodeValue.length && an.parentNode) {
+            var ar = document.createRange();
+            ar.setStartAfter(an); ar.collapse(true);
+            var s2 = window.getSelection(); s2.removeAllRanges(); s2.addRange(ar);
+          }
+        }
+      } catch (e) {}
+    }
+    return plan.length;
+  }
   /* ── 노션식 불릿 목록: 중첩(Tab) · 내어쓰기(Shift+Tab) · Enter · Backspace ── */
   function directChildList(el) {
     for (var c = el.firstChild; c; c = c.nextSibling) {
@@ -4011,6 +4171,7 @@
     if (!(e && e.isComposing)) {
       wrapEditorLeadingBlock();
       if (tryAutoFormat()) return;
+      linkifyEditor(false);
     }
     m.body = editor.innerHTML;
     m._plain = null;
@@ -4023,7 +4184,8 @@
     var wrapped = wrapEditorLeadingBlock();
     // 한글 IME 조합이 끝난 뒤에도 '->' 화살표 변환이 빠지지 않게 한 번 더 확인
     if (tryAutoFormat()) return;
-    if (wrapped) {
+    var linked = linkifyEditor(false);
+    if (wrapped || linked) {
       m.body = editor.innerHTML;
       m._plain = null;
       touch(m);
@@ -4036,6 +4198,7 @@
     var text = cd ? cd.getData("text/plain") : "";
     if (text) {
       try { document.execCommand("insertText", false, text); } catch (err) {}
+      linkifyEditor(true);
       handleEditorMutation();
     }
   });
@@ -4050,6 +4213,14 @@
     if (!m || isTrash(m)) return;
     var t = e.target;
     if (!t || !t.closest) return;
+    // 링크 클릭 → contenteditable 안에서도 새 탭으로 바로 열기
+    var linkEl = t.closest("#editor a[href]");
+    if (linkEl) {
+      var href = safeHref(linkEl.getAttribute("href"));
+      e.preventDefault();
+      if (href) { try { window.open(href, "_blank", "noopener,noreferrer"); } catch (err) {} }
+      return;
+    }
     var block = chkBlockOf(t.closest("#editor .chk"));
     if (!block) {
       var b = topBlockOf(t);
@@ -4102,6 +4273,7 @@
   editor.addEventListener("focus", function () { showFmtBar(); updateFmtState(); });
   editor.addEventListener("blur", function () {
     var m = currentMemo();
+    if (m && !isTrash(m) && linkifyEditor(true)) commitEditorChange(m);
     if (m && m._dirty) { /* 디바운스 저장이 그대로 돈다 */ }
     setTimeout(function () {
       if (document.activeElement === editor) return;
