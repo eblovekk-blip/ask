@@ -112,6 +112,12 @@
   .folder-row .sb-item{flex:1;min-width:0;padding-right:2px;padding-left:8px}
   .folder-row.active .sb-item{background:var(--blue-soft);color:var(--blue-ink);font-weight:600}
   .folder-row.active .sb-item .cnt{color:var(--blue)}
+  .folder-row.dragging{opacity:.45}
+  .folder-row.drop-before{box-shadow:inset 0 2px 0 var(--blue)}
+  .folder-row.drop-after{box-shadow:inset 0 -2px 0 var(--blue)}
+  .folder-row.drop-inside{background:var(--blue-soft);outline:1px dashed var(--blue);outline-offset:-1px}
+  .folder-row.drop-inside .sb-item{background:transparent}
+  body.folder-dragging,body.folder-dragging *{cursor:grabbing!important;user-select:none;-webkit-user-select:none}
   .folder-caret{width:22px;height:28px;border-radius:6px;display:grid;place-items:center;color:var(--muted);flex:0 0 auto}
   .folder-caret svg{width:12px;height:12px;transition:transform .15s ease}
   .folder-caret.open svg{transform:rotate(90deg)}
@@ -1662,7 +1668,7 @@
           var hasKids = folderChildren(f.id).length > 0;
           var closed = hasKids && isFolderCollapsed(f.id);
           var on = state.filter.type === "folder" && state.filter.folder === f.id;
-          fRows.push('<div class="folder-row' + (on ? " active" : "") + '" data-fid="' + esc(f.id) + '"' + (depth ? ' data-depth="' + depth + '" style="padding-left:' + Math.min(depth, 8) * 13 + 'px"' : "") + '>' +
+          fRows.push('<div class="folder-row' + (on ? " active" : "") + '"' + (isMobile() ? "" : ' draggable="true"') + ' data-fid="' + esc(f.id) + '"' + (depth ? ' data-depth="' + depth + '" style="padding-left:' + Math.min(depth, 8) * 13 + 'px"' : "") + '>' +
             (hasKids
               ? '<button class="folder-caret' + (closed ? "" : " open") + '" type="button" data-folder-toggle="' + esc(f.id) + '" title="' + (closed ? "펼치기" : "접기") + '" aria-label="' + (closed ? "펼치기" : "접기") + '" aria-expanded="' + (!closed) + '">' + CARET_SVG + '</button>'
               : '<span class="folder-caret-space" aria-hidden="true"></span>') +
@@ -2554,6 +2560,86 @@
       return true;
     });
   }
+
+  /* ── 폴더 드래그로 순서·상위 바꾸기(PC 마우스) ──
+     대상 행 위 30% = 그 앞에, 아래 30% = 그 뒤에(대상과 같은 상위 폴더), 가운데 40% = 그 안(하위 폴더)으로. */
+  var dragFolderId = "";
+  var FOLDER_DROP_CLASSES = ["drop-before", "drop-after", "drop-inside"];
+  function folderDragZone(row, clientY) {
+    var r = row.getBoundingClientRect();
+    var y = r.height ? (clientY - r.top) / r.height : .5;
+    return y < 0.3 ? "before" : y > 0.7 ? "after" : "inside";
+  }
+  function folderListKey(arr) {
+    return arr.map(function (x) { return x.id + ":" + (x.parent || ""); }).join("|");
+  }
+  function folderDropPlan(dragId, targetId, zone) {
+    if (!dragId || !targetId || dragId === targetId) return null;
+    var f = folderById(dragId), t = folderById(targetId);
+    if (!f || !t) return null;
+    var parent = zone === "inside" ? targetId : folderParent(targetId);
+    // 순환 참조 방지: 자기 자신이나 자기 하위 폴더 밑으로는 옮길 수 없다
+    if (parent && (parent === dragId || folderIsDescendant(parent, dragId))) return null;
+    var rest = state.folders.filter(function (x) { return x !== f; });
+    var ti = -1;
+    for (var i = 0; i < rest.length; i++) if (rest[i].id === targetId) { ti = i; break; }
+    if (ti < 0) return null;
+    var at;
+    if (zone === "before") at = ti;
+    else if (zone === "after") at = ti + 1;
+    else {
+      at = ti + 1;
+      for (var j = rest.length - 1; j >= 0; j--) if ((rest[j].parent || "") === targetId) { at = j + 1; break; }
+    }
+    var next = rest.slice(0, at).concat([f], rest.slice(at));
+    return { next: next, parent: parent };
+  }
+  function clearFolderDropMarks() {
+    Array.prototype.forEach.call(folderListEl.querySelectorAll(".folder-row"), function (el) {
+      el.classList.remove(FOLDER_DROP_CLASSES[0], FOLDER_DROP_CLASSES[1], FOLDER_DROP_CLASSES[2]);
+    });
+  }
+  function endFolderDrag() {
+    clearFolderDropMarks();
+    Array.prototype.forEach.call(folderListEl.querySelectorAll(".folder-row.dragging"), function (el) { el.classList.remove("dragging"); });
+    document.body.classList.remove("folder-dragging");
+    dragFolderId = "";
+  }
+  function reorderFolder(dragId, targetId, zone) {
+    return queueFolder(async function () {
+      var plan = folderDropPlan(dragId, targetId, zone);
+      if (!plan) return false;
+      var f = folderById(dragId);
+      if (!f) return false;
+      var prev = state.folders.map(function (x) { return { id: x.id, name: x.name, parent: x.parent || "" }; });
+      var prevKey = folderListKey(prev);
+      var oldParent = folderParent(dragId);
+      f.parent = plan.parent;
+      if (prevKey === folderListKey(plan.next)) {   // 순서·상위가 그대로면 저장하지 않는다
+        f.parent = oldParent;
+        return true;
+      }
+      state.folders = plan.next;
+      state.folderTouchedAt = Date.now();
+      if (plan.parent) revealFolder(plan.parent);   // 하위 폴더로 넣었을 때 접힌 상위 폴더 안에 숨지 않게
+      renderSidebar(); renderFolderSelect();
+      var ok = await saveFolders();
+      if (!ok) {
+        state.folders = prev;
+        renderSidebar(); renderFolderSelect();
+        toast("폴더 순서를 저장하지 못했어요", "warn"); return false;
+      }
+      broadcastChange("folders");
+      saveCache();
+      if (plan.parent !== oldParent) {
+        var np = folderById(plan.parent);
+        toast(np ? "‘" + f.name + "’ 폴더를 ‘" + np.name + "’ 안으로 옮겼어요" : "‘" + f.name + "’ 폴더를 최상위로 옮겼어요");
+      } else {
+        toast("‘" + f.name + "’ 폴더 순서를 바꿨어요");
+      }
+      return true;
+    });
+  }
   function renameFolder(id, name) {
     return queueFolder(async function () {
       name = String(name || "").trim().replace(/\s+/g, " ").slice(0, 30);
@@ -2920,6 +3006,62 @@
       return;
     }
   });
+  // 폴더 드래그 앤 드롭(PC 마우스) — 순서 바꾸기·하위 폴더로 넣기
+  folderListEl.addEventListener("dragstart", function (e) {
+    var row = e.target && e.target.closest ? e.target.closest(".folder-row") : null;
+    if (!row || state.renamingFolder) { e.preventDefault(); return; }
+    var fid = row.getAttribute("data-fid") || "";
+    if (!fid || !folderById(fid)) { e.preventDefault(); return; }
+    dragFolderId = fid;
+    try {
+      e.dataTransfer.effectAllowed = "move";
+      e.dataTransfer.setData("text/plain", fid);
+    } catch (err) {}
+    clearFolderDropMarks();
+    row.classList.add("dragging");
+    document.body.classList.add("folder-dragging");
+  });
+  folderListEl.addEventListener("dragover", function (e) {
+    if (!dragFolderId) return;
+    var row = e.target && e.target.closest ? e.target.closest(".folder-row") : null;
+    if (!row) { clearFolderDropMarks(); return; }
+    var targetId = row.getAttribute("data-fid") || "";
+    var zone = folderDragZone(row, e.clientY);
+    if (!folderDropPlan(dragFolderId, targetId, zone)) {
+      clearFolderDropMarks();
+      try { e.dataTransfer.dropEffect = "none"; } catch (err) {}
+      return;
+    }
+    e.preventDefault();
+    try { e.dataTransfer.dropEffect = "move"; } catch (err2) {}
+    if (!row.classList.contains("drop-" + zone)) {
+      clearFolderDropMarks();
+      row.classList.add("drop-" + zone);
+    }
+  });
+  folderListEl.addEventListener("dragleave", function (e) {
+    if (!dragFolderId) return;
+    var row = e.target && e.target.closest ? e.target.closest(".folder-row") : null;
+    var to = e.relatedTarget;
+    if (row && to && row.contains(to)) return;
+    if (to && folderListEl.contains(to)) {
+      if (row) row.classList.remove(FOLDER_DROP_CLASSES[0], FOLDER_DROP_CLASSES[1], FOLDER_DROP_CLASSES[2]);
+      return;
+    }
+    clearFolderDropMarks();
+  });
+  folderListEl.addEventListener("drop", function (e) {
+    if (!dragFolderId) return;
+    var row = e.target && e.target.closest ? e.target.closest(".folder-row") : null;
+    if (!row) { endFolderDrag(); return; }
+    e.preventDefault();
+    var dragId = dragFolderId;
+    var targetId = row.getAttribute("data-fid") || "";
+    var zone = folderDragZone(row, e.clientY);
+    endFolderDrag();
+    reorderFolder(dragId, targetId, zone);
+  });
+  folderListEl.addEventListener("dragend", function () { endFolderDrag(); });
   $("newFolderInput").addEventListener("keydown", function (e) {
     if (e.key === "Enter") { e.preventDefault(); submitNewFolder(); }
     else if (e.key === "Escape") { $("newFolderRow").hidden = true; }
