@@ -3468,6 +3468,40 @@
     var hrs = root.querySelectorAll("hr");
     for (var i = 0; i < hrs.length; i++) hrs[i].setAttribute("contenteditable", "false");
   }
+  /* 캐럿 바로 앞 텍스트 노드의 "->" 를 "→" 로 바꾼다 — 일반 줄·중첩 불릿·체크박스 어디서나,
+     텍스트 노드(nodeType===3)만 다루므로 HTML 태그·속성은 절대 건드리지 않는다. */
+  function tryInlineArrow(r) {
+    if (!r || !r.collapsed) return false;
+    var tn = r.startContainer;
+    if (!tn || tn.nodeType !== 3) return false;
+    var v = String(tn.nodeValue || "");
+    var off = r.startOffset;
+    if (off < 2 || off > v.length) return false;
+    if (v.slice(off - 2, off) !== "->") return false;
+    // "-->"·"--->" 처럼 앞에 '-' 가 붙어 있으면 일부러 쓴 화살표 표기로 보고 그대로 둔다
+    if (off >= 3 && v.charAt(off - 3) === "-") return false;
+    // 브라우저 기본 입력(execCommand insertText)으로 바꿔야 실행 취소(Ctrl+Z)가 자연스럽다
+    try {
+      var sel = window.getSelection();
+      var del = document.createRange();
+      del.setStart(tn, off - 2);
+      del.setEnd(tn, off);
+      sel.removeAllRanges();
+      sel.addRange(del);
+      if (document.execCommand("insertText", false, "→")) return true;
+    } catch (err) {}
+    // execCommand 를 못 쓰는 환경 폴백: 텍스트 노드만 직접 바꾸고 캐럿을 → 바로 뒤에 둔다
+    try {
+      tn.nodeValue = v.slice(0, off - 2) + "→" + v.slice(off);
+      var nr = document.createRange();
+      nr.setStart(tn, off - 1);
+      nr.collapse(true);
+      var sel2 = window.getSelection();
+      sel2.removeAllRanges();
+      sel2.addRange(nr);
+      return true;
+    } catch (err2) { return false; }
+  }
   /* 입력 직후 한 줄이 "---" 또는 "- "로 시작하면 변환. 변환했으면 true */
   function tryAutoFormat() {
     var m = currentMemo();
@@ -3475,51 +3509,58 @@
     var r = caretInRoot();
     if (!r || !r.collapsed) return false;
     var block = topBlockOf(r.startContainer);
-    if (!block) return false;
-    var txt = String(block.textContent || "").replace(/[\u200b\u00a0]/g, " ").replace(/\u200b/g, "");
-    // 1) --- → 가로선 + 아래 새 줄
-    if (txt === "---") {
-      var hr = document.createElement("hr");
-      hr.setAttribute("contenteditable", "false");
-      var line = makeEmptyLine();
-      editor.insertBefore(line, block);
-      editor.insertBefore(hr, line);
-      editor.removeChild(block);
-      placeCaretIn(line, true);
-      commitEditorChange(m);
-      return true;
-    }
-    // 2) 줄 맨 앞 "- " / "* " → 점 목록
-    var lead2 = txt.slice(0, 2);
-    if (txt.length >= 2 && (lead2 === "- " || lead2 === "* ") && textLenBefore(block, r) === 2) {
-      var inner = stripLeadingChars(block.innerHTML, 2);
-      var ul = document.createElement("ul");
-      var li = document.createElement("li");
-      if (inner && inner !== "<br>" && inner !== "<br/>") li.innerHTML = inner;
-      else li.appendChild(document.createElement("br"));
-      ul.appendChild(li);
-      editor.insertBefore(ul, block);
-      editor.removeChild(block);
-      placeCaretIn(li, true);
-      commitEditorChange(m);
-      return true;
-    }
-    // 3) 줄 맨 앞 "[ ] " / "[] " / "[x] " → 네모 체크리스트
-    var cm = txt.match(/^\[(\s|x|X)?\]\s$/);
-    if (cm && textLenBefore(block, r) === txt.length) {
-      var ckDiv = document.createElement("div");
-      ckDiv.setAttribute("data-chk", cm[1] && cm[1].toLowerCase() === "x" ? "1" : "0");
-      ckDiv.appendChild(makeChkBox());
-      var inner2 = stripLeadingChars(block.innerHTML, txt.length);
-      if (inner2 && inner2 !== "<br>" && inner2 !== "<br/>") {
-        var tmp = document.createElement("div");
-        tmp.innerHTML = inner2;
-        while (tmp.firstChild) ckDiv.appendChild(tmp.firstChild);
+    if (block) {
+      var txt = String(block.textContent || "").replace(/[\u200b\u00a0]/g, " ").replace(/\u200b/g, "");
+      // 1) --- (뒤에 공백이 붙어도) → 가로선 + 아래 새 줄
+      var hrTxt = txt.replace(/\s+$/g, "");
+      if (hrTxt === "---" && textLenBefore(block, r) >= hrTxt.length) {
+        var hr = document.createElement("hr");
+        hr.setAttribute("contenteditable", "false");
+        var line = makeEmptyLine();
+        editor.insertBefore(line, block);
+        editor.insertBefore(hr, line);
+        editor.removeChild(block);
+        placeCaretIn(line, true);
+        commitEditorChange(m);
+        return true;
       }
-      ensureChkLine(ckDiv);
-      editor.insertBefore(ckDiv, block);
-      editor.removeChild(block);
-      placeCaretAfterChk(ckDiv, false);
+      // 2) 줄 맨 앞 "- " / "* " → 점 목록
+      var lead2 = txt.slice(0, 2);
+      if (txt.length >= 2 && (lead2 === "- " || lead2 === "* ") && textLenBefore(block, r) === 2) {
+        var inner = stripLeadingChars(block.innerHTML, 2);
+        var ul = document.createElement("ul");
+        var li = document.createElement("li");
+        if (inner && inner !== "<br>" && inner !== "<br/>") li.innerHTML = inner;
+        else li.appendChild(document.createElement("br"));
+        ul.appendChild(li);
+        editor.insertBefore(ul, block);
+        editor.removeChild(block);
+        placeCaretIn(li, true);
+        commitEditorChange(m);
+        return true;
+      }
+      // 3) 줄 맨 앞 "[ ] " / "[] " / "[x] " → 네모 체크리스트
+      var cm = txt.match(/^\[(\s|x|X)?\]\s$/);
+      if (cm && textLenBefore(block, r) === txt.length) {
+        var ckDiv = document.createElement("div");
+        ckDiv.setAttribute("data-chk", cm[1] && cm[1].toLowerCase() === "x" ? "1" : "0");
+        ckDiv.appendChild(makeChkBox());
+        var inner2 = stripLeadingChars(block.innerHTML, txt.length);
+        if (inner2 && inner2 !== "<br>" && inner2 !== "<br/>") {
+          var tmp = document.createElement("div");
+          tmp.innerHTML = inner2;
+          while (tmp.firstChild) ckDiv.appendChild(tmp.firstChild);
+        }
+        ensureChkLine(ckDiv);
+        editor.insertBefore(ckDiv, block);
+        editor.removeChild(block);
+        placeCaretAfterChk(ckDiv, false);
+        commitEditorChange(m);
+        return true;
+      }
+    }
+    // 4) 인라인 화살표: "->" → "→" (캐럿 바로 앞, 줄·불릿·체크박스 구분 없이)
+    if (tryInlineArrow(r)) {
       commitEditorChange(m);
       return true;
     }
@@ -3750,7 +3791,10 @@
   editor.addEventListener("compositionend", function () {
     var m = currentMemo();
     if (!m || isTrash(m)) return;
-    if (wrapEditorLeadingBlock()) {
+    var wrapped = wrapEditorLeadingBlock();
+    // 한글 IME 조합이 끝난 뒤에도 '->' 화살표 변환이 빠지지 않게 한 번 더 확인
+    if (tryAutoFormat()) return;
+    if (wrapped) {
       m.body = editor.innerHTML;
       m._plain = null;
       touch(m);
