@@ -30,6 +30,7 @@
     --hover:#F3F5F7; --field:#F1F3F5; --field-focus:#FFFFFF;
     --danger:#C9423D; --danger-soft:#FBECEA;
     --toast:#2B3036; --toast-ink:#F2F4F6;
+    --tgl-accent:#5F9E58; --tgl-soft:#EEF6EC; --tgl-line:#D5E8D1;
     --shadow:0 6px 20px rgba(20,30,50,.14);
     --font-text:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Noto Sans","Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic","Noto Sans Symbols","Noto Sans Symbols 2","Segoe UI Symbol","Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif;
   }
@@ -42,6 +43,7 @@
       --hover:#2B3036; --field:#2B3036; --field-focus:#1F2225;
       --danger:#F0736C; --danger-soft:#3D2A29;
       --toast:#E4E7EB; --toast-ink:#1F2225;
+      --tgl-accent:#8FCB86; --tgl-soft:#273425; --tgl-line:#3B4E37;
       --shadow:0 6px 20px rgba(0,0,0,.45);
     }
   }
@@ -53,6 +55,7 @@
     --hover:#2B3036; --field:#2B3036; --field-focus:#1F2225;
     --danger:#F0736C; --danger-soft:#3D2A29;
     --toast:#E4E7EB; --toast-ink:#1F2225;
+    --tgl-accent:#8FCB86; --tgl-soft:#273425; --tgl-line:#3B4E37;
     --shadow:0 6px 20px rgba(0,0,0,.45);
   }
 
@@ -210,6 +213,7 @@
   .fmt-btn u{font-size:14.5px;text-underline-offset:2px}
   .fmt-btn svg{width:18px;height:18px}
   .fmt-btn .caret{font-size:9px;color:var(--muted);margin-left:-1px}
+  .fmt-btn .tgl-ic{font-size:12px;font-weight:800;line-height:1;color:var(--tgl-accent)}
   .fmt-sep{width:1px;height:20px;background:var(--line);margin:0 4px}
   .pop-wrap{position:relative;display:inline-flex}
   .palette{position:absolute;top:38px;left:0;z-index:30;background:var(--bg);border:1px solid var(--line);border-radius:10px;box-shadow:var(--shadow);padding:10px 12px;min-width:196px}
@@ -245,6 +249,18 @@
   #editor div[data-chk="1"] > .chk{background:var(--blue);border-color:var(--blue)}
   #editor div[data-chk="1"] > .chk::after{opacity:1}
   #editor[contenteditable="false"]{opacity:.85}
+  /* 노션식 접이식 토글(details.memo-tgl) — 파스텔 연두(▸/▾) 포인트 */
+  #editor details.memo-tgl{margin:6px 0;padding:0;interpolate-size:allow-keywords}
+  #editor details.memo-tgl > summary.tgl-h{position:relative;display:block;list-style:none;padding:2px 4px 2px 26px;min-height:28px;border-radius:6px;font-weight:600;color:var(--ink);cursor:pointer;-webkit-user-select:none;user-select:none;outline:none}
+  #editor details.memo-tgl > summary.tgl-h::-webkit-details-marker{display:none}
+  #editor details.memo-tgl > summary.tgl-h::marker{content:""}
+  #editor details.memo-tgl > summary.tgl-h::before{content:"▸";position:absolute;left:2px;top:50%;transform:translateY(-50%);width:22px;text-align:center;font-size:13px;line-height:1;font-weight:700;color:var(--tgl-accent);pointer-events:none}
+  #editor details.memo-tgl[open] > summary.tgl-h::before{content:"▾"}
+  #editor details.memo-tgl > summary.tgl-h:hover{background:var(--hover)}
+  #editor details.memo-tgl > summary.tgl-h.is-empty::after{content:"토글 제목";color:var(--faint);font-weight:500;pointer-events:none}
+  #editor details.memo-tgl > div.tgl-b{margin:2px 0 4px 12px;padding:1px 0 1px 12px;border-left:2px solid var(--tgl-line)}
+  #editor details.memo-tgl::details-content{overflow:hidden;block-size:auto;transition:block-size .2s ease,content-visibility .2s ease allow-discrete}
+  #editor details.memo-tgl:not([open])::details-content{block-size:0}
   /* 자동 링크 — 파란색 밑줄, 클릭하면 새 탭으로 열림 */
   #editor a[href]{color:#1D6FD6;text-decoration:underline;text-underline-offset:2px;cursor:pointer;word-break:break-all}
   :root[data-theme="dark"] #editor a[href]{color:#7AA7FF}
@@ -275,6 +291,14 @@
   .preview .pv-li::before{content:"•";color:var(--muted);flex:0 0 auto;width:12px;text-align:center}
   .preview .pv-quote{border-left:3px solid var(--line);padding-left:12px;color:var(--muted);margin:4px 0}
   .preview .pv-hr{border-top:1px solid var(--line);margin:12px 0}
+  .preview .pv-tgl{margin:6px 0}
+  .preview .pv-tgl-h{position:relative;display:block;list-style:none;padding:2px 2px 2px 24px;font-weight:600;cursor:pointer}
+  .preview .pv-tgl-h::-webkit-details-marker{display:none}
+  .preview .pv-tgl-h::marker{content:""}
+  .preview .pv-tgl-h::before{content:"▸";position:absolute;left:2px;top:50%;transform:translateY(-50%);width:20px;text-align:center;font-size:13px;line-height:1;color:var(--tgl-accent);pointer-events:none}
+  .preview .pv-tgl[open] > .pv-tgl-h::before{content:"▾"}
+  .preview .pv-tgl-h.is-empty::after{content:"토글 제목";color:var(--faint);font-weight:500;pointer-events:none}
+  .preview .pv-tgl-b{margin:2px 0 4px 10px;padding:1px 0 1px 12px;border-left:2px solid var(--tgl-line)}
   .preview code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.9em;background:var(--field);border-radius:4px;padding:1px 5px}
   .preview a{color:var(--blue);word-break:break-all;text-decoration:underline;text-underline-offset:2px;cursor:pointer}
 
@@ -368,6 +392,9 @@
     #fab{display:flex}
     .ed-head{height:54px;padding:0 4px}
     #editor,.preview{padding:16px 18px 12px}
+    #editor details.memo-tgl > summary.tgl-h{padding-left:36px;min-height:40px;display:flex;align-items:center}
+    #editor details.memo-tgl > summary.tgl-h::before{left:4px;width:28px;font-size:15px}
+    .preview .pv-tgl-h{padding-left:30px;min-height:34px;display:flex;align-items:center}
     .install-btn{height:36px;padding:0 11px;font-size:12.5px}
     .fmt-bar{padding:0 6px 6px}
     .icon-btn{width:44px;height:44px}
@@ -588,6 +615,9 @@
         <button class="fmt-btn" id="fChk" type="button" title="체크리스트" aria-label="체크리스트">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="3.6"/><path d="m8 12.2 2.9 2.9L16 9.3"/></svg>
         </button>
+        <button class="fmt-btn" id="fTgl" type="button" title="토글 블록 (줄 맨 앞에 '> ' 입력)" aria-label="토글 블록" aria-pressed="false">
+          <span class="tgl-ic" aria-hidden="true">▸</span><span>토글</span>
+        </button>
         <button class="fmt-btn" id="fIndent" type="button" title="들여쓰기 (Tab)" aria-label="들여쓰기" disabled>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 6.5h9M11 12h9M11 17.5h9"/><path d="m4 8.5 3.5 3.5L4 15.5"/></svg>
         </button>
@@ -715,14 +745,14 @@
   var ORDER_MARK = "[[MEMOO1]]";                  // 메모 사용자 순서 행 첫 줄 표식
 
   /* HTML 화이트리스트 (저장 전·읽을 때 모두 적용) */
-  var ALLOWED = { B: 1, STRONG: 1, U: 1, BR: 1, DIV: 1, P: 1, SPAN: 1, HR: 1, UL: 1, LI: 1, A: 1 };
+  var ALLOWED = { B: 1, STRONG: 1, U: 1, BR: 1, DIV: 1, P: 1, SPAN: 1, HR: 1, UL: 1, LI: 1, A: 1, DETAILS: 1, SUMMARY: 1 };
   var DROP = {
     SCRIPT: 1, STYLE: 1, IFRAME: 1, OBJECT: 1, EMBED: 1, IMG: 1, SVG: 1, MATH: 1, LINK: 1, META: 1,
     BASE: 1, FORM: 1, INPUT: 1, BUTTON: 1, TEXTAREA: 1, SELECT: 1, OPTION: 1, VIDEO: 1, AUDIO: 1,
     SOURCE: 1, TRACK: 1, CANVAS: 1, TEMPLATE: 1, NOSCRIPT: 1, TITLE: 1, HEAD: 1
   };
   var COLOR_RE = /^(#[0-9a-fA-F]{3,8}|rgba?\(\s*\d{1,3}\s*,\s*\d{1,3}\s*,\s*\d{1,3}(\s*,\s*(0|1|0?\.\d+|\d+%))?\s*\)|inherit|transparent|currentcolor|[a-zA-Z]{3,20})$/;
-  var REAL_TAG_RE = /<(div|p|br|span|b|strong|u|hr|ul|li|a)[\s>\/]/i;
+  var REAL_TAG_RE = /<(div|p|br|span|b|strong|u|hr|ul|li|a|details|summary)[\s>\/]/i;
   /* URL 자동 링크: http:// · https:// 만 허용(대소문자 무시). 한글 문장부호(、。·「」 등)는 URL 로 먹지 않는다 */
   var URL_RE_SRC = "\\bhttps?:\\/\\/[^\\s<>\"'\\u3000-\\u303f]+";
   function safeHref(h) {
@@ -821,6 +851,7 @@
     });
   }
   function pad2(n) { return (n < 10 ? "0" : "") + n; }
+  function clsHas(el, c) { return !!(el && el.nodeType === 1 && (" " + String(el.getAttribute("class") || "") + " ").indexOf(" " + c + " ") >= 0); }
   function hhmm(d) { d = d || new Date(); return pad2(d.getHours()) + ":" + pad2(d.getMinutes()); }
   function fullTime(iso) {
     if (!iso) return "";
@@ -981,7 +1012,7 @@
     return box.innerHTML;
   }
   function isBlockNode(n) {
-    return !!(n && n.nodeType === 1 && (n.tagName === "DIV" || n.tagName === "P" || n.tagName === "HR" || n.tagName === "UL" || n.tagName === "OL"));
+    return !!(n && n.nodeType === 1 && (n.tagName === "DIV" || n.tagName === "P" || n.tagName === "HR" || n.tagName === "UL" || n.tagName === "OL" || n.tagName === "DETAILS"));
   }
   /* 맨 앞이 블록(DIV·P)이 아니면 앞쪽 인라인 노드를 한 블록으로 감싼다.
      (예: 맨 앞이 텍스트 노드로 저장된 메모) 그래야 첫 줄 제목 크기·굵기가 줄바꿈된 줄까지 전체에 적용된다. */
@@ -1030,6 +1061,46 @@
           while (n.firstChild) sp.appendChild(n.firstChild);
           cleanChildren(sp, doc);
           parent.replaceChild(sp, n);
+        } else if (tag === "DETAILS") {
+          /* 접이식 토글 블록 — class="memo-tgl" 과 open 속성만 허용하고 나머지 속성은 버린다 */
+          if (!clsHas(n, "memo-tgl")) {
+            cleanChildren(n, doc);
+            /* 토글이 아닌 일반 details 는 펼쳐서 내용만 남긴다 — 안쪽 summary 는 일반 문단으로 */
+            var sk = [];
+            for (var sc2 = n.firstChild; sc2; sc2 = sc2.nextSibling) if (sc2.nodeType === 1 && sc2.tagName === "SUMMARY") sk.push(sc2);
+            for (var si = 0; si < sk.length; si++) {
+              var sd = doc.createElement("div");
+              while (sk[si].firstChild) sd.appendChild(sk[si].firstChild);
+              n.replaceChild(sd, sk[si]);
+            }
+            while (n.firstChild) parent.insertBefore(n.firstChild, n);
+            parent.removeChild(n);
+          } else {
+            var tglOpen = n.hasAttribute("open");
+            while (n.attributes.length) n.removeAttribute(n.attributes[0].name);
+            n.setAttribute("class", "memo-tgl");
+            if (tglOpen) n.setAttribute("open", "");
+            cleanChildren(n, doc);
+          }
+        } else if (tag === "SUMMARY") {
+          var inTgl = n.parentNode && n.parentNode.nodeType === 1 && n.parentNode.tagName === "DETAILS" && clsHas(n.parentNode, "memo-tgl");
+          if (!inTgl) {
+            /* 토글 밖의 summary 는 일반 문단으로 풀어 낸다 */
+            cleanChildren(n, doc);
+            var sdiv = doc.createElement("div");
+            while (n.firstChild) sdiv.appendChild(n.firstChild);
+            parent.replaceChild(sdiv, n);
+          } else {
+            /* 토글 제목 줄 — class 는 tgl-h 로 고정 */
+            while (n.attributes.length) n.removeAttribute(n.attributes[0].name);
+            n.setAttribute("class", "tgl-h");
+            cleanChildren(n, doc);
+          }
+        } else if (tag === "DIV" && clsHas(n, "tgl-b")) {
+          /* 토글 안쪽 본문 묶음 — class 는 tgl-b 로 고정 */
+          while (n.attributes.length) n.removeAttribute(n.attributes[0].name);
+          n.setAttribute("class", "tgl-b");
+          cleanChildren(n, doc);
         } else if (!ALLOWED[tag]) {
           cleanChildren(n, doc);
           while (n.firstChild) parent.insertBefore(n.firstChild, n);
@@ -1125,6 +1196,19 @@
             if (s && s.charAt(s.length - 1) !== "\n") s += "\n";
             var d = Math.max(0, listDepthOf(c) - 1);   // 중첩 불릿은 두 칸씩 들여쓰기
             s += (d ? new Array(d + 1).join("  ") : "") + "- ";
+            walk(c);
+            if (s && s.charAt(s.length - 1) !== "\n") s += "\n";
+            continue;
+          }
+          if (t === "DETAILS") {
+            /* 접이식 토글 — 제목 줄과 안쪽 본문을 차례로 텍스트로 (접힘 상태와 관계없이 내용은 넣는다) */
+            if (s && s.charAt(s.length - 1) !== "\n") s += "\n";
+            walk(c);
+            if (s && s.charAt(s.length - 1) !== "\n") s += "\n";
+            continue;
+          }
+          if (t === "SUMMARY") {
+            if (s && s.charAt(s.length - 1) !== "\n") s += "\n";
             walk(c);
             if (s && s.charAt(s.length - 1) !== "\n") s += "\n";
             continue;
@@ -2013,6 +2097,7 @@
     state.preview = false;
     editor.innerHTML = m.body;
     markHrNodes(editor);
+    refreshToggles(editor);
     m._plain = null;
     editor.scrollTop = 0;
     paintEditorHeader(m);
@@ -2035,6 +2120,7 @@
       if (cur !== m.body) {
         editor.innerHTML = m.body;
         markHrNodes(editor);
+        refreshToggles(editor);
         m._plain = null;
         if (state.preview) renderPreview();
       }
@@ -2058,6 +2144,10 @@
     var r = caretInRoot();
     if (r) chkOn = !!chkBlockOf(r.startContainer);
     $("fChk").classList.toggle("on", chkOn);
+    var tglSum = r ? closestTag(r.startContainer, "SUMMARY") : null;
+    var tglOn = !!(tglSum && clsHas(tglSum, "tgl-h"));
+    $("fTgl").classList.toggle("on", tglOn);
+    $("fTgl").setAttribute("aria-pressed", tglOn ? "true" : "false");
     var liCur = r ? closestTag(r.startContainer, "LI") : null;
     var inList = !!(liCur && liCur.parentNode && liCur.parentNode.tagName === "UL");
     $("fIndent").disabled = !(inList && liHasPrevSibling(liCur));
@@ -2117,60 +2207,155 @@
       tn.parentNode.replaceChild(frag, tn);
     });
   }
+  /* 블록 하나(문단 HTML 문자열)를 미리보기 HTML 로 바꾼다.
+     ci 는 미리보기 체크박스에 붙는 번호(문서 순서대로 0,1,2…)를 세는 카운터다. */
+  function previewFlatBlock(bh, doc, ci) {
+    var text = htmlToText(bh);
+    var kind = "p", level = 0, marker = "", cls = "pv-p", mt;
+    if ((mt = text.match(/^(#{1,3})\s+/))) { kind = "h"; level = mt[1].length; marker = mt[0]; cls = "pv-h pv-h" + level; }
+    else if ((mt = text.match(/^\s*(?:[-*+]\s+)?\[([ xX])\]\s?/))) { kind = "check"; marker = mt[0]; cls = "pv-check"; }
+    else if ((mt = text.match(/^\s*[-*+]\s+/))) { kind = "li"; marker = mt[0]; cls = "pv-li"; }
+    else if ((mt = text.match(/^\s*>\s?/))) { kind = "quote"; marker = mt[0]; cls = "pv-quote"; }
+    else if (/^\s*([-*_])(\s*\1){2,}\s*$/.test(text)) return '<div class="pv-hr"></div>';
+    var inner = marker ? stripLeadingChars(bh, marker.length) : bh;
+    var d = inertDoc();
+    var box = d.createElement("div");
+    box.innerHTML = inner;
+    mdInlineInto(box, d);
+    var content = box.innerHTML;
+    if (kind === "h") return "<h" + level + ' class="' + cls + '">' + (content || "&nbsp;") + "</h" + level + ">";
+    if (kind === "check") {
+      var checked = /\[[xX]\]/.test(marker);
+      var idx = ci ? ci.n++ : 0;
+      return '<div class="pv-check"><input type="checkbox" data-ci="' + idx + '"' + (checked ? " checked" : "") + '> <span class="pv-ct">' + (content || "&nbsp;") + "</span></div>";
+    }
+    if (kind === "li") return '<div class="pv-li">' + (content || "&nbsp;") + "</div>";
+    if (kind === "quote") return '<div class="pv-quote">' + (content || "&nbsp;") + "</div>";
+    return '<div class="pv-p">' + (content || "<br>") + "</div>";
+  }
+  /* 컨테이너(에디터 본문 또는 토글 안쪽 tgl-b)의 자식 블록들을 미리보기 HTML 로.
+     details.memo-tgl 은 접이식 details.pv-tgl 로 그대로 옮기고 안쪽도 재귀로 그린다. */
+  function previewChildren(parent, doc, ci) {
+    var out = "", buf = null;
+    function flushBuf() {
+      if (buf === null) return;
+      var d = doc.createElement("div");
+      buf.forEach(function (n) { d.appendChild(n.cloneNode(true)); });
+      var h = d.innerHTML;
+      if (h === "<br>" || h === "<br/>") h = "";
+      out += previewFlatBlock(h, doc, ci);
+      buf = null;
+    }
+    function addInline(n) { if (buf === null) buf = []; buf.push(n); }
+    Array.prototype.slice.call(parent.childNodes).forEach(function (n) {
+      if (n.nodeType === 3) { addInline(n); return; }
+      if (n.nodeType !== 1) return;
+      var t = n.tagName;
+      if (t === "BR") { if (buf === null) buf = []; flushBuf(); return; }
+      if (t === "HR") { flushBuf(); out += '<div class="pv-hr"></div>'; return; }
+      if (t === "DETAILS") {
+        flushBuf();
+        var sum = null, tb = null;
+        for (var c = n.firstChild; c; c = c.nextSibling) {
+          if (c.nodeType !== 1) continue;
+          if (c.tagName === "SUMMARY" && !sum) sum = c;
+          else if (c.tagName === "DIV" && clsHas(c, "tgl-b") && !tb) tb = c;
+        }
+        var tdoc = inertDoc();
+        var tbox = tdoc.createElement("div");
+        tbox.innerHTML = sum ? sum.innerHTML : "";
+        mdInlineInto(tbox, tdoc);
+        var th = tbox.innerHTML;
+        var empty = !String(tbox.textContent || "").replace(/[\u200b\u00a0\s]/g, "").length;
+        out += '<details class="pv-tgl"' + (n.hasAttribute("open") ? " open" : "") + ">" +
+               '<summary class="pv-tgl-h' + (empty ? " is-empty" : "") + '">' + th + "</summary>" +
+               '<div class="pv-tgl-b">' + (tb ? previewChildren(tb, doc, ci) : "") + "</div></details>";
+        return;
+      }
+      if (t === "UL" || t === "OL") {
+        flushBuf();
+        Array.prototype.slice.call(n.children).forEach(function (li) {
+          if (li.tagName !== "LI") return;
+          var lh = li.innerHTML;
+          if (lh === "<br>" || lh === "<br/>") lh = "";
+          out += previewFlatBlock("- " + lh, doc, ci);
+        });
+        return;
+      }
+      if (t === "DIV" || t === "P") {
+        var ck = t === "DIV" ? (n.getAttribute("data-chk") || "") : "";
+        flushBuf();
+        var prefix = (ck === "0" || ck === "1") ? (ck === "1" ? "- [x] " : "- [ ] ") : "";
+        var inner = n.innerHTML;
+        if (inner === "<br>" || inner === "<br/>") inner = "";
+        out += previewFlatBlock(prefix + inner, doc, ci);
+        return;
+      }
+      addInline(n);
+    });
+    flushBuf();
+    return out;
+  }
   function renderPreview() {
     var m = currentMemo();
     if (!m) return;
-    var blocks = splitBlocks(m.body);
-    var out = "";
-    blocks.forEach(function (bh, i) {
-      var text = htmlToText(bh);
-      var kind = "p", level = 0, marker = "", cls = "pv-p", mt;
-      if ((mt = text.match(/^(#{1,3})\s+/))) { kind = "h"; level = mt[1].length; marker = mt[0]; cls = "pv-h pv-h" + level; }
-      else if ((mt = text.match(/^\s*(?:[-*+]\s+)?\[([ xX])\]\s?/))) { kind = "check"; marker = mt[0]; cls = "pv-check"; }
-      else if ((mt = text.match(/^\s*[-*+]\s+/))) { kind = "li"; marker = mt[0]; cls = "pv-li"; }
-      else if ((mt = text.match(/^\s*>\s?/))) { kind = "quote"; marker = mt[0]; cls = "pv-quote"; }
-      else if (/^\s*([-*_])(\s*\1){2,}\s*$/.test(text)) { out += '<div class="pv-hr" data-bi="' + i + '"></div>'; return; }
-      var inner = marker ? stripLeadingChars(bh, marker.length) : bh;
-      var doc = inertDoc();
-      var box = doc.createElement("div");
-      box.innerHTML = inner;
-      mdInlineInto(box, doc);
-      var content = box.innerHTML;
-      if (kind === "h") out += "<h" + level + ' class="' + cls + '" data-bi="' + i + '">' + (content || "&nbsp;") + "</h" + level + ">";
-      else if (kind === "check") {
-        var checked = /\[[xX]\]/.test(marker);
-        out += '<div class="pv-check" data-bi="' + i + '"><input type="checkbox" data-ci="' + i + '"' + (checked ? " checked" : "") + '> <span class="pv-ct">' + (content || "&nbsp;") + "</span></div>";
-      } else if (kind === "li") {
-        out += '<div class="pv-li" data-bi="' + i + '">' + (content || "&nbsp;") + "</div>";
-      } else if (kind === "quote") {
-        out += '<div class="pv-quote" data-bi="' + i + '">' + (content || "&nbsp;") + "</div>";
-      } else {
-        out += '<div class="pv-p" data-bi="' + i + '">' + (content || "<br>") + "</div>";
-      }
-    });
-    previewEl.innerHTML = out;
+    var sb = sanitizedBox(m.body);
+    var ci = { n: 0 };
+    previewEl.innerHTML = previewChildren(sb.box, sb.doc, ci);
   }
   function toggleChecklist(i) {
     var m = currentMemo();
     if (!m || isTrash(m)) return;
-    var blocks = splitBlocks(m.body);
-    if (i < 0 || i >= blocks.length) return;
-    var mm = blocks[i].match(/^(\s*)(?:[-*+]\s+)?\[([ xX]?)\]/);
-    if (!mm) return;
-    var wasChecked = String(mm[2]).trim().toLowerCase() === "x";
-    blocks[i] = mm[0].replace(/\[[ xX]?\]/, wasChecked ? "[ ]" : "[x]") + blocks[i].slice(mm[0].length);
-    var html = blocks.map(function (x) {
-      var cm = x.match(/^\s*(?:[-*+]?\s+)?\[([ xX]?)\]\s?/);
-      if (cm) {
-        var on = String(cm[1]).trim().toLowerCase() === "x";
-        var rest = x.slice(cm[0].length);
-        return '<div data-chk="' + (on ? "1" : "0") + '"><span class="chk" contenteditable="false"></span>' + (rest || "<br>") + "</div>";
+    var sb = sanitizedBox(m.body);
+    var doc = sb.doc, box = sb.box;
+    var checks = [];
+    /* 미리보기와 같은 순서로 체크박스 줄을 모은다 (토글 안쪽 포함) */
+    (function collect(n) {
+      for (var c = n.firstChild; c; c = c.nextSibling) {
+        if (c.nodeType !== 1) continue;
+        var t = c.tagName;
+        if (t === "DETAILS") {
+          for (var k = c.firstChild; k; k = k.nextSibling) {
+            if (k.nodeType === 1 && k.tagName === "DIV" && clsHas(k, "tgl-b")) { collect(k); break; }
+          }
+          continue;
+        }
+        if (t === "UL" || t === "OL") continue;
+        if (t === "DIV" || t === "P") {
+          var ck = t === "DIV" ? (c.getAttribute("data-chk") || "") : "";
+          var isDomChk = (ck === "0" || ck === "1");
+          var prefix = isDomChk ? (ck === "1" ? "- [x] " : "- [ ] ") : "";
+          var inner = c.innerHTML;
+          if (inner === "<br>" || inner === "<br/>") inner = "";
+          var text = htmlToText(prefix + inner);
+          if (/^\s*(?:[-*+]\s+)?\[([ xX])\]\s?/.test(text)) checks.push({ node: c, domChk: isDomChk });
+        }
       }
-      return "<div>" + (x || "<br>") + "</div>";
-    }).join("");
-    m.body = sanitizeHtml(html);
+    })(box);
+    if (i < 0 || i >= checks.length) return;
+    var item = checks[i], node = item.node;
+    if (item.domChk) {
+      node.setAttribute("data-chk", node.getAttribute("data-chk") === "1" ? "0" : "1");
+    } else {
+      /* 평문 마크다운 체크 → 편집기와 같은 data-chk 줄로 바꾼다 */
+      var txt2 = htmlToText(node.innerHTML);
+      var mm = txt2.match(/^\s*(?:[-*+]\s+)?\[([ xX]?)\]\s?/);
+      if (!mm) return;
+      var wasChecked = String(mm[1]).trim().toLowerCase() === "x";
+      var rest = stripLeadingChars(node.innerHTML, mm[0].length);
+      if (rest === "<br>" || rest === "<br/>") rest = "";
+      node.innerHTML = rest || "";
+      node.setAttribute("data-chk", wasChecked ? "0" : "1");
+      var cs = doc.createElement("span");
+      cs.setAttribute("class", "chk");
+      cs.setAttribute("contenteditable", "false");
+      node.insertBefore(cs, node.firstChild);
+      if (!String(node.textContent || "").replace(/[\u200b\u00a0\s]/g, "").length) node.appendChild(doc.createElement("br"));
+    }
+    m.body = sanitizeHtml(box.innerHTML);
     m._plain = null;
     editor.innerHTML = m.body;
+    refreshToggles(editor);
     touch(m);
     clearTimeout(m._timer);
     m._timer = setTimeout(function () { flush(m); }, 250);
@@ -3450,6 +3635,7 @@
   $("fU").addEventListener("click", function () { execFmt("underline"); });
   $("btnClearFmt").addEventListener("click", function () { execFmt("removeFormat"); });
   $("fChk").addEventListener("click", function () { toggleChecklistLine(); });
+  $("fTgl").addEventListener("click", function () { toggleToggleLine(); });
   function listToolAction(fn) {
     var r = caretInRoot();
     var li = r ? closestTag(r.startContainer, "LI") : null;
@@ -3662,14 +3848,16 @@
     var m = currentMemo();
     if (!m || isTrash(m)) return;
     var r = caretInRoot();
+    if (r && closestTag(r.startContainer, "SUMMARY")) return;   // 토글 제목 줄에서는 체크리스트로 바꾸지 않는다
     var block = r ? topBlockOf(r.startContainer) : null;
-    if (!block) {
+    var bpar = r ? blockParentOf(r.startContainer) : null;
+    if (!block && !(r && toggleOf(r.startContainer))) {
       var last = editor.lastElementChild;
       if (last && last.nodeType === 1 && (last.tagName === "DIV" || last.tagName === "P")) block = last;
     }
     if (!block) {
       block = makeEmptyLine();
-      editor.appendChild(block);
+      (bpar || editor).appendChild(block);
     }
     if (block.tagName === "P") {
       var d = document.createElement("div");
@@ -3725,7 +3913,8 @@
       } catch (e) {}
     }
     ensureChkLine(newDiv);   /* 비면 <span class="chk"></span><br> */
-    editor.insertBefore(newDiv, block.nextSibling);
+    var cbp = blockParentOf(block) || editor;
+    cbp.insertBefore(newDiv, block.nextSibling);
     ensureChkLine(block);
     placeCaretAfterChk(newDiv, false);
     commitEditorChange();
@@ -3742,12 +3931,27 @@
       return r;
     } catch (err) { return null; }
   }
+  /* 블록 컨테이너 — 에디터 본문 자체 또는 토글 안쪽 div.tgl-b */
+  function isBlockContainer(n) { return n === editor || isToggleBody(n); }
+  function blockParentOf(node) {
+    var n = node && node.nodeType === 3 ? node.parentNode : node;
+    while (n && n !== editor) {
+      var p = n.parentNode;
+      if (p && isBlockContainer(p)) return p;
+      n = p;
+    }
+    return null;
+  }
   function topBlockOf(node) {
-    var n = node;
-    if (!n || n === editor) return null;
-    while (n && n.parentNode && n.parentNode !== editor) n = n.parentNode;
-    if (!n || n.parentNode !== editor) return null;
-    return (n.nodeType === 1 && (n.tagName === "DIV" || n.tagName === "P")) ? n : null;
+    var n = node && node.nodeType === 3 ? node.parentNode : node;
+    while (n && n !== editor) {
+      var p = n.parentNode;
+      if (p && isBlockContainer(p)) {
+        return (n.nodeType === 1 && (n.tagName === "DIV" || n.tagName === "P")) ? n : null;
+      }
+      n = p;
+    }
+    return null;
   }
   function closestTag(node, tag) {
     var n = node && node.nodeType === 3 ? node.parentNode : node;
@@ -3793,6 +3997,294 @@
     var hrs = root.querySelectorAll("hr");
     for (var i = 0; i < hrs.length; i++) hrs[i].setAttribute("contenteditable", "false");
   }
+  /* ── 노션식 접이식 토글 블록 — details.memo-tgl / summary.tgl-h / div.tgl-b ── */
+  function isToggleEl(n) { return !!(n && n.nodeType === 1 && n.tagName === "DETAILS" && clsHas(n, "memo-tgl")); }
+  function isToggleBody(n) { return !!(n && n.nodeType === 1 && n.tagName === "DIV" && clsHas(n, "tgl-b")); }
+  function toggleSummaryOf(d) {
+    if (!d) return null;
+    for (var c = d.firstChild; c; c = c.nextSibling) if (c.nodeType === 1 && c.tagName === "SUMMARY") return c;
+    return null;
+  }
+  function toggleBodyOf(d) {
+    if (!d) return null;
+    for (var c = d.firstChild; c; c = c.nextSibling) if (isToggleBody(c)) return c;
+    return null;
+  }
+  function toggleOf(node) {
+    var n = node && node.nodeType === 3 ? node.parentNode : node;
+    while (n && n !== editor) {
+      if (isToggleEl(n)) return n;
+      n = n.parentNode;
+    }
+    return null;
+  }
+  function summaryIsEmpty(sum) {
+    return !String((sum && sum.textContent) || "").replace(/[\u200b\u00a0\s]/g, "").length;
+  }
+  function placeCaretAtEnd(el) {
+    try {
+      var r = document.createRange();
+      r.selectNodeContents(el);
+      r.collapse(false);
+      var sel = window.getSelection();
+      sel.removeAllRanges(); sel.addRange(r);
+    } catch (e) {}
+  }
+  /* 토글 구조 보정 + 제목 플레이스홀더(.is-empty)·aria-expanded 갱신 */
+  function syncToggleEl(d) {
+    if (!isToggleEl(d)) return;
+    var sum = toggleSummaryOf(d);
+    if (!sum) {
+      sum = document.createElement("summary");
+      sum.className = "tgl-h";
+      d.insertBefore(sum, d.firstChild);
+    }
+    if (!clsHas(sum, "tgl-h")) sum.className = "tgl-h";
+    var b = toggleBodyOf(d);
+    if (!b) {
+      b = document.createElement("div");
+      b.className = "tgl-b";
+      d.appendChild(b);
+    }
+    // 제목·본문 밖에 있는 자식(비정상 구조·붙여넣기)은 본문 안으로 모은다
+    var loose = [], extraSum = [];
+    for (var c = d.firstChild; c; c = c.nextSibling) {
+      if (c === sum || c === b) continue;
+      if (c.nodeType === 1 && c.tagName === "SUMMARY") extraSum.push(c);
+      else if (c.nodeType === 1 || c.nodeType === 3) loose.push(c);
+    }
+    for (var i = 0; i < extraSum.length; i++) {
+      var sd = document.createElement("div");
+      while (extraSum[i].firstChild) sd.appendChild(extraSum[i].firstChild);
+      if (!sd.firstChild) sd.appendChild(document.createElement("br"));
+      d.replaceChild(sd, extraSum[i]);
+      loose.push(sd);
+    }
+    for (var j = 0; j < loose.length; j++) b.appendChild(loose[j]);
+    var hasEl = false;
+    for (var k = b.firstChild; k; k = k.nextSibling) { if (k.nodeType === 1) { hasEl = true; break; } }
+    if (!hasEl) b.appendChild(makeEmptyLine());
+    sum.classList.toggle("is-empty", summaryIsEmpty(sum));
+    sum.setAttribute("aria-expanded", d.hasAttribute("open") ? "true" : "false");
+  }
+  function refreshToggles(root) {
+    if (!root) return;
+    var ds = root.querySelectorAll("details.memo-tgl");
+    for (var i = 0; i < ds.length; i++) syncToggleEl(ds[i]);
+  }
+  function makeToggleEl(titleHtml, open) {
+    var d = document.createElement("details");
+    d.className = "memo-tgl";
+    if (open !== false) d.setAttribute("open", "");
+    var s = document.createElement("summary");
+    s.className = "tgl-h";
+    var h = String(titleHtml == null ? "" : titleHtml);
+    if (h && h !== "<br>" && h !== "<br/>") s.innerHTML = h;
+    var b = document.createElement("div");
+    b.className = "tgl-b";
+    b.appendChild(makeEmptyLine());
+    d.appendChild(s);
+    d.appendChild(b);
+    syncToggleEl(d);
+    return d;
+  }
+  /* 토글 안쪽에 캐럿이 설 줄이 하나라도 있는지 보장하고 본문 묶음을 돌려준다 */
+  function ensureToggleBody(d) {
+    var b = toggleBodyOf(d);
+    if (!b) {
+      b = document.createElement("div");
+      b.className = "tgl-b";
+      d.appendChild(b);
+    }
+    var hasEl = false;
+    for (var c = b.firstChild; c; c = c.nextSibling) { if (c.nodeType === 1) { hasEl = true; break; } }
+    if (!hasEl) b.appendChild(makeEmptyLine());
+    return b;
+  }
+  /* 줄을 토글 제목으로 옮길 때 쓸 HTML — 체크리스트 줄이면 체크박스 표시를 뺀 글만 남긴다 */
+  function blockTitleHtml(block) {
+    if (!block) return "";
+    var html = block.innerHTML;
+    if (!isChkBlock(block)) return html;
+    var tmp = document.createElement("div");
+    tmp.innerHTML = html;
+    var chks = tmp.querySelectorAll("span.chk");
+    for (var i = 0; i < chks.length; i++) chks[i].parentNode.removeChild(chks[i]);
+    return tmp.innerHTML;
+  }
+  /* 토글을 일반 줄들로 풀기 — 제목은 문단 하나, 안쪽 블록들은 그 아래 형제로 */
+  function unwrapToggle(d, caretAtTitleEnd) {
+    if (!isToggleEl(d) || !d.parentNode) return null;
+    var parent = d.parentNode;
+    var sum = toggleSummaryOf(d), body = toggleBodyOf(d);
+    var titleHtml = sum ? sum.innerHTML : "";
+    var titleDiv = document.createElement("div");
+    if (titleHtml && titleHtml !== "<br>" && titleHtml !== "<br/>") titleDiv.innerHTML = titleHtml;
+    else titleDiv.appendChild(document.createElement("br"));
+    var kids = [];
+    if (body) for (var c = body.firstChild; c; c = c.nextSibling) kids.push(c);
+    parent.insertBefore(titleDiv, d);
+    for (var i = 0; i < kids.length; i++) parent.insertBefore(kids[i], d);
+    parent.removeChild(d);
+    if (caretAtTitleEnd !== false) placeCaretInBlockAt(titleDiv, 1e9);
+    return titleDiv;
+  }
+  /* 제목 왼쪽 화살표(▸/▾) 자리를 눌렀는지 — summary 왼쪽 패딩(화살표 칸) 안쪽이면 true */
+  function toggleArrowHit(e, sum) {
+    try {
+      var rect = sum.getBoundingClientRect();
+      if (e.clientY < rect.top - 4 || e.clientY > rect.bottom + 4) return false;
+      var padL = parseFloat(window.getComputedStyle(sum).paddingLeft) || 24;
+      return (e.clientX - rect.left) <= padL + 2;
+    } catch (err) { return false; }
+  }
+  /* 토글 제목 클릭한 자리에 캐럿을 놓는다 (mousedown 기본 동작을 막았기 때문에 직접 계산) */
+  function placeCaretInSummaryAt(sum, x, y) {
+    try {
+      var rng = null;
+      if (document.caretRangeFromPoint) rng = document.caretRangeFromPoint(x, y);
+      else if (document.caretPositionFromPoint) {
+        var cp = document.caretPositionFromPoint(x, y);
+        if (cp) { rng = document.createRange(); rng.setStart(cp.offsetNode, cp.offset); rng.collapse(true); }
+      }
+      var sel = window.getSelection();
+      if (rng && rng.startContainer && (rng.startContainer === sum || sum.contains(rng.startContainer))) {
+        rng.collapse(true);
+        sel.removeAllRanges(); sel.addRange(rng);
+        return;
+      }
+    } catch (e) {}
+    placeCaretAtEnd(sum);
+  }
+  function toggleDetailsOpen(det) {
+    if (!isToggleEl(det)) return;
+    var willOpen = !det.hasAttribute("open");
+    if (willOpen) det.setAttribute("open", "");
+    else det.removeAttribute("open");
+    syncToggleEl(det);
+    var r = caretInRoot();
+    if (!willOpen && r && det.contains(r.startContainer)) {
+      var sum = toggleSummaryOf(det);
+      if (sum) placeCaretAtEnd(sum);
+    }
+    try { editor.focus(); } catch (e) {}
+    var sel = window.getSelection ? window.getSelection() : null;
+    if (sel && (!sel.rangeCount || !editor.contains(sel.getRangeAt(0).startContainer))) {
+      var s2 = toggleSummaryOf(det);
+      if (s2) placeCaretAtEnd(s2);
+    }
+    commitEditorChange();
+    updateFmtState();
+  }
+  /* 서식 바 토글 버튼 — 현재 줄을 토글로 만들거나, 토글 제목에서 누르면 일반 줄로 되돌린다 */
+  function toggleToggleLine() {
+    var m = currentMemo();
+    if (!m || isTrash(m)) return;
+    var r = caretInRoot();
+    var sum = r ? closestTag(r.startContainer, "SUMMARY") : null;
+    if (sum && clsHas(sum, "tgl-h") && isToggleEl(sum.parentNode)) {
+      unwrapToggle(sum.parentNode, true);
+      try { editor.focus(); } catch (e) {}
+      commitEditorChange(m);
+      updateFmtState();
+      return;
+    }
+    var block = r ? topBlockOf(r.startContainer) : null;
+    if (!block) {
+      // 문단이 아닌 줄(목록·가로선 등) 위에 있으면: 목록이면 그 목록 뒤에, 아니면 현재 컨테이너 끝에 새 토글
+      var li = r ? closestTag(r.startContainer, "LI") : null;
+      var container = editor, ref = null;
+      if (li && li.parentNode && li.parentNode.parentNode) {
+        container = li.parentNode.parentNode;
+        ref = li.parentNode.nextSibling;
+      } else if (r) {
+        container = blockParentOf(r.startContainer) || editor;
+      }
+      var nd = makeToggleEl("", true);
+      container.insertBefore(nd, ref);
+      syncToggleEl(nd);
+      placeCaretAtEnd(toggleSummaryOf(nd));
+      try { editor.focus(); } catch (e) {}
+      commitEditorChange(m);
+      updateFmtState();
+      return;
+    }
+    var titleHtml = blockTitleHtml(block);
+    var d = makeToggleEl(titleHtml, true);
+    var bp = blockParentOf(block) || editor;
+    bp.insertBefore(d, block);
+    bp.removeChild(block);
+    syncToggleEl(d);
+    placeCaretAtEnd(toggleSummaryOf(d));
+    try { editor.focus(); } catch (e) {}
+    commitEditorChange(m);
+    updateFmtState();
+  }
+  /* 토글에서 Enter — 제목에서는 안쪽 첫 줄로 들어가고, 안쪽 맨 끝 빈 줄에서는 토글 밖 새 줄로 빠져나온다 */
+  function handleToggleEnter() {
+    var r = caretInRoot();
+    if (!r) return false;
+    var sum = closestTag(r.startContainer, "SUMMARY");
+    if (sum && clsHas(sum, "tgl-h") && isToggleEl(sum.parentNode)) {
+      var d = sum.parentNode;
+      var body = toggleBodyOf(d);
+      var bodyHasContent = false;
+      if (body) {
+        bodyHasContent = !!String(body.textContent || "").replace(/[\u200b\u00a0\s]/g, "").length || !!body.querySelector("ul,ol,hr,[data-chk],details,a");
+      }
+      if (summaryIsEmpty(sum) && !bodyHasContent) {
+        // 제목도 본문도 빈 토글 → 토글을 지우고 그 자리에 일반 빈 줄
+        var line0 = makeEmptyLine();
+        if (d.parentNode) {
+          d.parentNode.insertBefore(line0, d);
+          d.parentNode.removeChild(d);
+        }
+        placeCaretIn(line0, true);
+        commitEditorChange();
+        return true;
+      }
+      if (!d.hasAttribute("open")) d.setAttribute("open", "");
+      var b = ensureToggleBody(d);
+      var first = null;
+      for (var c = b.firstChild; c; c = c.nextSibling) {
+        if (c.nodeType === 1 && c.tagName !== "BR") { first = c; break; }
+      }
+      if (first && (first.tagName === "DIV" || first.tagName === "P")) {
+        placeCaretInBlockAt(first, 1e9);
+      } else if (first && first.tagName === "UL") {
+        var fli = first.querySelector("li");
+        if (fli) placeCaretInLiAt(fli, 1e9);
+      } else {
+        var nl = makeEmptyLine();
+        b.insertBefore(nl, b.firstChild);
+        placeCaretInBlockAt(nl, 0);
+      }
+      syncToggleEl(d);
+      commitEditorChange();
+      return true;
+    }
+    if (!r.collapsed) return false;
+    var block = topBlockOf(r.startContainer);
+    if (!block || isChkBlock(block)) return false;
+    if (!isToggleBody(block.parentNode)) return false;
+    var det = block.parentNode.parentNode;
+    if (!isToggleEl(det)) return false;
+    // 안쪽 맨 마지막 블록이 비어 있고 캐럿이 맨 앞이면 → 토글 밖 새 줄로 빠져나온다
+    var isLast = true;
+    for (var nx = block.nextSibling; nx; nx = nx.nextSibling) {
+      if (nx.nodeType === 1) { isLast = false; break; }
+      if (nx.nodeType === 3 && String(nx.nodeValue || "").length) { isLast = false; break; }
+    }
+    if (!isLast) return false;
+    if (String(block.textContent || "").replace(/[\u200b\u00a0\s]/g, "").length) return false;
+    if (textLenBefore(block, r) !== 0) return false;
+    var outLine = makeEmptyLine();
+    if (det.parentNode) det.parentNode.insertBefore(outLine, det.nextSibling);
+    if (block.parentNode && block.parentNode.childNodes.length > 1) block.parentNode.removeChild(block);
+    placeCaretIn(outLine, true);
+    commitEditorChange();
+    return true;
+  }
   /* 캐럿 바로 앞 텍스트 노드의 "->" 를 "→" 로 바꾼다 — 일반 줄·중첩 불릿·체크박스 어디서나,
      텍스트 노드(nodeType===3)만 다루므로 HTML 태그·속성은 절대 건드리지 않는다. */
   function tryInlineArrow(r) {
@@ -3835,6 +4327,7 @@
     if (!r || !r.collapsed) return false;
     var block = topBlockOf(r.startContainer);
     if (block) {
+      var bp = blockParentOf(block) || editor;
       var txt = String(block.textContent || "").replace(/[\u200b\u00a0]/g, " ").replace(/\u200b/g, "");
       // 1) --- (뒤에 공백이 붙어도) → 가로선 + 아래 새 줄
       var hrTxt = txt.replace(/\s+$/g, "");
@@ -3842,9 +4335,9 @@
         var hr = document.createElement("hr");
         hr.setAttribute("contenteditable", "false");
         var line = makeEmptyLine();
-        editor.insertBefore(line, block);
-        editor.insertBefore(hr, line);
-        editor.removeChild(block);
+        bp.insertBefore(line, block);
+        bp.insertBefore(hr, line);
+        bp.removeChild(block);
         placeCaretIn(line, true);
         commitEditorChange(m);
         return true;
@@ -3858,8 +4351,8 @@
         if (inner && inner !== "<br>" && inner !== "<br/>") li.innerHTML = inner;
         else li.appendChild(document.createElement("br"));
         ul.appendChild(li);
-        editor.insertBefore(ul, block);
-        editor.removeChild(block);
+        bp.insertBefore(ul, block);
+        bp.removeChild(block);
         placeCaretIn(li, true);
         commitEditorChange(m);
         return true;
@@ -3877,14 +4370,24 @@
           while (tmp.firstChild) ckDiv.appendChild(tmp.firstChild);
         }
         ensureChkLine(ckDiv);
-        editor.insertBefore(ckDiv, block);
-        editor.removeChild(block);
+        bp.insertBefore(ckDiv, block);
+        bp.removeChild(block);
         placeCaretAfterChk(ckDiv, false);
         commitEditorChange(m);
         return true;
       }
+      // 4) 줄 맨 앞 "> " → 노션식 접이식 토글 (제목은 나머지 글, 본문은 빈 줄 하나)
+      if (txt.length >= 2 && txt.slice(0, 2) === "> " && textLenBefore(block, r) === 2) {
+        var restT = stripLeadingChars(blockTitleHtml(block), 2);
+        var tgl = makeToggleEl(restT && restT !== "<br>" && restT !== "<br/>" ? restT : "", true);
+        bp.insertBefore(tgl, block);
+        bp.removeChild(block);
+        placeCaretAtEnd(toggleSummaryOf(tgl));
+        commitEditorChange(m);
+        return true;
+      }
     }
-    // 4) 인라인 화살표: "->" → "→" (캐럿 바로 앞, 줄·불릿·체크박스 구분 없이)
+    // 5) 인라인 화살표: "->" → "→" (캐럿 바로 앞, 줄·불릿·체크박스 구분 없이)
     if (tryInlineArrow(r)) {
       commitEditorChange(m);
       return true;
@@ -4051,7 +4554,8 @@
   /* 최상위 불릿 하나를 일반 문단(div)으로 바꾼다. 하위 목록·뒤쪽 항목은 목록으로 유지 */
   function liToParagraph(li, off) {
     var ul = li.parentNode;
-    if (!ul || ul.parentNode !== editor) return null;
+    var bp = ul && blockParentOf(ul);
+    if (!ul || !bp) return null;
     var div = document.createElement("div");
     var nested = [];
     for (var c = li.firstChild; c;) {
@@ -4064,21 +4568,21 @@
     var after = [];
     for (var s = li.nextSibling; s; s = s.nextSibling) after.push(s);
     ul.removeChild(li);
-    editor.insertBefore(div, ul.nextSibling);
+    bp.insertBefore(div, ul.nextSibling);
     var anchor = div;
     for (var i = 0; i < nested.length; i++) {
-      editor.insertBefore(nested[i], anchor.nextSibling);
+      bp.insertBefore(nested[i], anchor.nextSibling);
       anchor = nested[i];
     }
     if (after.length) {
       var targetUl = nested.length ? nested[nested.length - 1] : null;
       if (!targetUl) {
         targetUl = document.createElement("ul");
-        editor.insertBefore(targetUl, anchor.nextSibling);
+        bp.insertBefore(targetUl, anchor.nextSibling);
       }
       for (var j = 0; j < after.length; j++) targetUl.appendChild(after[j]);
     }
-    if (!ul.childNodes.length) editor.removeChild(ul);
+    if (!ul.childNodes.length) bp.removeChild(ul);
     if (off >= 0) placeCaretInBlockAt(div, off);
     return div;
   }
@@ -4086,7 +4590,7 @@
   function outdentLi(li) {
     if (!li || !li.parentNode || li.parentNode.tagName !== "UL") return false;
     var ul = li.parentNode, off = caretOffsetInLi(li);
-    if (ul.parentNode === editor) {
+    if (isBlockContainer(ul.parentNode)) {
       liToParagraph(li, off);
       return true;
     }
@@ -4134,17 +4638,35 @@
     commitEditorChange();
     return true;
   }
-  /* Backspace: (1) HR 바로 뒤 빈 줄 → HR 삭제  (2) 목록 항목 맨 앞 → 내어쓰기/일반 줄로. 처리했으면 true */
+  /* Backspace: (1) HR 바로 뒤 빈 줄 → HR 삭제  (2) 목록 항목 맨 앞 → 내어쓰기/일반 줄로  (3) 토글 제목 맨 앞 → 토글 풀기. 처리했으면 true */
   function backspaceInEditor() {
     var r = caretInRoot();
     if (!r || !r.collapsed) return false;
+    // 토글 제목 맨 앞 Backspace → 토글을 일반 줄들로 풀기
+    var sumB = closestTag(r.startContainer, "SUMMARY");
+    if (sumB && clsHas(sumB, "tgl-h") && isToggleEl(sumB.parentNode)) {
+      if (textLenBefore(sumB, r) === 0) {
+        unwrapToggle(sumB.parentNode, true);
+        commitEditorChange();
+        return true;
+      }
+      return false;
+    }
     var block = topBlockOf(r.startContainer);
     if (block) {
+      // 토글 안쪽 첫 블록 맨 앞 Backspace → 제목 끝으로 커서 이동 (제목으로 합쳐지지 않게)
+      if (isToggleBody(block.parentNode) && textLenBefore(block, r) === 0) {
+        var prevEl = block.previousElementSibling;
+        if (!prevEl && isToggleEl(block.parentNode.parentNode)) {
+          var sumP = toggleSummaryOf(block.parentNode.parentNode);
+          if (sumP) { placeCaretAtEnd(sumP); return true; }
+        }
+      }
       var txt = String(block.textContent || "").replace(/[\u200b\u00a0\s]/g, "");
       if (!txt.length && textLenBefore(block, r) === 0) {
         var prev = block.previousSibling;
         if (prev && prev.nodeType === 1 && prev.tagName === "HR") {
-          editor.removeChild(prev);
+          prev.parentNode.removeChild(prev);
           placeCaretIn(block, true);
           commitEditorChange();
           return true;
@@ -4172,6 +4694,7 @@
       wrapEditorLeadingBlock();
       if (tryAutoFormat()) return;
       linkifyEditor(false);
+      refreshToggles(editor);
     }
     m.body = editor.innerHTML;
     m._plain = null;
@@ -4185,6 +4708,7 @@
     // 한글 IME 조합이 끝난 뒤에도 '->' 화살표 변환이 빠지지 않게 한 번 더 확인
     if (tryAutoFormat()) return;
     var linked = linkifyEditor(false);
+    refreshToggles(editor);
     if (wrapped || linked) {
       m.body = editor.innerHTML;
       m._plain = null;
@@ -4203,11 +4727,28 @@
     }
   });
   editor.addEventListener("drop", function (e) { e.preventDefault(); });
-  // 네모 체크박스 누르기 — 체크/해제 토글(커서·서식 바 유지)
+  // 네모 체크박스·토글 화살표 누르기 — 체크/해제 토글·접기/펼치기(커서·서식 바 유지)
   editor.addEventListener("mousedown", function (e) {
     var t = e.target;
-    if (t && t.closest && t.closest("#editor .chk")) e.preventDefault();
+    if (!t || !t.closest) return;
+    if (t.closest("#editor .chk")) { e.preventDefault(); return; }
+    var sumM = t.closest("#editor summary.tgl-h");
+    if (sumM) {
+      // summary 는 포커스를 받는 요소라 기본 동작을 두면 editor 가 blur(링크 변환 등)되고
+      // 브라우저가 알아서 토글을 열고 닫는다. 직접 처리한다.
+      e.preventDefault();
+      if (toggleArrowHit(e, sumM)) return;
+      placeCaretInSummaryAt(sumM, e.clientX, e.clientY);
+      try { editor.focus({ preventScroll: true }); } catch (err) { try { editor.focus(); } catch (err2) {} }
+    }
   });
+  // 다른 경로(접근성·키보드 등)로 details 가 열리고 닫혔을 때도 상태를 저장한다
+  editor.addEventListener("toggle", function (e) {
+    if (!e.target || !isToggleEl(e.target)) return;
+    syncToggleEl(e.target);
+    var mtg = currentMemo();
+    if (mtg && !isTrash(mtg) && editor.innerHTML !== mtg.body) commitEditorChange(mtg);
+  }, true);
   editor.addEventListener("click", function (e) {
     var m = currentMemo();
     if (!m || isTrash(m)) return;
@@ -4219,6 +4760,13 @@
       var href = safeHref(linkEl.getAttribute("href"));
       e.preventDefault();
       if (href) { try { window.open(href, "_blank", "noopener,noreferrer"); } catch (err) {} }
+      return;
+    }
+    // 토글 제목 — 왼쪽 화살표(▸/▾)를 누르면 접기/펼치기, 글자 쪽을 누르면 제목을 편집한다
+    var tglSum = t.closest("#editor summary.tgl-h");
+    if (tglSum) {
+      e.preventDefault();   // summary 기본 클릭(열림/닫힘)을 막는다
+      if (toggleArrowHit(e, tglSum)) toggleDetailsOpen(tglSum.parentNode);
       return;
     }
     var block = chkBlockOf(t.closest("#editor .chk"));
@@ -4244,6 +4792,7 @@
     if (!mod) {
       if (e.isComposing || e.keyCode === 229) return;
       if (e.key === "Enter" && !e.shiftKey && !e.altKey) {
+        if (handleToggleEnter()) { e.preventDefault(); return; }
         if (handleChecklistEnter()) { e.preventDefault(); return; }
         if (handleListEnter()) e.preventDefault();
         return;
