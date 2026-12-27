@@ -194,6 +194,8 @@
   .fmt-btn{min-width:34px;height:34px;padding:0 8px;border-radius:7px;display:inline-flex;align-items:center;justify-content:center;gap:4px;color:var(--ink-soft);font-size:14px}
   .fmt-btn:hover{background:var(--hover)}
   .fmt-btn.on{background:var(--blue-soft);color:var(--blue)}
+  .fmt-btn:disabled{opacity:.32;cursor:default}
+  .fmt-btn:disabled:hover{background:none}
   .fmt-btn b{font-weight:800;font-size:15px}
   .fmt-btn u{font-size:14.5px;text-underline-offset:2px}
   .fmt-btn svg{width:18px;height:18px}
@@ -219,8 +221,11 @@
   /* 가로선 · 점 목록 (노션식 --- / - 입력) */
   #editor hr{border:0;border-top:1px solid var(--line);height:0;width:100%;margin:14px 0;padding:0;-webkit-user-select:none;user-select:none}
   #editor ul{margin:4px 0;padding-left:22px;list-style:disc}
+  /* 노션식 중첩 불릿 — 1단계 •(disc) · 2단계 ◦(circle) · 3단계 ▪(square) */
+  #editor ul ul{margin:2px 0;padding-left:22px;list-style:circle}
+  #editor ul ul ul{list-style:square}
   #editor li{margin:2px 0;padding-left:1px}
-  #editor li::marker{color:var(--muted)}
+  #editor li::marker{color:var(--ink-soft)}
   /* 네모 체크리스트 (Simplenote 스타일) — div[data-chk] 안의 .chk 를 누르면 체크 토글 */
   #editor div[data-chk]{position:relative;display:block;padding-left:30px;min-height:27px;margin:8px 0;line-height:1.64}
   #editor div[data-chk] > .chk{position:absolute;left:0;top:4px;width:19px;height:19px;border:1.6px solid var(--muted);border-radius:5px;background:var(--bg);display:block;cursor:pointer;-webkit-user-select:none;user-select:none;touch-action:manipulation}
@@ -566,6 +571,12 @@
         <span class="fmt-sep" aria-hidden="true"></span>
         <button class="fmt-btn" id="fChk" type="button" title="체크리스트" aria-label="체크리스트">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="3.6"/><path d="m8 12.2 2.9 2.9L16 9.3"/></svg>
+        </button>
+        <button class="fmt-btn" id="fIndent" type="button" title="들여쓰기 (Tab)" aria-label="들여쓰기" disabled>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 6.5h9M11 12h9M11 17.5h9"/><path d="m4 8.5 3.5 3.5L4 15.5"/></svg>
+        </button>
+        <button class="fmt-btn" id="fOutdent" type="button" title="내어쓰기 (Shift+Tab)" aria-label="내어쓰기" disabled>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 6.5h9M11 12h9M11 17.5h9"/><path d="M7.5 8.5 4 12l3.5 3.5"/></svg>
         </button>
       </div>
       </div></div>
@@ -977,6 +988,14 @@
 
   function domText(root) {
     var s = "";
+    function listDepthOf(n) {
+      var d = 0, p = n.parentNode;
+      while (p && p !== root) {
+        if (p.nodeType === 1 && (p.tagName === "UL" || p.tagName === "OL")) d++;
+        p = p.parentNode;
+      }
+      return d;
+    }
     (function walk(n) {
       for (var c = n.firstChild; c; c = c.nextSibling) {
         if (c.nodeType === 3) s += c.nodeValue;
@@ -996,9 +1015,10 @@
           }
           if (t === "LI") {
             if (s && s.charAt(s.length - 1) !== "\n") s += "\n";
-            s += "- ";
+            var d = Math.max(0, listDepthOf(c) - 1);   // 중첩 불릿은 두 칸씩 들여쓰기
+            s += (d ? new Array(d + 1).join("  ") : "") + "- ";
             walk(c);
-            s += "\n";
+            if (s && s.charAt(s.length - 1) !== "\n") s += "\n";
             continue;
           }
           if (t === "DIV" || t === "P") {
@@ -1873,6 +1893,10 @@
     var r = caretInRoot();
     if (r) chkOn = !!chkBlockOf(r.startContainer);
     $("fChk").classList.toggle("on", chkOn);
+    var liCur = r ? closestTag(r.startContainer, "LI") : null;
+    var inList = !!(liCur && liCur.parentNode && liCur.parentNode.tagName === "UL");
+    $("fIndent").disabled = !(inList && liHasPrevSibling(liCur));
+    $("fOutdent").disabled = !inList;
   }
   function execFmt(cmd, val) {
     var m = currentMemo();
@@ -2959,6 +2983,14 @@
   $("fU").addEventListener("click", function () { execFmt("underline"); });
   $("btnClearFmt").addEventListener("click", function () { execFmt("removeFormat"); });
   $("fChk").addEventListener("click", function () { toggleChecklistLine(); });
+  function listToolAction(fn) {
+    var r = caretInRoot();
+    var li = r ? closestTag(r.startContainer, "LI") : null;
+    if (!li || !li.parentNode || li.parentNode.tagName !== "UL") return;
+    if (fn(li)) { commitEditorChange(); updateFmtState(); }
+  }
+  $("fIndent").addEventListener("click", function () { listToolAction(indentLi); });
+  $("fOutdent").addEventListener("click", function () { listToolAction(outdentLi); });
   $("btnColor").addEventListener("click", function () {
     var p = $("palColor"); var was = p.hidden;
     closePalettes(); p.hidden = !was;
@@ -3315,8 +3347,9 @@
       commitEditorChange(m);
       return true;
     }
-    // 2) 줄 맨 앞 "- " → 점 목록
-    if (txt.length >= 2 && txt.slice(0, 2) === "- " && textLenBefore(block, r) === 2) {
+    // 2) 줄 맨 앞 "- " / "* " → 점 목록
+    var lead2 = txt.slice(0, 2);
+    if (txt.length >= 2 && (lead2 === "- " || lead2 === "* ") && textLenBefore(block, r) === 2) {
       var inner = stripLeadingChars(block.innerHTML, 2);
       var ul = document.createElement("ul");
       var li = document.createElement("li");
@@ -3350,33 +3383,186 @@
     }
     return false;
   }
-  function liIsEmpty(li) {
-    return !String(li.textContent || "").replace(/[\u200b\u00a0\s]/g, "").length;
+  /* ── 노션식 불릿 목록: 중첩(Tab) · 내어쓰기(Shift+Tab) · Enter · Backspace ── */
+  function directChildList(el) {
+    for (var c = el.firstChild; c; c = c.nextSibling) {
+      if (c.nodeType === 1 && (c.tagName === "UL" || c.tagName === "OL")) return c;
+    }
+    return null;
   }
-  /* 빈 목록 항목에서 Enter → 목록을 빠져나와 일반 줄로. 처리했으면 true */
-  function exitEmptyListItem() {
+  function liOwnText(li) {
+    var s = "";
+    (function walk(n) {
+      for (var c = n.firstChild; c; c = c.nextSibling) {
+        if (c.nodeType === 3) s += c.nodeValue || "";
+        else if (c.nodeType === 1 && c.tagName !== "UL" && c.tagName !== "OL") walk(c);
+      }
+    })(li);
+    return s;
+  }
+  function liIsEmpty(li) {
+    return !liOwnText(li).replace(/[\u200b\u00a0\s]/g, "").length;
+  }
+  function liHasOwnLine(li) {
+    for (var c = li.firstChild; c; c = c.nextSibling) {
+      if (c.nodeType === 1 && (c.tagName === "UL" || c.tagName === "OL")) continue;
+      if (c.nodeType === 1 && c.tagName === "BR") return true;
+      if (String(c.textContent || "").length) return true;
+    }
+    return false;
+  }
+  /* 빈 불릿에도 캐럿이 설 자리를 만든다 — 중첩 목록이 있으면 그 앞에 <br> */
+  function tidyLi(li) {
+    var junk = [];
+    for (var c = li.firstChild; c; c = c.nextSibling) {
+      if (c.nodeType === 3 && !c.nodeValue) junk.push(c);
+    }
+    for (var i = 0; i < junk.length; i++) li.removeChild(junk[i]);
+    if (!liHasOwnLine(li)) {
+      var nested = directChildList(li);
+      li.insertBefore(document.createElement("br"), nested || null);
+    }
+    return li;
+  }
+  /* 불릿 자신의 글(하위 목록 제외) 안에서만 오프셋 위치로 캐럿을 둔다 */
+  function placeCaretInLiAt(li, offset) {
+    try {
+      var rem = Math.max(0, offset || 0), target = null, lastText = null;
+      (function walk(n) {
+        for (var c = n.firstChild; c; c = c.nextSibling) {
+          if (target) return;
+          if (c.nodeType === 3) {
+            var len = (c.nodeValue || "").length;
+            if (!len) continue;
+            lastText = c;
+            if (rem <= len) { target = [c, rem]; return; }
+            rem -= len;
+          } else if (c.nodeType === 1 && c.tagName !== "UL" && c.tagName !== "OL") walk(c);
+        }
+      })(li);
+      if (!target && lastText) target = [lastText, lastText.nodeValue.length];
+      var r = document.createRange();
+      if (target) r.setStart(target[0], Math.min(target[1], target[0].nodeValue.length));
+      else r.setStart(li, 0);
+      r.collapse(true);
+      var sel = window.getSelection();
+      sel.removeAllRanges(); sel.addRange(r);
+    } catch (e) {}
+  }
+  function caretOffsetInLi(li) {
+    var r = caretInRoot();
+    if (!r || !li || !li.contains(r.startContainer)) return -1;
+    var off = textLenBefore(li, r);
+    return off < 0 ? -1 : off;
+  }
+  function liHasPrevSibling(li) {
+    var prev = li && li.previousElementSibling;
+    return !!(prev && prev.tagName === "LI");
+  }
+  /* Tab — 바로 위 항목의 하위 목록으로 한 단계 들여쓰기 */
+  function indentLi(li) {
+    if (!li || !li.parentNode || li.parentNode.tagName !== "UL") return false;
+    var ul = li.parentNode, prev = li.previousElementSibling;
+    if (!prev || prev.tagName !== "LI") return false;
+    var off = caretOffsetInLi(li);
+    ul.removeChild(li);
+    var sub = null;
+    for (var c = prev.lastChild; c; c = c.previousSibling) {
+      if (c.nodeType === 1 && (c.tagName === "UL" || c.tagName === "OL")) { sub = c; break; }
+    }
+    if (!sub) { sub = document.createElement("ul"); prev.appendChild(sub); }
+    sub.appendChild(li);
+    tidyLi(prev);
+    if (off >= 0) placeCaretInLiAt(li, off);
+    return true;
+  }
+  /* 최상위 불릿 하나를 일반 문단(div)으로 바꾼다. 하위 목록·뒤쪽 항목은 목록으로 유지 */
+  function liToParagraph(li, off) {
+    var ul = li.parentNode;
+    if (!ul || ul.parentNode !== editor) return null;
+    var div = document.createElement("div");
+    var nested = [];
+    for (var c = li.firstChild; c;) {
+      var nx = c.nextSibling;
+      if (c.nodeType === 1 && (c.tagName === "UL" || c.tagName === "OL")) nested.push(c);
+      else div.appendChild(c);
+      c = nx;
+    }
+    if (!String(div.textContent || "").length && !div.querySelector("br")) div.appendChild(document.createElement("br"));
+    var after = [];
+    for (var s = li.nextSibling; s; s = s.nextSibling) after.push(s);
+    ul.removeChild(li);
+    editor.insertBefore(div, ul.nextSibling);
+    var anchor = div;
+    for (var i = 0; i < nested.length; i++) {
+      editor.insertBefore(nested[i], anchor.nextSibling);
+      anchor = nested[i];
+    }
+    if (after.length) {
+      var targetUl = nested.length ? nested[nested.length - 1] : null;
+      if (!targetUl) {
+        targetUl = document.createElement("ul");
+        editor.insertBefore(targetUl, anchor.nextSibling);
+      }
+      for (var j = 0; j < after.length; j++) targetUl.appendChild(after[j]);
+    }
+    if (!ul.childNodes.length) editor.removeChild(ul);
+    if (off >= 0) placeCaretInBlockAt(div, off);
+    return div;
+  }
+  /* Shift+Tab · 불릿 맨 앞 Backspace — 중첩이면 한 단계 내어쓰기, 최상위면 일반 문단으로 */
+  function outdentLi(li) {
+    if (!li || !li.parentNode || li.parentNode.tagName !== "UL") return false;
+    var ul = li.parentNode, off = caretOffsetInLi(li);
+    if (ul.parentNode === editor) {
+      liToParagraph(li, off);
+      return true;
+    }
+    var parentLi = ul.parentNode;
+    if (!parentLi || parentLi.tagName !== "LI" || !parentLi.parentNode || parentLi.parentNode.tagName !== "UL") return false;
+    var grand = parentLi.parentNode;
+    ul.removeChild(li);
+    grand.insertBefore(li, parentLi.nextSibling);
+    if (!ul.childNodes.length) parentLi.removeChild(ul);
+    if (off >= 0) placeCaretInLiAt(li, off);
+    return true;
+  }
+  /* 불릿 항목에서 Enter — 같은 깊이의 다음 불릿. 빈 불릿이면 내어쓰기(중첩) 또는 일반 줄(최상위) */
+  function handleListEnter() {
     var r = caretInRoot();
     if (!r || !r.collapsed) return false;
     var li = closestTag(r.startContainer, "LI");
-    if (!li || !liIsEmpty(li)) return false;
-    var ul = li.parentNode;
-    if (!ul || ul.tagName !== "UL" || !ul.parentNode) return false;
-    var div = makeEmptyLine();
-    var after = [];
-    for (var nx = li.nextSibling; nx; nx = nx.nextSibling) after.push(nx);
-    ul.removeChild(li);
-    ul.parentNode.insertBefore(div, ul.nextSibling);
-    if (after.length) {
-      var ul2 = document.createElement("ul");
-      after.forEach(function (n) { ul2.appendChild(n); });
-      div.parentNode.insertBefore(ul2, div.nextSibling);
+    if (!li || !li.parentNode || li.parentNode.tagName !== "UL") return false;
+    if (liIsEmpty(li)) {
+      outdentLi(li);
+      commitEditorChange();
+      return true;
     }
-    if (!ul.childNodes.length) ul.parentNode.removeChild(ul);
-    placeCaretIn(div, true);
+    var nested = directChildList(li);
+    var newLi = document.createElement("li");
+    var canCut = true;
+    if (nested) {
+      try {
+        if (nested.compareDocumentPosition(r.startContainer) & Node.DOCUMENT_POSITION_FOLLOWING) canCut = false;
+      } catch (e) { canCut = false; }
+    }
+    if (canCut) {
+      try {
+        var after = document.createRange();
+        after.setStart(r.startContainer, r.startOffset);
+        if (nested) after.setEndBefore(nested);
+        else after.setEnd(li, li.childNodes.length);
+        newLi.appendChild(after.extractContents());
+      } catch (e) {}
+    }
+    tidyLi(newLi);
+    tidyLi(li);
+    li.parentNode.insertBefore(newLi, li.nextSibling);
+    placeCaretInLiAt(newLi, 0);
     commitEditorChange();
     return true;
   }
-  /* Backspace: (1) HR 바로 뒤 빈 줄 → HR 삭제  (2) 목록 항목 맨 앞 → 일반 줄로. 처리했으면 true */
+  /* Backspace: (1) HR 바로 뒤 빈 줄 → HR 삭제  (2) 목록 항목 맨 앞 → 내어쓰기/일반 줄로. 처리했으면 true */
   function backspaceInEditor() {
     var r = caretInRoot();
     if (!r || !r.collapsed) return false;
@@ -3404,25 +3590,8 @@
     var li = closestTag(r.startContainer, "LI");
     if (!li || !li.parentNode || li.parentNode.tagName !== "UL") return false;
     if (textLenBefore(li, r) !== 0) return false;
-    var ul = li.parentNode;
-    var div = document.createElement("div");
-    var inner = li.innerHTML;
-    if (inner && inner !== "<br>" && inner !== "<br/>") div.innerHTML = inner;
-    else div.appendChild(document.createElement("br"));
-    var after = [];
-    for (var nx = li.nextSibling; nx; nx = nx.nextSibling) after.push(nx);
-    if (!ul.parentNode) return false;
-    ul.parentNode.insertBefore(div, ul.nextSibling);
-    ul.removeChild(li);
-    if (after.length) {
-      var ul2 = document.createElement("ul");
-      after.forEach(function (n) { ul2.appendChild(n); });
-      div.parentNode.insertBefore(ul2, div.nextSibling);
-    }
-    if (!ul.childNodes.length) ul.parentNode.removeChild(ul);
-    placeCaretIn(div, true);
-    commitEditorChange();
-    return true;
+    if (outdentLi(li)) { commitEditorChange(); return true; }
+    return false;
   }
   editor.addEventListener("input", function (e) {
     var m = currentMemo();
@@ -3490,7 +3659,17 @@
       if (e.isComposing || e.keyCode === 229) return;
       if (e.key === "Enter" && !e.shiftKey && !e.altKey) {
         if (handleChecklistEnter()) { e.preventDefault(); return; }
-        if (exitEmptyListItem()) e.preventDefault();
+        if (handleListEnter()) e.preventDefault();
+        return;
+      }
+      if (e.key === "Tab") {
+        var rtab = caretInRoot();
+        var liTab = rtab ? closestTag(rtab.startContainer, "LI") : null;
+        if (liTab && liTab.parentNode && liTab.parentNode.tagName === "UL") {
+          e.preventDefault();
+          var moved = e.shiftKey ? outdentLi(liTab) : indentLi(liTab);
+          if (moved) { commitEditorChange(); updateFmtState(); }
+        }
         return;
       }
       if (e.key === "Backspace") {
@@ -3505,7 +3684,7 @@
     if (k === "u") { e.preventDefault(); execFmt("underline"); return; }
   });
   document.addEventListener("selectionchange", updateFmtState);
-  editor.addEventListener("focus", function () { showFmtBar(); });
+  editor.addEventListener("focus", function () { showFmtBar(); updateFmtState(); });
   editor.addEventListener("blur", function () {
     var m = currentMemo();
     if (m && m._dirty) { /* 디바운스 저장이 그대로 돈다 */ }
