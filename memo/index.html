@@ -176,6 +176,10 @@
   .note-item .when{display:none}
   .note-item .fpath{font-size:11.5px;color:var(--muted);flex:0 0 auto;max-width:112px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .note-item .p{font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px;min-height:1.3em;font-family:var(--font-text);letter-spacing:normal}
+  .note-item.dragging{opacity:.45}
+  .note-item.drop-before{box-shadow:inset 0 2px 0 var(--blue)}
+  .note-item.drop-after{box-shadow:inset 0 -2px 0 var(--blue)}
+  body.memo-dragging,body.memo-dragging *{cursor:grabbing!important;user-select:none;-webkit-user-select:none}
   .empty{padding:38px 20px;text-align:center;color:var(--muted);font-size:13.5px;line-height:1.7}
 
   /* 에디터 */
@@ -702,6 +706,7 @@
 
   var MEMO_MARK = "[[MEMO1]]";                    // 메모 행 첫 줄 표식
   var FOLDER_MARK = "[[MEMOF1]]";                 // 폴더 목록 행 첫 줄 표식
+  var ORDER_MARK = "[[MEMOO1]]";                  // 메모 사용자 순서 행 첫 줄 표식
 
   /* HTML 화이트리스트 (저장 전·읽을 때 모두 적용) */
   var ALLOWED = { B: 1, STRONG: 1, U: 1, BR: 1, DIV: 1, P: 1, SPAN: 1, HR: 1, UL: 1, LI: 1 };
@@ -720,7 +725,8 @@
     loading: false, lastFetch: 0, starTried: {},
     pollTimer: 0, pollMs: POLL_BASE, pollFails: 0,
     preview: false, renamingFolder: "", pushed: false,
-    folderTouchedAt: 0, folderSaving: 0, folderSavedAt: 0
+    folderTouchedAt: 0, folderSaving: 0, folderSavedAt: 0,
+    memoOrder: [], orderRowId: "", orderTouchedAt: 0, orderSaving: 0, orderSavedAt: 0
   };
 
   var $ = function (id) { return document.getElementById(id); };
@@ -1201,6 +1207,32 @@
     var arr = Array.isArray(o.folders) ? o.folders : [];
     return normalizeFolders(arr);
   }
+  /* 메모 사용자 순서 — 전용 행 [[MEMOO1]] {"order":[id,...]}
+     (예전 형식으로 배열만 있는 행, {"memo_order":[...]} 도 읽어 준다) */
+  function cleanMemoOrder(arr) {
+    var out = [], seen = {};
+    (arr || []).forEach(function (x) {
+      var s = String(x == null ? "" : x);
+      if (s && !seen[s]) { seen[s] = 1; out.push(s); }
+    });
+    return out;
+  }
+  function orderQuestion() {
+    return ORDER_MARK + " " + JSON.stringify({ order: state.memoOrder }) + "\n";
+  }
+  function parseOrderRow(it) {
+    var q = String(it.question == null ? "" : it.question).replace(/^\s+/, "");
+    if (q.indexOf(ORDER_MARK) !== 0) return null;
+    var rest = q.slice(ORDER_MARK.length);
+    var nl = rest.indexOf("\n");
+    var head = (nl < 0 ? rest : rest.slice(0, nl)).trim();
+    var o = null;
+    try { o = JSON.parse(head); } catch (e) { o = null; }
+    if (Array.isArray(o)) return cleanMemoOrder(o);
+    if (o && Array.isArray(o.order)) return cleanMemoOrder(o.order);
+    if (o && Array.isArray(o.memo_order)) return cleanMemoOrder(o.memo_order);
+    return [];
+  }
   function titlePreview(text) {
     var ls = String(text || "").split("\n");
     var ti = -1;
@@ -1320,6 +1352,8 @@
         at: Date.now(),
         folderRowId: state.folderRowId,
         folders: state.folders,
+        orderRowId: state.orderRowId,
+        memoOrder: state.memoOrder,
         memos: state.memos.filter(function (m) {
           return !(isTmp(m) && !plainOf(m).trim());
         }).map(function (m) {
@@ -1349,6 +1383,8 @@
       if (!c) return false;
       state.folders = normalizeFolders(c.folders);
       state.folderRowId = String(c.folderRowId || "");
+      state.memoOrder = cleanMemoOrder(c.memoOrder);
+      state.orderRowId = String(c.orderRowId || "");
       var arr = Array.isArray(c.memos) ? c.memos : [];
       state.memos = arr.map(function (x) {
         return makeMemo({
@@ -1366,12 +1402,19 @@
   function applyRemote(d, startedAt) {
     var rows = d.items || [];
     var folders = [], folderRowId = "", memoRows = [];
+    var memoOrder = [], orderRowId = "";
     rows.forEach(function (it) {
       var q = String(it.question == null ? "" : it.question).replace(/^\s+/, "");
       if (q.indexOf(FOLDER_MARK) === 0) {
         if (!folderRowId) {
           var f = parseFolderRow(it);
           if (f) { folders = f; folderRowId = String(it.id); }
+        }
+        if (!it.starred) protect(it.id);
+      } else if (q.indexOf(ORDER_MARK) === 0) {
+        if (!orderRowId) {
+          var oo = parseOrderRow(it);
+          if (oo) { memoOrder = oo; orderRowId = String(it.id); }
         }
         if (!it.starred) protect(it.id);
       } else if (q.indexOf(MEMO_MARK) === 0) {
@@ -1388,6 +1431,14 @@
     if (!startedAt || !folderSaveBusy) {
       state.folders = folders;
       state.folderRowId = folderRowId;
+    }
+    // 메모 순서도 같은 방식으로 보호한다(저장 직후의 낡은 폴링 응답이 방금 바꾼 순서를 되돌리지 않게).
+    var orderSaveBusy = state.orderSaving > 0 ||
+      (state.orderTouchedAt && state.orderTouchedAt > startedAt) ||
+      (state.orderSavedAt && startedAt <= state.orderSavedAt + ORDER_SAVE_GRACE_MS);
+    if (!startedAt || !orderSaveBusy) {
+      state.memoOrder = memoOrder;
+      state.orderRowId = orderRowId;
     }
 
     var byId = {};
@@ -1503,6 +1554,7 @@
         try { localStorage.removeItem(PIN_KEY); } catch (e) {}
         clearCache();
         state.pin = ""; state.memos = []; state.folders = []; state.selectedId = "";
+        state.memoOrder = []; state.orderRowId = "";
         renderSidebar(); renderList();
         showLock("PIN이 바뀌었어요. 다시 입력해 주세요.");
       } else if (!silent) {
@@ -1650,14 +1702,8 @@
     setActive($("sbNone"), state.filter.type === "none");
     setActive($("sbTrash"), state.filter.type === "trash");
 
-    // 폴더 개수는 하위 폴더의 메모까지 합한 수(폴더를 누르면 보이는 목록의 길이와 같다)
-    var folderTotal = {};
-    (function sum(id) {
-      var n = folderCnt[id] || 0;
-      folderChildren(id).forEach(function (c) { n += sum(c.id); });
-      folderTotal[id] = n;
-      return n;
-    })("");
+    // 폴더 옆 개수는 그 폴더에 '직접' 들어 있는 메모 수다(하위 폴더 메모는 합치지 않는다).
+    // 폴더를 누르면 그 폴더에 직접 들어 있는 메모만 보이므로, 개수와 목록 길이가 항상 같다.
 
     if (!state.renamingFolder) {
       var fRows = [];
@@ -1674,7 +1720,7 @@
               : '<span class="folder-caret-space" aria-hidden="true"></span>') +
             '<button class="sb-item" type="button" data-folder-open="' + esc(f.id) + '">' +
               '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4.2l2 2H19a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/></svg>' +
-              '<span class="name">' + esc(f.name) + '</span><span class="cnt">' + (folderTotal[f.id] || 0) + '</span>' +
+              '<span class="name">' + esc(f.name) + '</span><span class="cnt">' + (folderCnt[f.id] || 0) + '</span>' +
             '</button>' +
             '<button class="sb-mini" type="button" data-folder-menu="' + esc(f.id) + '" title="폴더 관리" aria-label="폴더 관리">' + MORE_SVG + '</button>' +
           '</div>');
@@ -1731,7 +1777,7 @@
       } else {
         if (trashed) return false;
         if (f.type === "none") { if (effectiveFolder(m)) return false; }
-        else if (f.type === "folder") { var efm = effectiveFolder(m); if (!efm || !folderInTree(efm, f.folder)) return false; }
+        else if (f.type === "folder") { if (effectiveFolder(m) !== f.folder) return false; }   // 그 폴더에 직접 들어 있는 메모만(하위 폴더 메모는 하위 폴더를 눌러야 보인다)
         else if (f.type === "tag") { if (m.meta.tags.indexOf(f.tag) < 0) return false; }
       }
       if (q) {
@@ -1740,15 +1786,29 @@
       }
       return true;
     });
-    out.sort(function (a, b) {
-      var pa = (!isTrash(a) && a.meta.pinned) ? 1 : 0;
-      var pb = (!isTrash(b) && b.meta.pinned) ? 1 : 0;
+    return sortMemos(out);
+  }
+  /* 정렬 기준: 휴지통은 최근 삭제 순(이 사이엔 사용자 순서 없음) → 고정이 위 →
+     사용자 순서(memoOrder)에 있는 메모는 그 순서대로 → 아직 순서가 없는 새 메모는 그룹 맨 위(최신 수정 순). */
+  function sortMemos(list) {
+    var rank = {};
+    for (var i = 0; i < state.memoOrder.length; i++) {
+      if (rank[state.memoOrder[i]] === undefined) rank[state.memoOrder[i]] = i;
+    }
+    return list.sort(function (a, b) {
+      var ta = isTrash(a), tb = isTrash(b);
+      if (ta || tb) {
+        if (ta !== tb) return ta ? 1 : -1;
+        return (Date.parse(b.meta.deleted_at) || 0) - (Date.parse(a.meta.deleted_at) || 0);
+      }
+      var pa = a.meta.pinned ? 1 : 0, pb = b.meta.pinned ? 1 : 0;
       if (pa !== pb) return pb - pa;
-      var ta = isTrash(a) ? Date.parse(a.meta.deleted_at) || 0 : timeOf(a);
-      var tb = isTrash(b) ? Date.parse(b.meta.deleted_at) || 0 : timeOf(b);
-      return tb - ta;
+      var ia = rank[a.id], ib = rank[b.id];
+      var oa = ia !== undefined, ob = ib !== undefined;
+      if (oa !== ob) return oa ? 1 : -1;
+      if (oa && ia !== ib) return ia - ib;
+      return timeOf(b) - timeOf(a);
     });
-    return out;
   }
   function listEmptyText() {
     var q = String(state.q || "").trim(), f = state.filter;
@@ -1760,7 +1820,10 @@
     return "메모가 없어요. ＋ 새 메모로 첫 메모를 적어 보세요.";
   }
   function renderList() {
+    if (dragMemoId) { pendingListRender = true; return; }   // 드래그 중에는 다시 그리지 않는다(폴링·저장이 끼어들어 끊기지 않게)
+    pendingListRender = false;
     var list = visibleMemos();
+    var canDrag = memoDragAllowed();
     noteListEl.innerHTML = list.map(function (m) {
       var tp = titlePreview(plainOf(m));
       var empty = !tp.title && !tp.preview;
@@ -1773,7 +1836,7 @@
         var efm2 = effectiveFolder(m);
         if (efm2 && efm2 !== state.filter.folder) subPath = folderRelativePath(efm2, state.filter.folder);
       }
-      return '<div class="note-item' + (active ? " active" : "") + '" role="listitem" tabindex="0" data-id="' + esc(m.id) + '">' +
+      return '<div class="note-item' + (active ? " active" : "") + '" role="listitem" tabindex="0" data-id="' + esc(m.id) + '"' + (canDrag ? ' draggable="true"' : "") + '>' +
         '<div class="trow">' + (pinned ? PIN_SVG : "") +
           '<span class="t">' + esc(title) + '</span>' +
           (subPath ? '<span class="fpath">↳ ' + esc(subPath) + '</span>' : "") +
@@ -2640,6 +2703,112 @@
       return true;
     });
   }
+
+  /* ── 메모 드래그로 순서 바꾸기(PC 마우스) ──
+     대상 카드의 위 절반에 놓으면 그 앞, 아래 절반에 놓으면 그 뒤(파란 줄).
+     고정 메모 ↔ 일반 메모 경계는 넘지 못하고, 휴지통·검색 중에는 끌 수 없다.
+     순서는 전용 행 [[MEMOO1]] 에 메모 id 배열로 저장한다(폴더 행과 분리 → 서로 덮어쓰지 않음). */
+  var ORDER_SAVE_GRACE_MS = 1500;
+  var orderQueue = Promise.resolve();
+  function queueOrder(fn) {
+    orderQueue = orderQueue.then(fn, fn);
+    return orderQueue;
+  }
+  async function saveMemoOrder() {
+    state.orderTouchedAt = Date.now();
+    var payload = orderQuestion();
+    state.orderSaving++;
+    try {
+      if (state.orderRowId) {
+        var d = await apiUpdate(state.orderRowId, payload);
+        if (d && d.error === "NOT_FOUND") { state.orderRowId = ""; }
+        else if (d && d.ok) { state.orderSavedAt = Date.now(); return true; }
+        else return false;
+      }
+      if (!state.orderRowId) {
+        var id = await apiAdd(payload);
+        if (!id) return false;
+        state.orderRowId = id;
+        protect(id);
+        state.orderSavedAt = Date.now();
+        return true;
+      }
+      return false;
+    } finally {
+      state.orderSaving = Math.max(0, state.orderSaving - 1);
+    }
+  }
+  var dragMemoId = "";
+  var pendingListRender = false;
+  var MEMO_DROP_CLASSES = ["drop-before", "drop-after"];
+  function memoDragAllowed() {
+    return !isMobile() && state.filter.type !== "trash" && !String(state.q || "").trim();
+  }
+  function memoDragZone(row, clientY) {
+    var r = row.getBoundingClientRect();
+    var y = r.height ? (clientY - r.top) / r.height : .5;
+    return y < 0.5 ? "before" : "after";
+  }
+  function memoDropPlan(dragId, targetId, zone) {
+    if (!memoDragAllowed() || !dragId || !targetId || dragId === targetId) return null;
+    var dm = memoById(dragId), tm = memoById(targetId);
+    if (!dm || !tm || isTrash(dm) || isTrash(tm)) return null;
+    if (!!dm.meta.pinned !== !!tm.meta.pinned) return null;    // 고정·일반 그룹은 서로 섞지 않는다
+    var vis = visibleMemos().map(function (x) { return x.id; });
+    var di = vis.indexOf(dragId), ti = vis.indexOf(targetId);
+    if (di < 0 || ti < 0) return null;
+    var newVis = vis.slice();
+    newVis.splice(di, 1);
+    var at = newVis.indexOf(targetId);
+    if (at < 0) return null;
+    if (zone === "after") at += 1;
+    newVis.splice(at, 0, dragId);
+    // 지금 보이는 목록은 그대로 두고 '보이는 항목들의 자리'만 새 순서로 다시 채운다 →
+    // 다른 폴더 등으로 숨은 메모의 순서·자리는 그대로 남는다.
+    var full = sortMemos(state.memos.slice()).map(function (x) { return x.id; });
+    var visSet = {};
+    vis.forEach(function (id) { visSet[id] = 1; });
+    var slots = [];
+    for (var i = 0; i < full.length; i++) if (visSet[full[i]]) slots.push(i);
+    if (slots.length !== newVis.length) return null;
+    var next = full.slice();
+    for (var k = 0; k < slots.length; k++) next[slots[k]] = newVis[k];
+    return { order: next, changed: newVis.join("|") !== vis.join("|") };
+  }
+  function clearMemoDropMarks() {
+    Array.prototype.forEach.call(noteListEl.querySelectorAll(".note-item"), function (el) {
+      el.classList.remove(MEMO_DROP_CLASSES[0], MEMO_DROP_CLASSES[1]);
+    });
+  }
+  function endMemoDrag() {
+    clearMemoDropMarks();
+    Array.prototype.forEach.call(noteListEl.querySelectorAll(".note-item.dragging"), function (el) { el.classList.remove("dragging"); });
+    document.body.classList.remove("memo-dragging");
+    dragMemoId = "";
+    if (pendingListRender) { pendingListRender = false; setTimeout(renderList, 0); }   // 드래그 중에 밀어 둔 목록 다시 그리기
+  }
+  function reorderMemo(dragId, targetId, zone) {
+    return queueOrder(async function () {
+      if (!memoDragAllowed()) return false;
+      var plan = memoDropPlan(dragId, targetId, zone);
+      if (!plan) return false;
+      if (!plan.changed) return true;             // 제자리면 저장하지 않는다
+      var prev = state.memoOrder.slice();
+      state.memoOrder = cleanMemoOrder(plan.order);
+      state.orderTouchedAt = Date.now();
+      renderList();
+      var ok = await saveMemoOrder();
+      if (!ok) {
+        state.memoOrder = prev;
+        renderList();
+        toast("메모 순서를 저장하지 못했어요", "warn"); return false;
+      }
+      broadcastChange("order");
+      saveCache();
+      toast("메모 순서를 바꿨어요");
+      return true;
+    });
+  }
   function renameFolder(id, name) {
     return queueFolder(async function () {
       name = String(name || "").trim().replace(/\s+/g, " ").slice(0, 30);
@@ -2932,6 +3101,7 @@
         state.pin = pin;
         try { localStorage.setItem(PIN_KEY, pin); } catch (e) {}
         state.memos = []; state.folders = []; state.folderRowId = ""; state.selectedId = "";
+        state.memoOrder = []; state.orderRowId = "";
         applyRemote(d, Date.now());
         showApp();
         pickInitial();
@@ -3082,6 +3252,65 @@
     e.preventDefault();
     selectMemo(it.getAttribute("data-id"));
   });
+  // 메모 드래그 앤 드롭(PC 마우스) — 같은 고정 그룹 안에서 순서 바꾸기
+  noteListEl.addEventListener("dragstart", function (e) {
+    var row = e.target && e.target.closest ? e.target.closest(".note-item") : null;
+    if (!row || !memoDragAllowed()) { e.preventDefault(); return; }
+    var mid = row.getAttribute("data-id") || "";
+    var mm = memoById(mid);
+    if (!mid || !mm || isTrash(mm)) { e.preventDefault(); return; }
+    dragMemoId = mid;
+    try {
+      e.dataTransfer.effectAllowed = "move";
+      e.dataTransfer.setData("application/x-memo-id", mid);
+      e.dataTransfer.setData("text/plain", mid);
+    } catch (err) {}
+    clearMemoDropMarks();
+    row.classList.add("dragging");
+    document.body.classList.add("memo-dragging");
+  });
+  noteListEl.addEventListener("dragover", function (e) {
+    if (!dragMemoId) return;
+    var row = e.target && e.target.closest ? e.target.closest(".note-item") : null;
+    if (!row) { clearMemoDropMarks(); return; }
+    var targetId = row.getAttribute("data-id") || "";
+    var zone = memoDragZone(row, e.clientY);
+    if (!memoDropPlan(dragMemoId, targetId, zone)) {
+      clearMemoDropMarks();
+      try { e.dataTransfer.dropEffect = "none"; } catch (err) {}
+      return;
+    }
+    e.preventDefault();
+    try { e.dataTransfer.dropEffect = "move"; } catch (err2) {}
+    if (!row.classList.contains("drop-" + zone)) {
+      clearMemoDropMarks();
+      row.classList.add("drop-" + zone);
+    }
+  });
+  noteListEl.addEventListener("dragleave", function (e) {
+    if (!dragMemoId) return;
+    var row = e.target && e.target.closest ? e.target.closest(".note-item") : null;
+    var to = e.relatedTarget;
+    if (row && to && row.contains(to)) return;
+    if (to && noteListEl.contains(to)) {
+      if (row) row.classList.remove(MEMO_DROP_CLASSES[0], MEMO_DROP_CLASSES[1]);
+      return;
+    }
+    clearMemoDropMarks();
+  });
+  noteListEl.addEventListener("drop", function (e) {
+    if (!dragMemoId) return;
+    var row = e.target && e.target.closest ? e.target.closest(".note-item") : null;
+    if (!row) { endMemoDrag(); return; }
+    e.preventDefault();
+    e.stopPropagation();
+    var dragId = dragMemoId;
+    var targetId = row.getAttribute("data-id") || "";
+    var zone = memoDragZone(row, e.clientY);
+    endMemoDrag();
+    reorderMemo(dragId, targetId, zone);
+  });
+  noteListEl.addEventListener("dragend", function () { endMemoDrag(); });
   searchInput.addEventListener("input", function () { state.q = this.value; renderList(); });
   searchInput.addEventListener("keydown", function (e) { if (e.key === "Escape") { this.value = ""; state.q = ""; renderList(); } });
   searchClear.addEventListener("click", function () {

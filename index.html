@@ -1076,7 +1076,8 @@
       var q = String(x.question || "").replace(/^\s+/, "");
       return q.indexOf("[[TALK1]]") < 0 && q.indexOf("[[BOX1]]") < 0 &&
         q.indexOf("[[NEWS1]]") < 0 && q.indexOf("[[LUNA1]]") < 0 &&
-        q.indexOf("[[MEMO1]]") < 0 && q.indexOf("[[MEMOF1]]") < 0 && !moved[x.id];
+        q.indexOf("[[MEMO1]]") < 0 && q.indexOf("[[MEMOF1]]") < 0 &&
+        q.indexOf("[[MEMOO1]]") < 0 && !moved[x.id];
     });
     var keep = {};
     for (var i = 0; i < items.length; i++) {
