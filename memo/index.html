@@ -267,6 +267,15 @@
   @media (prefers-color-scheme: dark){
     :root:not([data-theme="light"]) #editor a[href]{color:#7AA7FF}
   }
+  /* 이미지 (v18) — 본문에 들어간 <img class="memo-img">, 누르면 크게 보기/삭제 */
+  #editor img.memo-img,.preview img.memo-img{display:block;max-width:100%;height:auto;margin:10px 0;border-radius:10px;border:1px solid var(--line-soft);background:#fff;cursor:zoom-in}
+  #editor img.memo-img{-webkit-user-select:none;user-select:none}
+  .preview img.memo-img{cursor:zoom-in}
+  :root[data-theme="dark"] #editor img.memo-img,:root[data-theme="dark"] .preview img.memo-img{border-color:#3A4047}
+  @media (prefers-color-scheme: dark){
+    :root:not([data-theme="light"]) #editor img.memo-img,
+    :root:not([data-theme="light"]) .preview img.memo-img{border-color:#3A4047}
+  }
   #editor:empty::before{content:attr(data-placeholder);color:var(--faint);pointer-events:none}
   #editor span[style*="background-color"]:not([style*="transparent"]){color:#22272E}
   :root[data-theme="dark"] #editor span[style*="background-color"]:not([style*="transparent"]),
@@ -329,6 +338,16 @@
   #toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,16px);z-index:95;background:var(--toast);color:var(--toast-ink);padding:10px 16px;border-radius:8px;font-size:13.5px;font-weight:500;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;max-width:90vw;text-align:center}
   #toast.show{opacity:1;transform:translate(-50%,0)}
   #toast.warn{background:var(--danger);color:#fff}
+
+  /* 이미지 크게 보기 (v18) — 사진을 누르면 열리고, 삭제는 두 번 눌러 확인 */
+  #imgView{position:fixed;inset:0;z-index:96;background:rgba(12,15,19,.9);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:16px;padding-bottom:calc(16px + env(safe-area-inset-bottom))}
+  #imgViewImg{max-width:100%;max-height:calc(100vh - 140px);max-height:calc(100dvh - 140px);border-radius:12px;background:#fff;box-shadow:0 16px 48px rgba(0,0,0,.5);object-fit:contain}
+  .img-view-bar{display:flex;gap:10px;flex:0 0 auto}
+  .img-view-bar button{height:44px;min-width:92px;padding:0 18px;border-radius:10px;background:rgba(255,255,255,.16);color:#fff;font-size:14.5px;font-weight:600}
+  .img-view-bar button:hover{background:rgba(255,255,255,.26)}
+  .img-view-bar button.danger{background:rgba(240,115,108,.28);color:#FFD9D6}
+  .img-view-bar button.danger:hover{background:rgba(240,115,108,.42)}
+  .img-view-bar button.danger.armed{background:#E0574F;color:#fff}
 
   #drawerBg{display:none}
 
@@ -618,6 +637,9 @@
         <button class="fmt-btn" id="fTgl" type="button" title="토글 블록 (줄 맨 앞에 '> ' 입력)" aria-label="토글 블록" aria-pressed="false">
           <span class="tgl-ic" aria-hidden="true">▸</span><span>토글</span>
         </button>
+        <button class="fmt-btn" id="fImg" type="button" title="이미지 추가 (사진을 붙여넣어도 돼요)" aria-label="이미지 추가">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2.6"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="m21 15.5-4.55-4.55a1.5 1.5 0 0 0-2.12 0L5 20.2"/></svg>
+        </button>
         <button class="fmt-btn" id="fIndent" type="button" title="들여쓰기 (Tab)" aria-label="들여쓰기" disabled>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 6.5h9M11 12h9M11 17.5h9"/><path d="m4 8.5 3.5 3.5L4 15.5"/></svg>
         </button>
@@ -716,6 +738,14 @@
       <div id="fsParentList"></div>
     </div>
   </div>
+  <div id="imgView" role="dialog" aria-modal="true" aria-label="이미지 크게 보기" hidden>
+    <img id="imgViewImg" alt="확대한 이미지">
+    <div class="img-view-bar">
+      <button id="imgViewDel" class="danger" type="button">삭제</button>
+      <button id="imgViewClose" type="button">닫기</button>
+    </div>
+  </div>
+  <input type="file" id="imgFile" accept="image/*" multiple hidden>
   <div id="toast" role="status" aria-live="polite"></div>
 </div>
 
@@ -747,12 +777,29 @@
   /* HTML 화이트리스트 (저장 전·읽을 때 모두 적용) */
   var ALLOWED = { B: 1, STRONG: 1, U: 1, BR: 1, DIV: 1, P: 1, SPAN: 1, HR: 1, UL: 1, LI: 1, A: 1, DETAILS: 1, SUMMARY: 1 };
   var DROP = {
-    SCRIPT: 1, STYLE: 1, IFRAME: 1, OBJECT: 1, EMBED: 1, IMG: 1, SVG: 1, MATH: 1, LINK: 1, META: 1,
+    SCRIPT: 1, STYLE: 1, IFRAME: 1, OBJECT: 1, EMBED: 1, SVG: 1, MATH: 1, LINK: 1, META: 1,
     BASE: 1, FORM: 1, INPUT: 1, BUTTON: 1, TEXTAREA: 1, SELECT: 1, OPTION: 1, VIDEO: 1, AUDIO: 1,
     SOURCE: 1, TRACK: 1, CANVAS: 1, TEMPLATE: 1, NOSCRIPT: 1, TITLE: 1, HEAD: 1
   };
   var COLOR_RE = /^(#[0-9a-fA-F]{3,8}|rgba?\(\s*\d{1,3}\s*,\s*\d{1,3}\s*,\s*\d{1,3}(\s*,\s*(0|1|0?\.\d+|\d+%))?\s*\)|inherit|transparent|currentcolor|[a-zA-Z]{3,20})$/;
-  var REAL_TAG_RE = /<(div|p|br|span|b|strong|u|hr|ul|li|a|details|summary)[\s>\/]/i;
+  var REAL_TAG_RE = /<(div|p|br|span|b|strong|u|hr|ul|li|a|details|summary|img)[\s>\/]/i;
+  /* 이미지 주소 — 메모에 넣는 사진은 본문에 박혀 있는 data:image(base64)뿐이다.
+     svg+xml 은 스크립트가 들어갈 수 있어 뺀다. https 주소는 읽기만 허용(다른 곳에서 붙인 이미지). */
+  var IMG_DATA_RE = /^data:image\/(png|jpeg|jpg|webp|gif);base64,[A-Za-z0-9+/=]+$/i;
+  function safeImageSrc(s) {
+    s = String(s == null ? "" : s).trim();
+    if (IMG_DATA_RE.test(s)) return s;
+    if (/^https?:\/\/[^\s<>"']+$/i.test(s)) return s;
+    return null;
+  }
+  /* 메모 한 칸(question) 글자 수 한도 — Apps Script Qna.gs 의 QNA_MAX_TEXT 와 같은 값.
+     이미지는 본문 안에 data URL(base64)로 들어가므로, 이 한도 안에 들어오도록 남은 자리를 계산해 압축한다. */
+  var MEMO_CHAR_LIMIT = 45000;
+  var MEMO_CHAR_SOFT = 44600;          // 이미지를 넣은 뒤에도 타이핑할 여유(약 400자)를 남긴다
+  var IMG_MIN_BUDGET = 3000;           // 남은 자리가 이보다 적으면 이미지를 넣지 않는다
+  var IMG_MARKUP_EXTRA = '<img class="memo-img" src="" alt="이미지">'.length;   // src 말고 붙는 태그 글자 수
+  var IMG_MAX_W = 1200;                // 사진 가로 최대(px)
+  var IMG_MAX_H = 1600;                // 사진 세로 최대(px) — 길쭉한 폰 캡처도 이 안에서 시작
   /* URL 자동 링크: http:// · https:// 만 허용(대소문자 무시). 한글 문장부호(、。·「」 등)는 URL 로 먹지 않는다 */
   var URL_RE_SRC = "\\bhttps?:\\/\\/[^\\s<>\"'\\u3000-\\u303f]+";
   function safeHref(h) {
@@ -1054,6 +1101,20 @@
               na.parentNode.removeChild(na);
             }
           }
+        } else if (tag === "IMG") {
+          /* 이미지 (v18) — data:image(base64) 또는 https 주소만 남긴다.
+             속성은 class·src·alt 만, 고정 순서로 다시 붙여 저장된 HTML 과 정확히 같은 모양이 되게 한다.
+             onerror·id·style 등 나머지 속성은 모두 버린다. */
+          var isrc = safeImageSrc(n.getAttribute("src"));
+          if (!isrc) {
+            parent.removeChild(n);
+          } else {
+            var ialt = String(n.getAttribute("alt") || "").replace(/[\r\n\t]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 80) || "이미지";
+            while (n.attributes.length) n.removeAttribute(n.attributes[0].name);
+            n.setAttribute("class", "memo-img");
+            n.setAttribute("src", isrc);
+            n.setAttribute("alt", ialt);
+          }
         } else if (tag === "FONT") {
           var col = String(n.getAttribute("color") || "").trim();
           var sp = doc.createElement("span");
@@ -1181,6 +1242,7 @@
         else if (c.nodeType === 1) {
           var t = c.tagName;
           if (t === "BR") { s += "\n"; continue; }
+          if (t === "IMG") { s += "[이미지]"; continue; }   // 이미지도 글자로 센다(이미지만 있는 메모가 빈 메모로 버려지지 않게)
           if (t === "HR") {
             if (s && s.charAt(s.length - 1) !== "\n") s += "\n";
             s += "---\n";
@@ -1793,6 +1855,13 @@
     var safeHtml = sanitizeHtml(htmlAtStart);      // 서버로 보내기 전에 반드시 정제
     var metaAtStart = JSON.stringify(m.meta);       // 본문과 함께 meta(삭제·고정·폴더) 변경도 감지
     var payload = memoQuestion(m, safeHtml);
+    // 시트 한 칸 한도(45,000자 — Qna.gs QNA_MAX_TEXT)를 넘으면 서버가 거절하므로 보내지 않는다.
+    // (긴 POST 는 응답을 읽을 수 없어 성공으로 보이기 쉬움 → 여기서 먼저 막고 까닭을 보여 준다)
+    if (payload.length > MEMO_CHAR_LIMIT) {
+      m._saving = false;
+      if (state.selectedId === m.id) setSaveState("err", "너무 길어요 · 이미지나 글을 줄여 주세요 (" + payload.length.toLocaleString() + " / 45,000자)");
+      return;
+    }
     try {
       if (isTmp(m)) {
         if (!plainOf(m).trim()) {
@@ -2180,6 +2249,294 @@
     $("palColor").hidden = true;
     $("palHilite").hidden = true;
     editorPaneEl.classList.remove("fmt-pop");
+  }
+
+  /* ── 이미지 추가 (v18) ─────────────────────────
+     메모 본문(pc_qna.question) 안에 <img class="memo-img" src="data:image/…;base64,…" alt="이미지"> 로 들어간다.
+     Apps Script qna_update/qna_add 는 question 이 QNA_MAX_TEXT(45,000자) 를 넘으면 거절하므로,
+     남은 글자 수를 계산해 canvas 로 줄이고(가로 최대 1200px·세로 최대 1600px 에서 시작) WebP/JPEG 로 압축해
+     한도 안에 들어오게 한다. 이미지 1장은 내용에 따라 보통 가로 400~1000px · 10~30KB 로 줄어든다. */
+  var imgViewEl = $("imgView"), imgViewImgEl = $("imgViewImg"), imgViewTarget = null, imgViewDelTimer = 0, imgPickRange = null;
+  var __imgFmt = null;
+
+  function imageFormat() {
+    if (__imgFmt) return __imgFmt;
+    __imgFmt = "image/jpeg";
+    try {
+      var c = document.createElement("canvas");
+      c.width = 2; c.height = 2;
+      if (c.toDataURL("image/webp", 0.8).indexOf("data:image/webp") === 0) __imgFmt = "image/webp";
+    } catch (e) { __imgFmt = "image/jpeg"; }
+    return __imgFmt;
+  }
+
+  /* 사진 파일 → maxChars 이하의 data URL. 한도가 빡빡하면 품질(0.82→0.46)을 먼저 낮추고,
+     그래도 크면 가로·세로를 15%씩 줄인다. 끝까지 안 들어가면 TOO_BIG 로 거절. */
+  function compressImageToBudget(file, maxChars) {
+    return new Promise(function (resolve, reject) {
+      if (!file || !/^image\//.test(file.type || "")) { reject(new Error("NOT_IMAGE")); return; }
+      var url = URL.createObjectURL(file);
+      var fmt = imageFormat();
+      var img = new Image();
+      img.onload = function () {
+        try {
+          var w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
+          if (!w || !h) throw new Error("BAD_IMAGE");
+          var scale = Math.min(1, IMG_MAX_W / w, IMG_MAX_H / h);
+          var cw = Math.max(1, Math.round(w * scale)), ch = Math.max(1, Math.round(h * scale));
+          var canvas = document.createElement("canvas");
+          var ctx = canvas.getContext("2d");
+          var quality = 0.82, data = "";
+          for (var pass = 0; pass < 80; pass++) {
+            canvas.width = cw; canvas.height = ch;
+            ctx.clearRect(0, 0, cw, ch);
+            ctx.fillStyle = "#ffffff";      // 투명 PNG 도 흰 바탕으로(JPEG)
+            ctx.fillRect(0, 0, cw, ch);
+            ctx.drawImage(img, 0, 0, cw, ch);
+            data = canvas.toDataURL(fmt, quality);
+            if (data.length <= maxChars) break;
+            if (quality > 0.46) { quality -= 0.06; }
+            else {
+              if (Math.max(cw, ch) <= 160) { data = ""; break; }
+              cw = Math.max(1, Math.round(cw * 0.85));
+              ch = Math.max(1, Math.round(ch * 0.85));
+              quality = 0.6;
+            }
+          }
+          URL.revokeObjectURL(url);
+          if (!data || data.length > maxChars) { reject(new Error("TOO_BIG")); return; }
+          resolve(data);
+        } catch (e) { URL.revokeObjectURL(url); reject(e); }
+      };
+      img.onerror = function () { URL.revokeObjectURL(url); reject(new Error("LOAD_FAIL")); };
+      img.src = url;
+    });
+  }
+
+  function snapshotEditorRange() {
+    try {
+      var sel = window.getSelection();
+      if (!sel || !sel.rangeCount) return null;
+      var r = sel.getRangeAt(0);
+      if (!r || !editor.contains(r.commonAncestorContainer)) return null;
+      return r.cloneRange();
+    } catch (e) { return null; }
+  }
+  function placeCaretAfter(node) {
+    try {
+      var r = document.createRange();
+      r.setStartAfter(node); r.collapse(true);
+      var sel = window.getSelection();
+      sel.removeAllRanges(); sel.addRange(r);
+    } catch (e) {}
+  }
+  /* 블록 안에서 캐럿 뒤에 남은 내용이 없는지(줄 끝인지) */
+  function caretAtBlockEnd(block, r) {
+    try {
+      var after = document.createRange();
+      after.selectNodeContents(block);
+      after.setStart(r.endContainer, r.endOffset);
+      var frag = after.cloneContents();
+      if (String(frag.textContent || "").replace(/[\u200b\u00a0\s]/g, "").length) return false;
+      if (frag.querySelector("img,hr")) return false;
+      return true;
+    } catch (e) { return true; }
+  }
+  function blockIsBlank(block) {
+    if (String(block.textContent || "").replace(/[\u200b\u00a0\s]/g, "").length) return false;
+    if (block.querySelector && block.querySelector("img,hr")) return false;
+    return true;
+  }
+  /* sanitize 결과와 똑같은 모양(class → src → alt 순서)으로 만든다 */
+  function buildMemoImg(src) {
+    var img = document.createElement("img");
+    img.setAttribute("class", "memo-img");
+    img.setAttribute("src", src);
+    img.setAttribute("alt", "이미지");
+    return img;
+  }
+  function insertMemoImg(img, savedRange) {
+    try { editor.focus(); } catch (e) {}
+    var r = savedRange && savedRange.startContainer && editor.contains(savedRange.startContainer) ? savedRange : null;
+    if (r) {
+      try {
+        var sel = window.getSelection();
+        sel.removeAllRanges(); sel.addRange(r);
+        r = sel.getRangeAt(0);
+      } catch (e) { r = null; }
+    }
+    if (r) {
+      // 링크·체크박스 표시 안이면 그 바깥으로
+      try {
+        var anc = r.startContainer.nodeType === 3 ? r.startContainer.parentNode : r.startContainer;
+        var aEl = anc && anc.closest ? anc.closest("a") : null;
+        if (aEl && editor.contains(aEl)) { r.setStartAfter(aEl); r.collapse(true); }
+        anc = r.startContainer.nodeType === 3 ? r.startContainer.parentNode : r.startContainer;
+        var ckEl = anc && anc.closest ? anc.closest(".chk") : null;
+        if (ckEl && editor.contains(ckEl)) { r.setStartAfter(ckEl); r.collapse(true); }
+      } catch (e) {}
+    }
+    if (!r) {
+      // 선택이 없으면 맨 아래에 이미지 줄을 붙이고 새 빈 줄에 커서
+      var d = document.createElement("div");
+      d.appendChild(img);
+      editor.appendChild(d);
+      var tail = document.createElement("div");
+      tail.appendChild(document.createElement("br"));
+      editor.appendChild(tail);
+      placeCaretIn(tail, true);
+      return;
+    }
+    var block = topBlockOf(r.startContainer);
+    if (block && !isChkBlock(block)) {
+      var bp = block.parentNode;
+      if (caretAtBlockEnd(block, r)) {
+        // 줄 끝 — 그 블록 끝에 이미지를 붙이고 바로 아래 새 빈 줄에 커서
+        if (blockIsBlank(block)) block.innerHTML = "";
+        block.appendChild(img);
+        var next = document.createElement("div");
+        next.appendChild(document.createElement("br"));
+        if (block.nextSibling) bp.insertBefore(next, block.nextSibling); else bp.appendChild(next);
+        placeCaretIn(next, true);
+        return;
+      }
+      // 문장 중간 — 그 자리에 인라인으로 끼워 넣는다
+      try { r.deleteContents(); r.insertNode(img); placeCaretAfter(img); } catch (e) {}
+      return;
+    }
+    // 목록 항목·토글 제목·체크리스트 줄 등 — 커서 자리에 바로 넣는다
+    if (!block && (r.startContainer === editor || blockParentOf(r.startContainer) === editor)) {
+      // 에디터 맨 바깥(빈 새 메모 등) — 이미지 줄을 만든 뒤 새 빈 줄에 커서
+      var rootDiv = document.createElement("div");
+      rootDiv.appendChild(img);
+      var rootNext = document.createElement("div");
+      rootNext.appendChild(document.createElement("br"));
+      var refNode = r.startContainer === editor ? (editor.childNodes[r.startOffset] || null) : null;
+      if (refNode) { editor.insertBefore(rootDiv, refNode); editor.insertBefore(rootNext, refNode); }
+      else { editor.appendChild(rootDiv); editor.appendChild(rootNext); }
+      placeCaretIn(rootNext, true);
+      return;
+    }
+    try { r.deleteContents(); r.insertNode(img); placeCaretAfter(img); } catch (e) {}
+  }
+
+  function findClipboardImages(cd) {
+    var out = [];
+    if (!cd) return out;
+    var items = cd.items || [];
+    for (var i = 0; i < items.length; i++) {
+      if (items[i].kind === "file" && /^image\//.test(items[i].type || "")) {
+        var f = items[i].getAsFile();
+        if (f) out.push(f);
+      }
+    }
+    if (!out.length) {
+      var fs = cd.files || [];
+      for (var j = 0; j < fs.length; j++) if (/^image\//.test(fs[j].type || "")) out.push(fs[j]);
+    }
+    return out;
+  }
+
+  async function addImageFiles(files, savedRange) {
+    var m = currentMemo();
+    if (!m || isTrash(m)) { toast("메모를 연 다음 이미지를 넣어 주세요", "warn"); return; }
+    var list = [];
+    for (var i = 0; i < files.length; i++) if (files[i] && /^image\//.test(files[i].type || "")) list.push(files[i]);
+    if (!list.length) { toast("이미지 파일만 넣을 수 있어요", "warn"); return; }
+    var range = savedRange || null;
+    var added = 0, skipped = 0, reasons = {};
+    for (var j = 0; j < list.length; j++) {
+      var cur = currentMemo();
+      if (!cur || cur.id !== m.id) break;      // 그사이 다른 메모로 옮겼으면 멈춘다
+      var curLen = memoQuestion(m, sanitizeHtml(editor.innerHTML)).length;
+      // 한 번에 여러 장을 넣으면 남은 자리를 남은 장수만큼 나눠 쓴다(한 장씩 넣으면 남은 자리 전부)
+      var leftCount = list.length - j;
+      var budget = Math.floor((MEMO_CHAR_SOFT - curLen - IMG_MARKUP_EXTRA - 1) / leftCount);
+      if (budget < IMG_MIN_BUDGET) { skipped++; reasons.small = 1; continue; }
+      setSaveState("busy", "이미지 준비 중…");
+      var dataUrl = "";
+      try { dataUrl = await compressImageToBudget(list[j], budget); }
+      catch (e) { skipped++; reasons[(e && e.message) || "FAIL"] = 1; continue; }
+      if (!dataUrl) { skipped++; continue; }
+      var imgEl = buildMemoImg(dataUrl);
+      insertMemoImg(imgEl, range);
+      wrapEditorLeadingBlock();
+      range = snapshotEditorRange();          // 다음 장은 방금 넣은 이미지 바로 뒤에
+      commitEditorChange(m);
+      added++;
+    }
+    if (added) {
+      var total = memoQuestion(m, sanitizeHtml(editor.innerHTML)).length;
+      var left = MEMO_CHAR_LIMIT - total;
+      if (skipped) toast("이미지 " + added + "장을 넣었어요 · 자리가 부족해 " + skipped + "장은 못 넣었어요", "warn");
+      else if (left < 5000) toast("이미지 " + added + "장을 넣었어요 · 메모가 거의 찼어요(남은 자리 " + left.toLocaleString() + "자)", "warn");
+      else toast("이미지 " + added + "장을 넣었어요");
+    } else {
+      if (skipped) {
+        if (reasons.small) toast("메모에 남은 자리가 부족해 이미지를 넣지 못했어요 (한도 45,000자) · 새 메모에 넣어 주세요", "warn");
+        else if (reasons.TOO_BIG) toast("이미지를 한도(45,000자) 안까지 줄이지 못했어요 · 더 작은 사진으로 시도해 주세요", "warn");
+        else toast("이 사진은 열 수 없어요 · JPG/PNG로 다시 시도해 주세요", "warn");
+      }
+      if (state.selectedId === m.id) setSaveState("", savedLabel(m));
+    }
+    try { editor.focus(); } catch (e) {}
+  }
+
+  /* ── 이미지 크게 보기 / 삭제 ── */
+  function resetImgViewDel() {
+    clearTimeout(imgViewDelTimer);
+    var b = $("imgViewDel");
+    if (!b) return;
+    b.classList.remove("armed");
+    b.textContent = "삭제";
+  }
+  function openImgView(el) {
+    var src = el && el.getAttribute ? el.getAttribute("src") : "";
+    if (!src) return;
+    imgViewTarget = el;
+    imgViewImgEl.src = src;
+    resetImgViewDel();
+    imgViewEl.hidden = false;
+  }
+  function closeImgView() {
+    if (imgViewEl.hidden) return;
+    imgViewEl.hidden = true;
+    try { imgViewImgEl.removeAttribute("src"); } catch (e) {}
+    imgViewTarget = null;
+    resetImgViewDel();
+  }
+  function deleteImgViewTarget() {
+    var target = imgViewTarget;
+    var m = currentMemo();
+    closeImgView();
+    if (!target || !m || isTrash(m)) return;
+    if (editor.contains(target)) {
+      var block = target.parentNode;
+      if (block && block.removeChild) block.removeChild(target);
+      if (block && block !== editor && (block.tagName === "DIV" || block.tagName === "P") && blockIsBlank(block)) block.innerHTML = "<br>";
+      commitEditorChange(m);
+    } else {
+      // 미리보기에서 삭제한 경우 — 본문 HTML 에서 같은 이미지를 찾아 뺀다
+      var src = target.getAttribute("src") || "";
+      var sb = sanitizedBox(m.body);
+      var imgs = sb.box.querySelectorAll("img.memo-img");
+      var hit = null;
+      for (var i = 0; i < imgs.length; i++) if (imgs[i].getAttribute("src") === src) { hit = imgs[i]; break; }
+      if (!hit) return;
+      var pb = hit.parentNode;
+      pb.removeChild(hit);
+      if (pb && pb !== sb.box && (pb.tagName === "DIV" || pb.tagName === "P") && blockIsBlank(pb)) pb.innerHTML = "<br>";
+      m.body = sanitizeHtml(sb.box.innerHTML);
+      m._plain = null;
+      editor.innerHTML = m.body;
+      markHrNodes(editor);
+      refreshToggles(editor);
+      touch(m);
+      renderList(); updateCounts();
+      if (state.preview) renderPreview();
+    }
+    toast("이미지를 삭제했어요");
+    try { editor.focus(); } catch (e) {}
   }
 
   /* ── 미리보기(마크다운 + 체크리스트) ─────────── */
@@ -2591,6 +2948,7 @@
   }, true);
   document.addEventListener("keydown", function (e) {
     if (e.key !== "Escape") return;
+    if (imgViewEl && !imgViewEl.hidden) { closeImgView(); return; }
     if (document.body.classList.contains("fsheet-open")) { closeFolderSheet(); return; }
     if (document.body.classList.contains("sheet-open")) { closeMemoSheet(); return; }
     if (!drawerIsOpen()) return;
@@ -3644,6 +4002,37 @@
   }
   $("fIndent").addEventListener("click", function () { listToolAction(indentLi); });
   $("fOutdent").addEventListener("click", function () { listToolAction(outdentLi); });
+  // 이미지 추가 (v18) — 툴바 사진 버튼 → 파일 고르기, 편집기에는 붙여넣기·끌어놓기도 된다
+  $("fImg").addEventListener("click", function () {
+    var m = currentMemo();
+    if (!m || isTrash(m)) return;
+    var inp = $("imgFile");
+    imgPickRange = snapshotEditorRange();
+    try { inp.value = ""; } catch (e) {}
+    inp.click();
+  });
+  $("imgFile").addEventListener("change", function () {
+    var files = Array.prototype.slice.call(this.files || []);
+    var r = imgPickRange;
+    imgPickRange = null;
+    try { this.value = ""; } catch (e) {}
+    if (!files.length) return;
+    addImageFiles(files, r || snapshotEditorRange());
+  });
+  // 이미지 크게 보기 — 닫기·배경 누르기·Esc, 삭제는 두 번 눌러 확인
+  $("imgViewClose").addEventListener("click", closeImgView);
+  $("imgViewDel").addEventListener("click", function () {
+    if (!imgViewTarget) return;
+    if (!this.classList.contains("armed")) {
+      this.classList.add("armed");
+      this.textContent = "정말 삭제할까요?";
+      clearTimeout(imgViewDelTimer);
+      imgViewDelTimer = setTimeout(resetImgViewDel, 3000);
+      return;
+    }
+    deleteImgViewTarget();
+  });
+  imgViewEl.addEventListener("click", function (e) { if (e.target === imgViewEl) closeImgView(); });
   $("btnColor").addEventListener("click", function () {
     var p = $("palColor"); var was = p.hidden;
     closePalettes(); p.hidden = !was;
@@ -4719,6 +5108,8 @@
   editor.addEventListener("paste", function (e) {
     e.preventDefault();
     var cd = e.clipboardData || window.clipboardData;
+    var pastedImgs = findClipboardImages(cd);
+    if (pastedImgs.length) { addImageFiles(pastedImgs, snapshotEditorRange()); return; }
     var text = cd ? cd.getData("text/plain") : "";
     if (text) {
       try { document.execCommand("insertText", false, text); } catch (err) {}
@@ -4726,12 +5117,30 @@
       handleEditorMutation();
     }
   });
-  editor.addEventListener("drop", function (e) { e.preventDefault(); });
-  // 네모 체크박스·토글 화살표 누르기 — 체크/해제 토글·접기/펼치기(커서·서식 바 유지)
+  editor.addEventListener("dragover", function (e) {
+    var ty = e.dataTransfer && e.dataTransfer.types;
+    if (ty && Array.prototype.indexOf.call(ty, "Files") >= 0) e.preventDefault();
+  });
+  editor.addEventListener("drop", function (e) {
+    e.preventDefault();
+    var dt = e.dataTransfer;
+    var dropped = dt && dt.files ? Array.prototype.slice.call(dt.files).filter(function (f) { return /^image\//.test(f.type || ""); }) : [];
+    if (!dropped.length) return;
+    // 놓은 자리에 커서를 두고 그 자리에 넣는다
+    try {
+      var rng = null;
+      if (document.caretRangeFromPoint) rng = document.caretRangeFromPoint(e.clientX, e.clientY);
+      else if (document.caretPositionFromPoint) { var cp = document.caretPositionFromPoint(e.clientX, e.clientY); if (cp) { rng = document.createRange(); rng.setStart(cp.offsetNode, cp.offset); rng.collapse(true); } }
+      if (rng && editor.contains(rng.startContainer)) { var sl = window.getSelection(); sl.removeAllRanges(); sl.addRange(rng); }
+    } catch (err) {}
+    addImageFiles(dropped, snapshotEditorRange());
+  });
+  // 네모 체크박스·토글 화살표·이미지 누르기 — 체크/해제 토글·접기/펼치기·이미지 크게 보기(커서·서식 바 유지)
   editor.addEventListener("mousedown", function (e) {
     var t = e.target;
     if (!t || !t.closest) return;
     if (t.closest("#editor .chk")) { e.preventDefault(); return; }
+    if (t.closest("#editor img.memo-img")) { e.preventDefault(); return; }
     var sumM = t.closest("#editor summary.tgl-h");
     if (sumM) {
       // summary 는 포커스를 받는 요소라 기본 동작을 두면 editor 가 blur(링크 변환 등)되고
@@ -4754,6 +5163,9 @@
     if (!m || isTrash(m)) return;
     var t = e.target;
     if (!t || !t.closest) return;
+    // 이미지 클릭 → 크게 보기(삭제 버튼 포함)
+    var imgHit = t.closest("#editor img.memo-img");
+    if (imgHit) { e.preventDefault(); openImgView(imgHit); return; }
     // 링크 클릭 → contenteditable 안에서도 새 탭으로 바로 열기
     var linkEl = t.closest("#editor a[href]");
     if (linkEl) {
@@ -4836,10 +5248,12 @@
     closePalettes();
   });
 
-  // 미리보기 체크박스
+  // 미리보기 체크박스 · 이미지 확대
   previewEl.addEventListener("click", function (e) {
     var cb = e.target.closest('input[type="checkbox"][data-ci]');
-    if (cb) { toggleChecklist(parseInt(cb.getAttribute("data-ci"), 10)); }
+    if (cb) { toggleChecklist(parseInt(cb.getAttribute("data-ci"), 10)); return; }
+    var im = e.target.closest("#preview img.memo-img");
+    if (im) { e.preventDefault(); openImgView(im); }
   });
 
   // 태그
