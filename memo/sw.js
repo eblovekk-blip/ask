@@ -1,7 +1,8 @@
 /* 메모 전용 경량 서비스워커 — /ask/memo/ 스코프 전용
  * 네트워크 우선, 오프라인일 때만 캐시 셸로 응답한다.
- * Apps Script API(script.google.com 등 외부 요청)는 절대 가로채거나 캐시하지 않는다. */
-const CACHE = "ask-memo-shell-v18";
+ * Apps Script API(script.google.com 등 외부 요청)는 절대 가로채거나 캐시하지 않는다.
+ * v19: HTML 문서(index.html) 요청은 HTTP 캐시를 건너뛰고 항상 서버에 다시 물어 최신 버전을 받는다. */
+const CACHE = "ask-memo-shell-v19";
 const SHELL = [
   "./",
   "./index.html",
@@ -41,10 +42,20 @@ self.addEventListener("fetch", (event) => {
   const scopePath = new URL("./", self.location.href).pathname;
   if (url.pathname.indexOf(scopePath) !== 0) return;
 
+  const isDoc = req.mode === "navigate" || url.pathname === scopePath ||
+    /\/index\.html$/.test(url.pathname) || /\/sw\.js$/.test(url.pathname);
+
   event.respondWith((async () => {
     const cache = await caches.open(CACHE);
     try {
-      const fresh = await fetch(req);
+      let fresh;
+      if (isDoc) {
+        // GitHub Pages HTTP 캐시(최대 10분)에 구버전 HTML 이 남지 않게 다시 확인한다
+        try { fresh = await fetch(req.url, { cache: "no-cache", credentials: "same-origin" }); }
+        catch (e1) { fresh = await fetch(req); }
+      } else {
+        fresh = await fetch(req);
+      }
       if (fresh && fresh.ok && fresh.type === "basic") {
         cache.put(req, fresh.clone()).catch(() => {});
       }

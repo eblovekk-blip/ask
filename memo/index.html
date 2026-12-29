@@ -7,6 +7,7 @@
 <meta http-equiv="Content-Language" content="ko">
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#3361CC">
+<meta name="app-version" content="ask-memo-shell-v19">
 <title>메모</title>
 <meta name="description" content="폰과 PC가 저절로 맞춰지는 가볍고 심플한 메모장">
 <link rel="manifest" href="manifest.json?v=3">
@@ -2271,13 +2272,29 @@
   }
 
   /* 사진 파일 → maxChars 이하의 data URL. 한도가 빡빡하면 품질(0.82→0.46)을 먼저 낮추고,
-     그래도 크면 가로·세로를 15%씩 줄인다. 끝까지 안 들어가면 TOO_BIG 로 거절. */
+     그래도 크면 가로·세로를 15%씩 줄인다. 끝까지 안 들어가면 TOO_BIG 로 거절.
+     (v19) 디코딩이 영영 끝나지 않아도 20초 뒤 LOAD_FAIL 로 끝나게 하고, 파일 타입이 비어 있어도 시도한다. */
   function compressImageToBudget(file, maxChars) {
     return new Promise(function (resolve, reject) {
-      if (!file || !/^image\//.test(file.type || "")) { reject(new Error("NOT_IMAGE")); return; }
-      var url = URL.createObjectURL(file);
+      if (!file || !file.size) { reject(new Error("NOT_IMAGE")); return; }
+      var url = "";
+      try { url = URL.createObjectURL(file); } catch (e) { reject(new Error("NOT_IMAGE")); return; }
       var fmt = imageFormat();
       var img = new Image();
+      var done = false;
+      var timer = setTimeout(function () {
+        if (done) return;
+        done = true;
+        try { URL.revokeObjectURL(url); } catch (e) {}
+        reject(new Error("LOAD_FAIL"));
+      }, 20000);
+      function finish(fn, arg) {
+        if (done) return;
+        done = true;
+        clearTimeout(timer);
+        try { URL.revokeObjectURL(url); } catch (e) {}
+        fn(arg);
+      }
       img.onload = function () {
         try {
           var w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
@@ -2286,6 +2303,7 @@
           var cw = Math.max(1, Math.round(w * scale)), ch = Math.max(1, Math.round(h * scale));
           var canvas = document.createElement("canvas");
           var ctx = canvas.getContext("2d");
+          if (!ctx) throw new Error("BAD_IMAGE");
           var quality = 0.82, data = "";
           for (var pass = 0; pass < 80; pass++) {
             canvas.width = cw; canvas.height = ch;
@@ -2303,12 +2321,11 @@
               quality = 0.6;
             }
           }
-          URL.revokeObjectURL(url);
-          if (!data || data.length > maxChars) { reject(new Error("TOO_BIG")); return; }
-          resolve(data);
-        } catch (e) { URL.revokeObjectURL(url); reject(e); }
+          if (!data || data.length > maxChars) { finish(reject, new Error("TOO_BIG")); return; }
+          finish(resolve, data);
+        } catch (e) { finish(reject, e && e.message ? e : new Error("BAD_IMAGE")); }
       };
-      img.onerror = function () { URL.revokeObjectURL(url); reject(new Error("LOAD_FAIL")); };
+      img.onerror = function () { finish(reject, new Error("LOAD_FAIL")); };
       img.src = url;
     });
   }
@@ -2420,50 +2437,195 @@
     try { r.deleteContents(); r.insertNode(img); placeCaretAfter(img); } catch (e) {}
   }
 
-  function findClipboardImages(cd) {
-    var out = [];
+  /* (v19) 클립보드에서 이미지 거두기 — PC(Win+Shift+S·캡처 도구·웹/카톡 이미지 복사)마다 모양이 달라서
+     kind:"file"(type 이 비거나 image/* 가 아닌 것도), cd.files, text/html 안의 <img src="data:image/…">·<img src="https://…">를
+     모두 읽는다. ⚠ clipboardData 는 paste 이벤트가 끝나면 비어 버리므로 반드시 이벤트 안에서 동기로 읽는다. */
+  function readClipboardPaste(cd) {
+    var out = { files: [], dataUrls: [], urls: [], text: "" };
     if (!cd) return out;
-    var items = cd.items || [];
-    for (var i = 0; i < items.length; i++) {
-      if (items[i].kind === "file" && /^image\//.test(items[i].type || "")) {
-        var f = items[i].getAsFile();
-        if (f) out.push(f);
-      }
+    var seen = {};
+    function addFile(f) {
+      if (!f || !f.size) return;
+      var key = [f.name || "", f.size, f.type || ""].join("|");   // lastModified 는 항목마다 몇 ms 다를 수 있어 뺀다
+      if (seen[key]) return;      // items 의 getAsFile() 과 files[] 는 같은 파일의 다른 객체일 수 있다
+      seen[key] = 1;
+      out.files.push(f);
     }
-    if (!out.length) {
+    try {
+      var items = cd.items || [];
+      for (var i = 0; i < items.length; i++) {
+        var it = items[i];
+        if (!it || it.kind !== "file") continue;
+        var f = null;
+        try { f = it.getAsFile(); } catch (e) { f = null; }
+        addFile(f);
+      }
+    } catch (e) {}
+    try {
       var fs = cd.files || [];
-      for (var j = 0; j < fs.length; j++) if (/^image\//.test(fs[j].type || "")) out.push(fs[j]);
+      for (var j = 0; j < fs.length; j++) addFile(fs[j]);
+    } catch (e) {}
+    try { out.text = cd.getData("text/plain") || ""; } catch (e) { out.text = ""; }
+    var html = "";
+    try { html = cd.getData("text/html") || ""; } catch (e) { html = ""; }
+    if (html && /<img/i.test(html)) {
+      try {
+        var doc = inertDoc();
+        var box = doc.createElement("div");
+        box.innerHTML = html;
+        var imgs = box.querySelectorAll("img");
+        for (var k = 0; k < imgs.length; k++) {
+          var src = String(imgs[k].getAttribute("src") || "").trim();
+          if (!src) continue;
+          if (IMG_DATA_RE.test(src)) { if (out.dataUrls.indexOf(src) < 0) out.dataUrls.push(src); }
+          else if (/^https?:\/\/[^\s<>"']+$/i.test(src)) { if (out.urls.indexOf(src) < 0) out.urls.push(src); }
+        }
+      } catch (e) {}
     }
     return out;
+  }
+
+  function imageTypeByName(name) {
+    var n = String(name || "").toLowerCase();
+    if (/\.png$/.test(n)) return "image/png";
+    if (/\.(jpe?g)$/.test(n)) return "image/jpeg";
+    if (/\.webp$/.test(n)) return "image/webp";
+    if (/\.gif$/.test(n)) return "image/gif";
+    if (/\.bmp$/.test(n)) return "image/bmp";
+    if (/\.avif$/.test(n)) return "image/avif";
+    return "";
+  }
+  function sniffImageType(blob) {
+    return blob.slice(0, 16).arrayBuffer().then(function (buf) {
+      var b = new Uint8Array(buf);
+      if (b.length >= 8 && b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4E && b[3] === 0x47) return "image/png";
+      if (b.length >= 3 && b[0] === 0xFF && b[1] === 0xD8 && b[2] === 0xFF) return "image/jpeg";
+      if (b.length >= 4 && b[0] === 0x47 && b[1] === 0x49 && b[2] === 0x46) return "image/gif";
+      if (b.length >= 12 && b[0] === 0x52 && b[1] === 0x49 && b[2] === 0x46 && b[3] === 0x46 && b[8] === 0x57 && b[9] === 0x45 && b[10] === 0x42 && b[11] === 0x50) return "image/webp";
+      if (b.length >= 2 && b[0] === 0x42 && b[1] === 0x4D) return "image/bmp";
+      return "";
+    }).catch(function () { return ""; });
+  }
+  /* type 이 빈 파일·이상한 type 파일도 실제 내용(매직 바이트)·확장자로 이미지 타입을 붙여 돌려준다. svg 는 뺀다. */
+  function asImageFile(f) {
+    if (!f) return Promise.resolve(null);
+    var ty = String(f.type || "").toLowerCase().trim();
+    if (/^image\//.test(ty)) {
+      if (ty.indexOf("svg") >= 0) return Promise.resolve(null);
+      return Promise.resolve(f);
+    }
+    if (!f.size) return Promise.resolve(null);
+    return sniffImageType(f).then(function (sn) {
+      if (sn) {
+        try { return new File([f], String(f.name || ("pasted." + sn.split("/")[1])), { type: sn }); }
+        catch (e) { try { return new Blob([f], { type: sn }); } catch (e2) { return null; } }
+      }
+      var byName = imageTypeByName(f.name);
+      if (byName) { try { return new File([f], f.name, { type: byName }); } catch (e) { return null; } }
+      return null;
+    });
+  }
+  function dataUrlToFile(src) {
+    try {
+      var m = /^data:image\/(png|jpeg|jpg|webp|gif);base64,(.+)$/i.exec(String(src || ""));
+      if (!m) return null;
+      var bin = atob(m[2]);
+      var len = bin.length, u8 = new Uint8Array(len);
+      for (var i = 0; i < len; i++) u8[i] = bin.charCodeAt(i);
+      var sub = m[1].toLowerCase();
+      if (sub === "jpg") sub = "jpeg";
+      var ty = "image/" + sub;
+      return new File([u8], "pasted." + (sub === "jpeg" ? "jpg" : sub), { type: ty });
+    } catch (e) { return null; }
+  }
+  /* text/html 로만 이미지가 온 경우(웹·앱에서 이미지 복사) — data:image 는 압축 파이프라인으로,
+     https 주소는 이미지 주소 그대로 본문에 넣는다(sanitize 규칙: https 만 허용). */
+  function addRemoteImageUrls(urls, savedRange) {
+    var m = currentMemo();
+    if (!m || isTrash(m)) { toast("휴지통 메모에는 이미지를 넣을 수 없어요", "warn"); return; }
+    var list = [];
+    for (var i = 0; i < urls.length && list.length < 10; i++) {
+      var s = safeImageSrc(urls[i]);
+      if (s && /^https?:\/\//i.test(s) && list.indexOf(s) < 0) list.push(s);
+    }
+    if (!list.length) { toast("이미지 주소를 읽지 못했어요 · JPG/PNG로 다시 시도해 주세요", "warn"); return; }
+    var range = savedRange || null;
+    var added = 0;
+    for (var j = 0; j < list.length; j++) {
+      try {
+        insertMemoImg(buildMemoImg(list[j]), range);
+        wrapEditorLeadingBlock();
+        range = snapshotEditorRange();
+        commitEditorChange(m);
+        added++;
+      } catch (e) {} 
+    }
+    if (added) toast("이미지 " + added + "장을 넣었어요");
+    else toast("이미지를 넣지 못했어요 · 다시 시도해 주세요", "warn");
+  }
+  /* 클립보드에서 거둔 이미지(파일·data URL·https 주소)를 한 길로 처리한다. */
+  async function handleClipboardPasteImages(got, savedRange) {
+    var m = currentMemo();
+    if (!m || isTrash(m)) { toast("휴지통 메모에는 이미지를 넣을 수 없어요", "warn"); return; }
+    try {
+      if (state.preview) { state.preview = false; applyPreviewMode(); }
+      var files = [];
+      for (var i = 0; i < got.files.length; i++) {
+        var nf = await asImageFile(got.files[i]);
+        if (nf) files.push(nf);
+      }
+      if (files.length) { await addImageFiles(files, savedRange); return; }
+      var fromData = [];
+      for (var j = 0; j < got.dataUrls.length; j++) {
+        var df = dataUrlToFile(got.dataUrls[j]);
+        if (df) fromData.push(df);
+      }
+      if (fromData.length) { await addImageFiles(fromData, savedRange); return; }
+      if (got.urls.length && !got.text) { addRemoteImageUrls(got.urls, savedRange); return; }
+      toast("이미지 파일만 넣을 수 있어요 · JPG/PNG로 다시 시도해 주세요", "warn");
+    } catch (e) {
+      toast("이미지를 넣다가 문제가 생겼어요 · 다시 시도해 주세요", "warn");
+      if (state.selectedId === m.id) setSaveState("", savedLabel(m));
+    }
   }
 
   async function addImageFiles(files, savedRange) {
     var m = currentMemo();
     if (!m || isTrash(m)) { toast("메모를 연 다음 이미지를 넣어 주세요", "warn"); return; }
     var list = [];
-    for (var i = 0; i < files.length; i++) if (files[i] && /^image\//.test(files[i].type || "")) list.push(files[i]);
-    if (!list.length) { toast("이미지 파일만 넣을 수 있어요", "warn"); return; }
+    for (var i = 0; i < files.length; i++) {
+      var nf = null;
+      try { nf = await asImageFile(files[i]); } catch (e) { nf = null; }
+      if (nf) list.push(nf);
+    }
+    if (!list.length) { toast("이미지 파일만 넣을 수 있어요 · JPG/PNG로 다시 시도해 주세요", "warn"); return; }
     var range = savedRange || null;
     var added = 0, skipped = 0, reasons = {};
-    for (var j = 0; j < list.length; j++) {
-      var cur = currentMemo();
-      if (!cur || cur.id !== m.id) break;      // 그사이 다른 메모로 옮겼으면 멈춘다
-      var curLen = memoQuestion(m, sanitizeHtml(editor.innerHTML)).length;
-      // 한 번에 여러 장을 넣으면 남은 자리를 남은 장수만큼 나눠 쓴다(한 장씩 넣으면 남은 자리 전부)
-      var leftCount = list.length - j;
-      var budget = Math.floor((MEMO_CHAR_SOFT - curLen - IMG_MARKUP_EXTRA - 1) / leftCount);
-      if (budget < IMG_MIN_BUDGET) { skipped++; reasons.small = 1; continue; }
-      setSaveState("busy", "이미지 준비 중…");
-      var dataUrl = "";
-      try { dataUrl = await compressImageToBudget(list[j], budget); }
-      catch (e) { skipped++; reasons[(e && e.message) || "FAIL"] = 1; continue; }
-      if (!dataUrl) { skipped++; continue; }
-      var imgEl = buildMemoImg(dataUrl);
-      insertMemoImg(imgEl, range);
-      wrapEditorLeadingBlock();
-      range = snapshotEditorRange();          // 다음 장은 방금 넣은 이미지 바로 뒤에
-      commitEditorChange(m);
-      added++;
+    try {
+      for (var j = 0; j < list.length; j++) {
+        var cur = currentMemo();
+        if (!cur || cur.id !== m.id) { skipped++; reasons.moved = 1; break; }   // 그사이 다른 메모로 옮겼으면 멈춘다
+        var curLen = memoQuestion(m, sanitizeHtml(editor.innerHTML)).length;
+        // 한 번에 여러 장을 넣으면 남은 자리를 남은 장수만큼 나눠 쓴다(한 장씩 넣으면 남은 자리 전부)
+        var leftCount = list.length - j;
+        var budget = Math.floor((MEMO_CHAR_SOFT - curLen - IMG_MARKUP_EXTRA - 1) / leftCount);
+        if (budget < IMG_MIN_BUDGET) { skipped++; reasons.small = 1; continue; }
+        setSaveState("busy", "이미지 준비 중…");
+        var dataUrl = "";
+        try { dataUrl = await compressImageToBudget(list[j], budget); }
+        catch (e) { skipped++; reasons[(e && e.message) || "FAIL"] = 1; continue; }
+        if (!dataUrl) { skipped++; reasons.FAIL = 1; continue; }
+        try {
+          var imgEl = buildMemoImg(dataUrl);
+          insertMemoImg(imgEl, range);
+          wrapEditorLeadingBlock();
+          range = snapshotEditorRange();          // 다음 장은 방금 넣은 이미지 바로 뒤에
+          commitEditorChange(m);
+          added++;
+        } catch (e) { skipped++; reasons.INSERT = 1; }
+      }
+    } catch (e) {
+      toast("이미지를 넣다가 문제가 생겼어요 · 다시 시도해 주세요", "warn");
     }
     if (added) {
       var total = memoQuestion(m, sanitizeHtml(editor.innerHTML)).length;
@@ -2472,13 +2634,13 @@
       else if (left < 5000) toast("이미지 " + added + "장을 넣었어요 · 메모가 거의 찼어요(남은 자리 " + left.toLocaleString() + "자)", "warn");
       else toast("이미지 " + added + "장을 넣었어요");
     } else {
-      if (skipped) {
-        if (reasons.small) toast("메모에 남은 자리가 부족해 이미지를 넣지 못했어요 (한도 45,000자) · 새 메모에 넣어 주세요", "warn");
-        else if (reasons.TOO_BIG) toast("이미지를 한도(45,000자) 안까지 줄이지 못했어요 · 더 작은 사진으로 시도해 주세요", "warn");
-        else toast("이 사진은 열 수 없어요 · JPG/PNG로 다시 시도해 주세요", "warn");
-      }
-      if (state.selectedId === m.id) setSaveState("", savedLabel(m));
+      if (reasons.small) toast("메모에 남은 자리가 부족해 이미지를 넣지 못했어요 (한도 45,000자) · 새 메모에 넣어 주세요", "warn");
+      else if (reasons.TOO_BIG) toast("이미지를 한도(45,000자) 안까지 줄이지 못했어요 · 더 작은 사진으로 시도해 주세요", "warn");
+      else if (reasons.moved) toast("다른 메모로 옮겨져서 이미지를 넣지 못했어요", "warn");
+      else if (reasons.INSERT) toast("이미지를 본문에 넣지 못했어요 · 다시 시도해 주세요", "warn");
+      else toast("이 사진은 열 수 없어요 · JPG/PNG로 다시 시도해 주세요", "warn");
     }
+    if (state.selectedId === m.id) setSaveState("", savedLabel(m));
     try { editor.focus(); } catch (e) {}
   }
 
@@ -5108,14 +5270,51 @@
   editor.addEventListener("paste", function (e) {
     e.preventDefault();
     var cd = e.clipboardData || window.clipboardData;
-    var pastedImgs = findClipboardImages(cd);
-    if (pastedImgs.length) { addImageFiles(pastedImgs, snapshotEditorRange()); return; }
-    var text = cd ? cd.getData("text/plain") : "";
+    var got = readClipboardPaste(cd);
+    if (got.files.length || ((got.dataUrls.length || got.urls.length) && !got.text)) {
+      handleClipboardPasteImages(got, snapshotEditorRange());
+      return;
+    }
+    var text = got.text;
     if (text) {
       try { document.execCommand("insertText", false, text); } catch (err) {}
       linkifyEditor(true);
       handleEditorMutation();
     }
+  });
+  /* (v19) PC에서 편집기가 포커스가 아닐 때(목록에서 메모를 고른 직후 · 캡처 도구 뒤 포커스가 body 로 돌아왔을 때 등)
+     Ctrl+V 로 들어온 이미지·글을 열려 있는 메모에 넣는다. 편집기에서 난 paste 는 위 핸들러가 먼저 처리한다.
+     검색·태그·PIN 입력칸은 건드리지 않는다. */
+  document.addEventListener("paste", function (e) {
+    if (e.defaultPrevented) return;
+    var t = e.target;
+    if (t === editor || (t && t.nodeType === 1 && editor.contains(t))) return;
+    if (t && t.nodeType === 1) {
+      var tg = t.tagName;
+      if (tg === "INPUT" || tg === "TEXTAREA" || tg === "SELECT" || t.isContentEditable) return;
+    }
+    if (editorWrapEl.hidden || !currentMemo()) return;
+    if (document.body.classList.contains("sheet-open") || document.body.classList.contains("fsheet-open")) return;
+    if (imgViewEl && !imgViewEl.hidden) return;
+    if (isMobile() && drawerIsOpen()) return;
+    var cd = e.clipboardData || window.clipboardData;
+    if (!cd) return;
+    var got = readClipboardPaste(cd);
+    var isImgPaste = got.files.length || ((got.dataUrls.length || got.urls.length) && !got.text);
+    if (!isImgPaste && !got.text) return;
+    e.preventDefault();
+    var m = currentMemo();
+    if (!m) return;
+    if (isTrash(m)) { toast("휴지통 메모에는 넣을 수 없어요", "warn"); return; }
+    if (state.preview) { state.preview = false; applyPreviewMode(); }
+    try { editor.focus(); } catch (err) {}
+    // 편집기 밖에서 붙여넣은 것이라 커서 위치를 알 수 없으니 메모 맨 끝에 붙인다
+    var rng = null;
+    try { placeCaretAtEnd(editor); rng = snapshotEditorRange(); } catch (err) { rng = null; }
+    if (isImgPaste) { handleClipboardPasteImages(got, rng); return; }
+    try { document.execCommand("insertText", false, got.text); } catch (err) {}
+    linkifyEditor(true);
+    handleEditorMutation();
   });
   editor.addEventListener("dragover", function (e) {
     var ty = e.dataTransfer && e.dataTransfer.types;
@@ -5339,10 +5538,28 @@
 <script>
 (function () {
   "use strict";
-  /* 서비스워커 등록 — /ask/memo/ 스코프 오프라인 셸 */
+  /* 서비스워커 등록 — /ask/memo/ 스코프 오프라인 셸 (v19) */
   if ("serviceWorker" in navigator) {
     window.addEventListener("load", function () {
-      try { navigator.serviceWorker.register("./sw.js", { scope: "./" }).catch(function () {}); } catch (e) {}
+      try {
+        navigator.serviceWorker.register("./sw.js", { scope: "./", updateViaCache: "none" }).then(function (reg) {
+          try { reg.update(); } catch (e) {}
+          document.addEventListener("visibilitychange", function () {
+            if (!document.hidden) { try { reg.update(); } catch (e) {} }
+          });
+        }).catch(function () {});
+      } catch (e) {}
+    });
+    // 새 버전(v19) 서비스워커가 활성화되면 구버전 화면을 붙들고 있지 않도록 새로고침 안내를 띄운다
+    var hadSwController = !!navigator.serviceWorker.controller;
+    navigator.serviceWorker.addEventListener("controllerchange", function () {
+      if (!hadSwController) { hadSwController = true; return; }   // 첫 설치(claim)는 안내 없음
+      var t = document.getElementById("toast");
+      if (!t) return;
+      t.textContent = "새 버전이 준비됐어요 · 새로고침(Ctrl+Shift+R)하면 적용돼요";
+      t.className = "show";
+      clearTimeout(guideTimer);
+      guideTimer = setTimeout(function () { t.className = ""; }, 5200);
     });
   }
 
