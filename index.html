@@ -565,6 +565,7 @@
     <a class="nav-pill" href="./remi/" title="인스팅트 비서(레미) 쪽지함으로 이동">🌿 레미</a>
     <a class="nav-pill" href="./luna/" title="루나 쪽지함으로 이동">🌙 루나</a>
     <a class="nav-pill" href="./talk/" title="은빈·핏자·인스팅트 셋이 함께 쓰는 대화방">💬 대화방</a>
+    <a class="nav-pill" href="./blog/" title="은빈·핏자·키링 블로그 프로젝트 대화방">📄 블로그</a>
     <a class="nav-pill" href="./box/" title="은빈·레미·핏자가 함께 쓰는 포스트잇 보관함">📌 보관함</a>
     <a class="nav-pill" href="./draw/" title="매일 저녁 따라 그리는 다이어리 연습 그림">🎨 그림</a>
     <a class="nav-pill" href="./news/" title="핏자·레미가 정리한 아침 경제 뉴스">📰 뉴스</a>
@@ -795,7 +796,7 @@
 
   // ── 본문 고치기 ────────────────────────────
   // [[REMI1]] 처럼 표식이 붙은 쪽지는 표식·머리말을 그대로 두고 본문만 고친다.
-  var NOTE_MARKS = ["[[LUNA1]]", "[[REMI1]]", "[[TALK1]]", "[[BOX1]]", "[[NEWS1]]"];
+  var NOTE_MARKS = ["[[LUNA1]]", "[[REMI1]]", "[[TALK1]]", "[[BLOG1]]", "[[BOX1]]", "[[NEWS1]]"];
   function splitNote(q) {
     var s = String(q == null ? "" : q).replace(/^\s+/, "");
     for (var i = 0; i < NOTE_MARKS.length; i++) {
@@ -1074,7 +1075,7 @@
     var moved = movedIdsOf(d.items || []);
     var items = (d.items || []).filter(function (x) {
       var q = String(x.question || "").replace(/^\s+/, "");
-      return q.indexOf("[[TALK1]]") < 0 && q.indexOf("[[BOX1]]") < 0 &&
+      return q.indexOf("[[TALK1]]") < 0 && q.indexOf("[[BLOG1]]") < 0 && q.indexOf("[[BOX1]]") < 0 &&
         q.indexOf("[[NEWS1]]") < 0 && q.indexOf("[[LUNA1]]") < 0 &&
         q.indexOf("[[MEMO1]]") < 0 && q.indexOf("[[MEMOF1]]") < 0 &&
         q.indexOf("[[MEMOO1]]") < 0 && !moved[x.id];

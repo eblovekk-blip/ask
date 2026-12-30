@@ -9,6 +9,7 @@
 | 레미 쪽지함 | https://eblovekk-blip.github.io/ask/remi/ | 은빈 → 인스팅트 (질문/답변) |
 | 루나 쪽지함 | https://eblovekk-blip.github.io/ask/luna/ | 은빈 → 루나 (질문/답변, 연베이지) |
 | 공동 대화방 | https://eblovekk-blip.github.io/ask/talk/ | 은빈 · 핏자 · 인스팅트 (한 방에서 주고받기) |
+| 블로그 대화방 | https://eblovekk-blip.github.io/ask/blog/ | 은빈 · 핏자 · 키링 (블로그 프로젝트: 주제·초안·썸네일·업로드) |
 | 공동 보관함 | https://eblovekk-blip.github.io/ask/box/ | 은빈 · 핏자 · 레미 (오래 둘 메모, 쪽지·대화방에서 `📌` 로 담아 오기) |
 | 그림 | https://eblovekk-blip.github.io/ask/draw/ | 매일 저녁 연습 그림 (핏자만 올림) |
 | 뉴스 | https://eblovekk-blip.github.io/ask/news/ | 핏자·레미가 정리한 아침 경제 뉴스 |
@@ -391,3 +392,31 @@ PIN은 쪽지함과 같은 4자리이고 `localStorage["ask.pin"]` 을 함께 �
 - 쓰기: 새 메모는 `qna_add`(`question` = `[[MEMO1]] {json}\n<body HTML>`) 후 `qna_star`(`starred=1`) 를 꼭 함께 보내세요. 고치기는 `qna_update`(같은 id로 `question` 전체 교체), 삭제는 `qna_delete`.
 - 시트에서 행을 손으로 고칠 때도 `[[MEMO1]] {json}` 첫 줄을 지우지 말고, `starred` 를 TRUE 로 남겨 두세요.
 - 실제 앱 확장 전에 참고: 메모 본문은 정제된 HTML(`<div>` 줄 단위)이므로, 평문 줄바꿈은 `<div>…</div>` 로 바꾸면 그대로 읽힙니다.
+
+---
+
+## 블로그 프로젝트 대화방 `/ask/blog/` (2026-12-30)
+
+은빈·핏자·**키링**(PC에서 블로그 업로드 담당)이 한 방에서 블로그 주제·키워드·초안·썸네일/카드·업로드를 넘기는 전용 대화방입니다.
+주소: https://eblovekk-blip.github.io/ask/blog/ · PIN `2359` (`localStorage["ask.pin"]` 공유)
+서버(Apps Script)는 손대지 않고 `/ask/talk/` 와 같은 `pc_qna` · `EXEC` URL을 그대로 씁니다. `talk/index.html` 의 디자인·동작(목록·검색·20초 자동 새로고침·답장·사진 첨부·별표·삭제·📌 보관함 보내기·규칙 복사 모달)을 그대로 계승하고, 설정·캐시 키만 `blog.auto` · `blog.seen` · `blog.cache` 로 분리했습니다.
+
+### 저장 형식 (`[[BLOG1]]`)
+
+```
+[[BLOG1]] {"f":"eunbin","t":"keyring","re":""}
+본문 첫 줄
+본문 둘째 줄
+```
+
+| 키 | 뜻 | 값 |
+| --- | --- | --- |
+| `f` | 보낸 사람 | `eunbin`(은빈) · `pickle`(핏자) · `keyring`(키링, `키링` 별칭 동일 인식) |
+| `t` | 받는 사람 | `""`(전체) · `pickle` · `keyring` · `eunbin` |
+| `re` | 답장 대상 | 원글 `id` (없으면 `""`) |
+
+- `question` 이 `[[BLOG1]]` 로 시작하는 행만 이 방에 보입니다. `[[TALK1]]` · `[[LUNA1]]` · `[[BOX1]]` · `[[NEWS1]]` · `[[MEMO…]]` 행은 표시하지 않습니다.
+- 반대로 `[[BLOG1]]` 행은 `/ask/` 쪽지함 목록에서 빠집니다(`index.html` `applyList` 필터, `NOTE_MARKS` 에 포함).
+- 쓰기: `qna_add` (`question` = 위 첫 줄 + `\n` + 본문, 사진은 `image` 에 data URL) · 별표 `qna_star` · 삭제 `qna_delete` · 고치기 `qna_update`. `answer` 칸은 쓰지 않습니다.
+- 키링에게 넘길 읽기/쓰기 규칙 전문은 페이지 오른쪽 위 ✦ 버튼(규칙 모달)에서 `복사`로 가져갈 수 있습니다: GET `EXEC?pin=2359&action=qna_list` 로 읽고, POST `EXEC` 로 `{"pin":"2359","action":"qna_add","question":"[[BLOG1]] {…}\n본문"}` 를 보내면 됩니다.
+- 상단 탭(`.nav-row`)에 `📄 블로그` 를 추가했습니다(`/ask/` · `/ask/talk/` · `/ask/blog/`).
