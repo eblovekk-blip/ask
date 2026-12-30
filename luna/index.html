@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#3EE755">
-<link rel="manifest" href="../manifest.json?v=5">
+<link rel="manifest" href="../manifest.json?v=6">
 <link rel="icon" href="../icon.svg?v=5" type="image/svg+xml">
 <link rel="icon" href="../favicon.png?v=5" sizes="32x32" type="image/png">
 <link rel="icon" href="../icon-192.png?v=5" sizes="192x192" type="image/png">
@@ -122,7 +122,6 @@
     <a class="nav-pill" href="../remi/" title="레미 쪽지함으로 이동">🌿 레미</a>
     <span class="nav-pill current" aria-current="page">🌙 루나</span>
     <a class="nav-pill" href="../talk/" title="은빈·핏자·레미 공동 대화방">💬 대화방</a>
-    <a class="nav-pill" href="../box/" title="은빈·레미·핏자 공동 보관함">📌 보관함</a>
     <a class="nav-pill" href="../draw/" title="매일 저녁 따라 그리는 다이어리 연습 그림">🎨 그림</a>
     <a class="nav-pill" href="../news/" title="핏자·레미가 정리한 아침 경제 뉴스">📰 뉴스</a>
     <a class="nav-pill" href="../memo/" title="폰·PC가 저절로 맞춰지는 가벼운 메모장">📝 메모</a>
@@ -138,7 +137,6 @@
 </div>
 <div id="main" hidden>
   <p class="meta" style="margin:0 0 12px">질문을 남기면 루나가 답해줘요</p>
-  <div class="row" style="margin:0 0 12px"><button class="tab-btn on" id="tabMail" type="button">✉️ 쪽지함</button><button class="tab-btn" id="tabBox" type="button">📌 보관함</button></div>
   <div id="viewMail">
   <div class="card">
     <div class="row" id="qmode" style="margin:0 0 6px" hidden><b>쪽지 수정 중</b><span class="meta" id="qnote"></span><span class="sp"></span><button class="ghost" id="qcancel" type="button">수정 취소</button></div>
@@ -154,17 +152,6 @@
   </div>
   <div class="row" style="margin:0 0 8px"><b>내 질문</b><button class="ghost on" id="fltAll" type="button">전체</button><button class="ghost" id="fltStar" type="button">⭐ 중요</button><input id="sq" type="search" placeholder="검색"><button class="ghost" id="sgo" type="button">검색</button><span class="sp"></span><label class="auto"><input type="checkbox" id="auto"> 30초 자동</label><span class="meta" id="upd"></span><button class="ghost" id="ref">새로고침</button></div>
   <div id="list"></div>
-  </div>
-  <div id="viewBox" hidden>
-  <div class="card" id="bcompose">
-    <div class="row" style="margin:0 0 8px"><b id="bmode">새 메모</b><span class="sp"></span><button class="ghost" id="bcancel" type="button" hidden>수정 취소</button></div>
-    <div class="row" style="margin:0 0 8px"><select id="bcat"><option value="쇼핑">쇼핑</option><option value="기타">기타</option></select><select id="bauthor"><option value="은빈">은빈</option><option value="루나">루나</option></select></div>
-    <textarea id="btext" placeholder="보관할 내용을 적거나 붙여넣으세요"></textarea>
-    <div class="row"><span class="meta" id="bcnt">0자</span><span class="sp"></span><button id="bsave">저장</button></div>
-    <div id="bmsg" class="err"></div>
-  </div>
-  <div class="row" style="margin:0 0 8px"><b>보관함</b><button class="ghost on" id="bfltAll" type="button">전체</button><button class="ghost" id="bfltStar" type="button">⭐ 중요</button><button class="ghost" id="bfltShop" type="button">쇼핑</button><button class="ghost" id="bfltEtc" type="button">기타</button></div>
-  <div id="blist"></div>
   </div>
 </div>
 </div>
@@ -186,8 +173,6 @@ var editingHead = "";
 var replyTo = null;
 var searchTerm = "";
 var autoTimer = null;
-var boxFilter = "all";
-var editingId = null;
 
 function $(i){ return document.getElementById(i); }
 function esc(s){ return String(s == null ? "" : s).replace(/[&<>"]/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]; }); }
@@ -249,7 +234,7 @@ function applyRows(d){
   lunaRows = [];
   rowsAll.forEach(function(it){
     var sp = splitLuna(it.question);
-    if(!sp) return;                            // [[LUNA1]] 이 아닌 글(대화방·보관함·핏자 쪽지 등)은 숨긴다
+    if(!sp) return;                            // [[LUNA1]] 이 아닌 글(대화방·예전 보관함·핏자 쪽지 등)은 숨긴다
     lunaRows.push({
       id: it.id, done: it.status === "done", body: sp.body, head: sp.head,
       answer: it.answer || "", time: it.created_at || "", answered_at: it.answered_at || "",
@@ -281,7 +266,7 @@ function load(opts){
     }
     if(d && d.ok){
       applyRows(d);
-      render(); renderBox();
+      render();
       $("upd").textContent = new Date().toLocaleTimeString("ko-KR") + " 갱신";
       try{ localStorage.setItem(KEY, pin); }catch(e){}
       return true;
@@ -377,7 +362,7 @@ function confirmAdded(expectedBody, before, hasImage){
           var hit = lunaRows.filter(function(x){
             return !before[x.id] && (hasImage || String(x.body).trim() === expectedBody);
           })[0];
-          if(hit){ render(); renderBox(); $("upd").textContent = new Date().toLocaleTimeString("ko-KR") + " 갱신"; resolve(true); return; }
+          if(hit){ render(); $("upd").textContent = new Date().toLocaleTimeString("ko-KR") + " 갱신"; resolve(true); return; }
         }
         if(++n >= 5){ resolve(false); return; }
         setTimeout(step, 700);
@@ -405,7 +390,7 @@ function send(){
   var qtext = qText(t, HEAD);
   function finish(){
     $("send").disabled = false; $("q").value = ""; $("cnt").textContent = "0자"; $("msg").textContent = ""; clearImg();
-    render(); renderBox();
+    render();
   }
   function fail(msg){ $("send").disabled = false; $("msg").textContent = msg; }
   function postThenConfirm(){
@@ -440,7 +425,7 @@ $("q").addEventListener("input", function(){ $("cnt").textContent = $("q").value
 function refreshAfterLocal(id, qtxt, stamp){
   var it = lunaRows.filter(function(x){ return x.id === id; })[0];
   if(it){ var sp = splitLuna(qtxt); it.body = sp ? sp.body : qtxt; it.head = sp ? sp.head : ""; it.edited_at = stamp || new Date().toISOString(); }
-  render(); renderBox();
+  render();
   return true;
 }
 function postUpdateAndCheck(id, qtxt){
@@ -448,7 +433,7 @@ function postUpdateAndCheck(id, qtxt){
     return sleep(500).then(function(){ return fetchRows(false); }).then(function(d){
       if(applyRows(d)){
         var hit = lunaRows.filter(function(x){ return x.id === id; })[0];
-        if(hit && qText(hit.body, hit.head) === qtxt){ render(); renderBox(); return true; }
+        if(hit && qText(hit.body, hit.head) === qtxt){ render(); return true; }
       }
       return false;
     });
@@ -476,7 +461,7 @@ function confirmReply(pid, bodyText, before){
           var hit = lunaRows.filter(function(x){
             return !before[x.id] && String(x.parent_id || "") === pid && String(x.body).trim() === bodyText;
           })[0];
-          if(hit){ render(); renderBox(); resolve(true); return; }
+          if(hit){ render(); resolve(true); return; }
         }
         if(++n >= 5){ resolve(false); return; }
         setTimeout(step, 700);
@@ -636,133 +621,6 @@ $("q").addEventListener("paste", function(e){
     }
   }
 });
-
-/* ── 보관함 (공동 보관함 [[BOX1]] 메모와 같은 서식) ── */
-function isBoxItem(it){ return String(it.question || "").replace(/^\s+/, "").indexOf("[[BOX1]]") === 0; }
-function parseBox(it){
-  var raw = String(it.question || "").replace(/^\s*\[\[BOX1\]\]\s*/, "");
-  var nl = raw.indexOf("\n");
-  var metaLine = nl >= 0 ? raw.slice(0, nl) : raw;
-  var body = nl >= 0 ? raw.slice(nl + 1) : "";
-  var meta = {};
-  try{ meta = JSON.parse(metaLine) || {}; }catch(e){ body = raw; meta = {}; }
-  return { cat: meta.cat || "기타", author: meta.author || "은빈", body: body, meta: meta };
-}
-function boxRows(){ return (rowsAll || []).filter(isBoxItem); }
-function renderBox(){
-  if(!$("blist")) return;
-  var memos = boxRows();
-  var shown = memos;
-  if(boxFilter === "star") shown = memos.filter(function(it){ return it.starred; });
-  else if(boxFilter === "쇼핑" || boxFilter === "기타") shown = memos.filter(function(it){ return parseBox(it).cat === boxFilter; });
-  var h = "";
-  shown.forEach(function(it){
-    var m = parseBox(it);
-    h += '<div class="card"><div class="row" style="margin:0"><button class="star' + (it.starred ? ' on' : '') + '" data-bstar="' + it.id + '" title="중요 표시">' + (it.starred ? '★' : '☆') + '</button>'
-      + '<span class="mchip ' + (m.cat === "쇼핑" ? "shop" : "etc") + '">' + esc(m.cat) + '</span><span class="meta">' + esc(m.author) + ' · ' + esc(fmtTime(it.created_at)) + '</span><span class="sp"></span>'
-      + '<button class="ghost" data-bedit="' + it.id + '">수정</button><button class="ghost" data-bdel="' + it.id + '">삭제</button></div>'
-      + '<div class="mbody">' + esc(m.body) + '</div>'
-      + (it.image ? '<img class="thumb" src="' + esc(it.image) + '" alt="첨부한 사진" loading="lazy">' : '')
-      + '</div>';
-  });
-  $("blist").innerHTML = h || '<p class="meta">보관된 메모가 없어요.</p>';
-}
-function boxToday(){ var d = new Date(); function p(n){ return (n < 10 ? "0" : "") + n; } return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate()); }
-function boxReset(){
-  editingId = null; $("bmode").textContent = "새 메모"; $("bcancel").hidden = true;
-  $("btext").value = ""; $("bcnt").textContent = "0자"; $("bmsg").textContent = "";
-}
-function boxSave(){
-  var t = $("btext").value.trim(); if(!t) return;
-  if($("bsave").disabled) return;
-  $("bsave").disabled = true; $("bmsg").textContent = "";
-  var oldId = editingId, base = {};
-  if(oldId){
-    var o = boxRows().filter(function(x){ return x.id === oldId; })[0];
-    if(o) base = parseBox(o).meta || {};
-  }
-  var meta = Object.assign({}, base, { cat: $("bcat").value, author: $("bauthor").value, date: base.date || boxToday(), office_synced: false, color: base.color || "mint" });
-  var text = "[[BOX1]] " + JSON.stringify(meta) + "\n" + t;
-  function saved(){ $("bsave").disabled = false; boxReset(); load({ images: false }); }
-  function failed(msg){ $("bsave").disabled = false; $("bmsg").textContent = msg; }
-  function postBox(text2){
-    post({ pin: pin, action: "qna_add", question: text2 }).then(function(){
-      return sleep(600).then(function(){ return load({ images: false }); });
-    }).then(function(ok){ $("bsave").disabled = false; if(ok) boxReset(); else failed("저장을 확인하지 못했어요. 새로고침해 주세요."); })
-      .catch(function(){ failed("저장 실패, 다시 눌러 주세요"); });
-  }
-  if(oldId){
-    jsonp({ pin: pin, action: "qna_update", id: oldId, question: text }, 30000).then(function(d){
-      if(d && d.ok){
-        var hit = rowsAll.filter(function(x){ return x.id === oldId; })[0];
-        if(hit) hit.question = text;
-        saved();
-      }
-      else if(d && d.error === "TOO_LONG") failed("글이 너무 길어요(4만 5천 자까지).");
-      else if(d && d.error === "NOT_FOUND") failed("메모를 찾지 못했어요. 새로고침해 확인해 주세요.");
-      else {
-        post({ pin: pin, action: "qna_update", id: oldId, question: text }).then(function(){
-          return sleep(500).then(function(){ return load({ images: false }); });
-        }).then(function(ok){ $("bsave").disabled = false; if(ok) boxReset(); else failed("저장을 확인하지 못했어요."); });
-      }
-    }).catch(function(){ failed("저장 실패, 다시 눌러 주세요"); });
-    return;
-  }
-  if(encodeURIComponent(text).length >= 6000){ postBox(text); return; }
-  jsonp({ pin: pin, action: "qna_add", question: text }, 30000).then(function(d){
-    if(d && d.ok){ saved(); }
-    else if(d && d.error === "TOO_LONG") failed("글이 너무 길어요(4만 5천 자까지).");
-    else postBox(text);
-  }).catch(function(){ postBox(text); });
-}
-$("bsave").onclick = boxSave;
-$("bcancel").onclick = boxReset;
-$("btext").addEventListener("input", function(){ $("bcnt").textContent = $("btext").value.length + "자"; });
-function setBoxFilter(f){
-  boxFilter = f;
-  [["bfltAll", "all"], ["bfltStar", "star"], ["bfltShop", "쇼핑"], ["bfltEtc", "기타"]].forEach(function(p){
-    $(p[0]).classList.toggle("on", p[1] === f);
-  });
-  renderBox();
-}
-$("bfltAll").onclick = function(){ setBoxFilter("all"); };
-$("bfltStar").onclick = function(){ setBoxFilter("star"); };
-$("bfltShop").onclick = function(){ setBoxFilter("쇼핑"); };
-$("bfltEtc").onclick = function(){ setBoxFilter("기타"); };
-$("blist").addEventListener("click", function(e){
-  var tg = e.target;
-  var st = tg.getAttribute("data-bstar"), ed = tg.getAttribute("data-bedit"), dl = tg.getAttribute("data-bdel");
-  if(st){
-    var it = boxRows().filter(function(x){ return x.id === st; })[0]; if(!it) return;
-    var want = !it.starred; it.starred = want; renderBox();
-    var sb = { pin: pin, action: "qna_star", id: st, starred: want ? "1" : "0" };
-    jsonp(sb, 20000).then(function(r){ if(!(r && r.ok)) load({ images: false }); }).catch(function(){ load({ images: false }); });
-  }
-  if(dl && confirm("삭제할까요?")){
-    if(editingId === dl) boxReset();
-    jsonp({ pin: pin, action: "qna_delete", id: dl }, 25000).then(function(r){
-      if(r && r.ok) load({ images: false });
-      else post({ pin: pin, action: "qna_delete", id: dl }).then(function(){ setTimeout(function(){ load({ images: false }); }, 500); });
-    }).catch(function(){ post({ pin: pin, action: "qna_delete", id: dl }).then(function(){ setTimeout(function(){ load({ images: false }); }, 500); }); });
-  }
-  if(ed){
-    var it2 = boxRows().filter(function(x){ return x.id === ed; })[0]; if(!it2) return;
-    var m = parseBox(it2);
-    editingId = ed; $("bmode").textContent = "메모 수정 중"; $("bcancel").hidden = false;
-    $("bcat").value = (m.cat === "쇼핑" ? "쇼핑" : "기타");
-    $("bauthor").value = (m.author === "루나" ? "루나" : "은빈");
-    $("btext").value = m.body; $("bcnt").textContent = m.body.length + "자"; $("bmsg").textContent = "";
-    try{ $("bcompose").scrollIntoView({ behavior: "smooth", block: "start" }); }catch(x){}
-  }
-});
-function showTab(which){
-  var mail = which === "mail";
-  $("viewMail").hidden = !mail; $("viewBox").hidden = mail;
-  $("tabMail").classList.toggle("on", mail); $("tabBox").classList.toggle("on", !mail);
-  if(!mail) renderBox();
-}
-$("tabMail").onclick = function(){ showTab("mail"); };
-$("tabBox").onclick = function(){ showTab("box"); };
 
 try{ var s = localStorage.getItem(KEY); if(s){ pin = s; enter(); } }catch(e){}
 </script>

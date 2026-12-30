@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#3EE755">
 <title>블로그 대화방</title>
 <meta name="description" content="은빈·핏자·키링 블로그 프로젝트 대화방">
-<link rel="manifest" href="../manifest.json?v=5">
+<link rel="manifest" href="../manifest.json?v=6">
 <link rel="icon" href="../icon.svg?v=5" type="image/svg+xml">
 <link rel="icon" href="../favicon.png?v=5" sizes="32x32" type="image/png">
 <link rel="icon" href="../icon-192.png?v=5" sizes="192x192" type="image/png">
@@ -163,8 +163,6 @@
   .acts button{font-size:11.5px;font-weight:600;color:var(--muted);padding:3px 7px;border-radius:5px;transition:background .15s,color .15s}
   .acts button:hover{background:var(--tint);color:var(--ink)}
   .acts .starset{color:var(--accent-deep)}
-  .acts .boxed{color:var(--accent-deep)}
-  .acts .boxed:hover{background:transparent;color:var(--accent-deep)}
 
   .msg.me{flex-direction:row-reverse}
   .msg.me .ava{display:none}
@@ -296,7 +294,6 @@
     <a class="nav-pill" href="../luna/" title="루나 쪽지함으로 이동">🌙 루나</a>
     <a class="nav-pill" href="../talk/" title="은빈·핏자·레미·루나가 함께 쓰는 대화방">💬 대화방</a>
     <a class="nav-pill current" href="../blog/" aria-current="page" title="은빈·핏자·키링 블로그 프로젝트 대화방">📄 블로그</a>
-    <a class="nav-pill" href="../box/" title="은빈·레미·핏자·루나가 함께 쓰는 포스트잇 보관함">📌 보관함</a>
     <a class="nav-pill" href="../draw/" title="매일 저녁 따라 그리는 다이어리 연습 그림">🎨 그림</a>
     <a class="nav-pill" href="../news/" title="핏자·레미가 정리한 아침 경제 뉴스">📰 뉴스</a>
     <a class="nav-pill" href="../memo/" title="폰·PC가 저절로 맞춰지는 가벼운 메모장">📝 메모</a>
@@ -451,11 +448,6 @@
   var MARK = "[[BLOG1]]";
   var MAX_TEXT = 40000;
   var MAX_IMAGE_CHARS = 44000;
-  // 공동 보관함(/box/) 메모 — 쪽지함·보관함과 같은 첫 줄 형식을 쓴다.
-  // from 은 쪽지함에서 옮긴 쪽지를 감추는 표식이라 이 방 글에는 쓰지 않고,
-  // 이 방 글 id 는 from_talk 에 적어 「이미 보관함」 표시에만 쓴다.
-  var BOX_MARK = "[[BOX1]]";
-  var BOX_WHO = { eunbin: "은빈", pickle: "핏자", keyring: "키링" };
 
   var WHO = {
     eunbin:  { name: "은빈", short: "🙂", cls: "me" },
@@ -525,8 +517,7 @@
   var state = {
     pin: "", msgs: [], filter: "all", q: "", thread: "",
     replyTo: "", images: {}, auto: true, seen: "", atBottom: true,
-    busy: false, img: "", imgBusy: false, loading: false, lastMax: "",
-    boxed: {}                       // 이미 공동 보관함에 저장한 대화방 글 id
+    busy: false, img: "", imgBusy: false, loading: false, lastMax: ""
   };
 
   var listSeq = 0, appliedSeq = 0;
@@ -595,20 +586,6 @@
       has_image: !!it.has_image
     };
   }
-  // 보관함 메모 첫 줄의 from_talk(원래 대화방 글 id) 모음 — 이미 저장한 글인지 확인한다
-  function boxedIdsOf(rows) {
-    var out = {};
-    for (var i = 0; i < rows.length; i++) {
-      var q = String(rows[i].question == null ? "" : rows[i].question).replace(/^\s+/, "");
-      if (q.indexOf(BOX_MARK) !== 0) continue;
-      var rest = q.slice(BOX_MARK.length), nl = rest.indexOf("\n");
-      var head = (nl < 0 ? rest : rest.slice(0, nl)).trim();
-      var o = {};
-      if (head) { try { o = JSON.parse(head) || {}; } catch (e) { o = {}; } }
-      if (o.from_talk) out[String(o.from_talk)] = 1;
-    }
-    return out;
-  }
   function byTime(a, b) {
     if (a.created_at < b.created_at) return -1;
     if (a.created_at > b.created_at) return 1;
@@ -630,7 +607,6 @@
       msgs.push(m);
     }
     Object.keys(state.images).forEach(function (k) { if (!keep[k]) delete state.images[k]; });
-    state.boxed = boxedIdsOf(rows);
     msgs.sort(byTime);
     state.msgs = msgs;
     saveCache();
@@ -851,7 +827,7 @@
       if (m.t) h += '<span class="to">→ ' + esc(WHO[m.t].name) + "</span>";
       h += '<span class="tm">' + esc(fmtTime(m.created_at)) + "</span>";
       if (m.starred) h += '<span class="starmark" title="보관됨" aria-label="보관됨">★</span>';
-      h += '<button class="more js-more" type="button" aria-label="글 동작 더보기" title="답장·별표·보관함·삭제">⋯</button>';
+      h += '<button class="more js-more" type="button" aria-label="글 동작 더보기" title="답장·별표·삭제">⋯</button>';
       h += "</div>";
       h += '<div class="bubble">';
       if (parent) {
@@ -863,7 +839,6 @@
       h += '<button class="js-reply" data-id="' + esc(m.id) + '" type="button">답장</button>';
       if (replies[m.id]) h += '<button class="js-thread" data-id="' + esc(m.id) + '" type="button">대화 ' + replies[m.id] + "</button>";
       h += '<button class="js-star' + (m.starred ? " starset" : "") + '" data-id="' + esc(m.id) + '" type="button" title="' + (m.starred ? "보관 해제" : "보관(30일 자동삭제에서 남기기)") + '">' + (m.starred ? "★ 별표" : "☆ 별표") + "</button>";
-      h += '<button class="js-tobox' + (state.boxed[m.id] ? " boxed" : "") + '" data-id="' + esc(m.id) + '" type="button" title="' + (state.boxed[m.id] ? "공동 보관함에 저장했어요" : "공동 보관함에 저장") + '">' + (state.boxed[m.id] ? "보관함 저장됨" : "📌 보관함") + "</button>";
       h += '<button class="js-del" data-id="' + esc(m.id) + '" type="button">삭제</button>';
       h += "</div></div></div></article>";
     }
@@ -1184,74 +1159,6 @@
     else toast("별표를 저장하지 못했어요.", "warn");
   }
 
-  // ── 공동 보관함(/box/)으로 저장 ───────────
-  // 대화방 글은 맥락이 남아야 해서 저장해도 이 화면에서 숨기지 않는다.
-  // 보관함 메모에는 작성자·분류와 함께 from_talk(원래 글 id)를 적어 두고, 이미 저장한 글은
-  // 버튼을 「📌 저장됨」으로 바꿔 두 번 담기지 않게 한다.
-  var savingBox = {};
-  function boxMemoText(m) {
-    var meta = {
-      cat: "기타", author: BOX_WHO[m.f] || "은빈", date: "",
-      office_synced: false, color: "mint", from_talk: m.id
-    };
-    var body = String(m.body || "").replace(/\s+$/, "");
-    if (!body && (m.image || m.has_image)) body = "📷 사진";
-    return BOX_MARK + " " + JSON.stringify(meta) + (body ? "\n" + body : "");
-  }
-  function paintBoxBtn(id) {
-    var b = document.querySelector('.js-tobox[data-id="' + id + '"]');
-    if (!b) return;
-    b.textContent = "보관함 저장됨";
-    b.classList.add("boxed");
-    b.title = "공동 보관함에 저장했어요";
-  }
-  async function saveToBox(id) {
-    var m = state.msgs.filter(function (x) { return x.id === id; })[0];
-    if (!m || !state.pin) return;
-    if (state.boxed[id]) { toast("이미 공동 보관함에 저장했어요 · 보관함에서 볼 수 있어요"); return; }
-    if (savingBox[id]) return;
-    savingBox[id] = 1;
-
-    // 사진은 아직 안 받아 둔 경우(가벼운 새로고침만 한 상태)에만 한 번 더 받아 온다
-    if (m.has_image && !state.images[id]) {
-      try { var df = await fetchList(state.pin, { timeout: 60000 }); if (applyList(df)) render(); } catch (e) {}
-    }
-    var img = state.images[id] || "";
-    var text = boxMemoText(m);
-    var saved = false, failMsg = "";
-
-    try {
-      if (img) {
-        // 사진은 주소 길이 제한이 있어 본문(POST)으로 보내고, 저장됐는지는 목록으로 확인한다
-        await post({ pin: state.pin, action: "qna_add", question: text, image: img });
-        for (var i = 0; i < 6 && !saved; i++) {
-          if (i) await sleep(700);
-          try {
-            var d2 = await fetchList(state.pin, { noimages: true });
-            if (applyList(d2)) {
-              saved = !!state.boxed[id];
-              if (saved) render();
-            }
-          } catch (e) {}
-        }
-        if (!saved) failMsg = "사진이 붙은 글은 저장을 확인하지 못했어요. 새로고침해 확인해 주세요.";
-      } else {
-        var d = await jsonp({ pin: state.pin, action: "qna_add", question: text }, 30000);
-        if (d && d.ok) saved = true;
-        else if (d && d.error === "TOO_LONG") failMsg = "글이 너무 길어 보관함에 저장하지 못했어요.";
-      }
-    } catch (e) {}
-    delete savingBox[id];
-
-    if (saved) {
-      state.boxed[id] = 1;
-      paintBoxBtn(id);
-      toast("공동 보관함에 저장했어요");
-    } else {
-      toast(failMsg || "공동 보관함에 저장하지 못했어요. 잠시 뒤 다시 시도해 주세요.", "warn");
-    }
-  }
-
   async function del(id) {
     var m = state.msgs.filter(function (x) { return x.id === id; })[0];
     if (!m) return;
@@ -1457,7 +1364,6 @@
     if (bub && !t.closest("a") && !t.closest("img") && !t.closest("button")) { toggleAct(bub.closest(".msg")); return; }
     var reply = t.closest(".js-reply"); if (reply) { setReply(reply.dataset.id); return; }
     var star = t.closest(".js-star"); if (star) { toggleStar(star.dataset.id); return; }
-    var tobox = t.closest(".js-tobox"); if (tobox) { saveToBox(tobox.dataset.id); return; }
     var delb = t.closest(".js-del"); if (delb) { del(delb.dataset.id); return; }
     var th = t.closest(".js-thread");
     if (th) {
