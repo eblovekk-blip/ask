@@ -1,12 +1,13 @@
 /* 메모 전용 경량 서비스워커 — /ask/memo/ 스코프 전용
  * 네트워크 우선, 오프라인일 때만 캐시 셸로 응답한다.
  * Apps Script API(script.google.com 등 외부 요청)는 절대 가로채거나 캐시하지 않는다.
- * v19: HTML 문서(index.html) 요청은 HTTP 캐시를 건너뛰고 항상 서버에 다시 물어 최신 버전을 받는다. */
-const CACHE = "ask-memo-shell-v19";
+ * v19: HTML 문서(index.html) 요청은 HTTP 캐시를 건너뛰고 항상 서버에 다시 물어 최신 버전을 받는다.
+ * v20: 개별 메모 공유 링크(#share=…) 추가에 맞춰 캐시를 올리고 manifest 쿼리스트링을 v4 로 바꿨다. */
+const CACHE = "ask-memo-shell-v20";
 const SHELL = [
   "./",
   "./index.html",
-  "./manifest.json?v=3",
+  "./manifest.json?v=4",
   "./icon-192.png?v=3",
   "./icon-512.png?v=3",
   "./icon-maskable-512.png?v=3",

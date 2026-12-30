@@ -7,10 +7,10 @@
 <meta http-equiv="Content-Language" content="ko">
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#3361CC">
-<meta name="app-version" content="ask-memo-shell-v19">
+<meta name="app-version" content="ask-memo-shell-v20">
 <title>메모</title>
 <meta name="description" content="폰과 PC가 저절로 맞춰지는 가볍고 심플한 메모장">
-<link rel="manifest" href="manifest.json?v=3">
+<link rel="manifest" href="manifest.json?v=4">
 <link rel="icon" href="icon-192.png?v=3" sizes="192x192" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png?v=3">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -381,6 +381,85 @@
   body.fsheet-open #sheetBg{opacity:1;pointer-events:auto}
   #fsParentList{max-height:min(54vh,320px);overflow-y:auto}
 
+  /* ── 공유 모달 (v20) ───────────────────────────── */
+  .share-btn{display:inline-flex;align-items:center;gap:4px;color:var(--blue-ink);background:var(--tgl-soft);border:1px solid var(--tgl-line)}
+  .share-btn:hover{background:var(--tgl-soft);filter:brightness(.97)}
+  .share-btn .share-lbl{white-space:nowrap}
+  #shareBg{position:fixed;inset:0;z-index:80;background:rgba(20,30,20,.34);opacity:0;pointer-events:none;transition:opacity .18s ease}
+  body.share-open #shareBg{opacity:1;pointer-events:auto}
+  #shareModal{position:fixed;z-index:81;left:50%;top:50%;width:420px;max-width:calc(100vw - 24px);max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px);overflow-y:auto;background:var(--bg);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);padding:18px 18px 16px;color:var(--ink);opacity:0;visibility:hidden;pointer-events:none;transform:translate(-50%,-50%) scale(.97);transition:opacity .16s ease,transform .16s ease,visibility 0s linear .16s}
+  body.share-open #shareModal{opacity:1;visibility:visible;pointer-events:auto;transform:translate(-50%,-50%) scale(1);transition:opacity .16s ease,transform .16s ease,visibility 0s}
+  .share-head{display:flex;align-items:flex-start;gap:10px;margin-bottom:10px}
+  .share-ico{width:38px;height:38px;border-radius:11px;background:var(--tgl-soft);color:var(--tgl-accent);display:grid;place-items:center;font-size:18px;flex:0 0 auto}
+  .share-hd-txt{flex:1;min-width:0}
+  .share-hd-txt h3{margin:0;font-size:16.5px;font-weight:750;letter-spacing:-.02em}
+  .share-sub{margin:3px 0 0;font-size:12.5px;line-height:1.5;color:var(--muted)}
+  #shareClose{width:32px;height:32px;font-size:15px}
+  #shareMemoName{font-size:13px;color:var(--ink-soft);background:var(--field);border-radius:8px;padding:8px 11px;margin:0 0 10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #shareMemoName:empty{display:none}
+  .share-act{display:flex;align-items:center;gap:11px;width:100%;min-height:54px;padding:10px 13px;border-radius:12px;text-align:left;margin-top:8px;border:1px solid var(--line);background:var(--bg);touch-action:manipulation}
+  .share-act:hover{background:var(--hover)}
+  .share-act:disabled{opacity:.55}
+  .share-act.primary{background:var(--tgl-soft);border-color:var(--tgl-line);color:var(--ink)}
+  .share-act.primary:hover{background:var(--tgl-soft);filter:brightness(.98)}
+  .share-act-ic{font-size:19px;flex:0 0 auto}
+  .share-act-tx{display:flex;flex-direction:column;gap:1px;min-width:0}
+  .share-act-tx b{font-size:14.5px;font-weight:650}
+  .share-act-tx small{font-size:11.5px;color:var(--muted);line-height:1.4}
+  .share-act.primary .share-act-tx small{color:var(--tgl-accent)}
+  .share-out{margin-top:8px;border:1px solid var(--tgl-line);background:var(--tgl-soft);border-radius:12px;padding:10px 11px}
+  #shareUrl{width:100%;height:34px;border:1px solid var(--tgl-line);border-radius:7px;background:#fff;padding:0 8px;font-size:12px;color:#2B4A26;outline:none;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+  #shareUrl:focus{border-color:var(--tgl-accent)}
+  .share-note{margin:7px 2px 0;font-size:12px;line-height:1.5;color:#4E6B48;word-break:break-word}
+  .share-foot{margin:12px 2px 0;font-size:11.5px;color:var(--muted);line-height:1.5}
+
+  /* ── 공유 메모 읽기 전용 화면 (v20) — 순백 카드 · 파스텔 연두 ── */
+  html.share-mode #lock,html.share-mode #lock[hidden],html.share-mode #app,html.share-mode #app[hidden]{display:none !important}
+  #shareView{position:fixed;inset:0;z-index:120;overflow-y:auto;-webkit-overflow-scrolling:touch;background:#F2F8EE;color:#22272E}
+  #shareView .sh-wrap{max-width:680px;margin:0 auto;padding:28px 18px calc(32px + env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:stretch;gap:14px}
+  .sh-card{background:#FFFFFF;border:1px solid #D9E8D1;border-radius:18px;padding:26px 28px 22px;box-shadow:0 2px 10px rgba(64,110,56,.06)}
+  .sh-badge{display:inline-flex;align-items:center;gap:5px;height:26px;padding:0 10px;border-radius:999px;background:#EAF4E5;color:#4E8A46;font-size:12px;font-weight:650;margin-bottom:12px}
+  .sh-title{margin:0 0 16px;padding-bottom:14px;border-bottom:1px solid #E4EFDE;font-size:22px;font-weight:750;line-height:1.38;letter-spacing:-.02em;word-break:break-word;overflow-wrap:anywhere;color:#1F2429}
+  .sh-notice{margin:0 0 14px;padding:9px 12px;border-radius:10px;background:#F3F9EF;border:1px solid #D5E7CC;color:#4A6B44;font-size:13px;line-height:1.5}
+  .sh-body{font-size:16px;line-height:1.68;word-break:break-word;overflow-wrap:anywhere;color:#22272E}
+  .sh-body > div:first-child,.sh-body > p:first-child{font-size:20px;font-weight:700;line-height:1.4}
+  .sh-body hr{border:0;border-top:1px solid #E0E3E7;height:0;margin:14px 0;padding:0}
+  .sh-body ul{margin:4px 0;padding-left:22px;list-style:disc}
+  .sh-body ul ul{margin:2px 0;padding-left:22px;list-style:circle}
+  .sh-body ul ul ul{list-style:square}
+  .sh-body li{margin:2px 0;padding-left:1px}
+  .sh-body li::marker{color:#5B6657}
+  .sh-body div[data-chk]{position:relative;display:block;padding-left:30px;min-height:27px;margin:8px 0;line-height:1.68}
+  .sh-body div[data-chk] > .chk{position:absolute;left:0;top:4px;width:19px;height:19px;border:1.6px solid #A9B6A4;border-radius:5px;background:#fff;display:block;pointer-events:none}
+  .sh-body div[data-chk] > .chk::after{content:"";position:absolute;left:5.5px;top:1.5px;width:5px;height:10px;border:solid #fff;border-width:0 2.2px 2.2px 0;transform:rotate(42deg);opacity:0}
+  .sh-body div[data-chk="1"]{color:#6F7C6B;text-decoration:line-through;text-decoration-color:#9AAAA4}
+  .sh-body div[data-chk="1"] > .chk{background:#5F9E58;border-color:#5F9E58}
+  .sh-body div[data-chk="1"] > .chk::after{opacity:1}
+  .sh-body details.memo-tgl{margin:6px 0}
+  .sh-body details.memo-tgl > summary.tgl-h{position:relative;display:block;list-style:none;padding:2px 4px 2px 26px;min-height:28px;border-radius:6px;font-weight:600;color:#22272E;cursor:pointer}
+  .sh-body details.memo-tgl > summary.tgl-h::-webkit-details-marker{display:none}
+  .sh-body details.memo-tgl > summary.tgl-h::marker{content:""}
+  .sh-body details.memo-tgl > summary.tgl-h::before{content:"▸";position:absolute;left:2px;top:50%;transform:translateY(-50%);width:22px;text-align:center;font-size:13px;line-height:1;font-weight:700;color:#5F9E58;pointer-events:none}
+  .sh-body details.memo-tgl[open] > summary.tgl-h::before{content:"▾"}
+  .sh-body details.memo-tgl > div.tgl-b{margin:2px 0 4px 12px;padding:1px 0 1px 12px;border-left:2px solid #D5E8D1}
+  .sh-body a[href]{color:#2F7A56;text-decoration:underline;text-underline-offset:2px;word-break:break-all}
+  .sh-body img.memo-img{display:block;max-width:100%;height:auto;margin:10px 0;border-radius:10px;border:1px solid #E4EFDE;background:#fff}
+  .sh-body span[style*="background-color"]:not([style*="transparent"]){color:#22272E}
+  .sh-meta{margin-top:18px;padding-top:12px;border-top:1px solid #EFF4EC;font-size:12px;color:#8A9A85}
+  .sh-home{align-self:center;font-size:13px;font-weight:600;color:#4E7D46;text-decoration:none;padding:9px 16px;border-radius:999px;background:#FFFFFF;border:1px solid #D9E8D1}
+  .sh-home:hover{background:#EFF7EB}
+  .sh-err{background:#FFFFFF;border:1px solid #D9E8D1;border-radius:18px;padding:34px 24px;text-align:center;font-size:14.5px;color:#4A6B44;line-height:1.6}
+
+  @media (max-width:760px){
+    #shareModal{left:0;right:0;top:auto;bottom:0;width:auto;max-width:none;max-height:84vh;max-height:84dvh;border-radius:18px 18px 0 0;padding:10px 14px calc(14px + env(safe-area-inset-bottom));transform:translateY(104%)}
+    body.share-open #shareModal{transform:translateY(0)}
+    #btnShare{width:44px;padding:0;justify-content:center}
+    #btnShare .share-lbl{display:none}
+    #shareView .sh-wrap{padding:16px 12px calc(24px + env(safe-area-inset-bottom));gap:12px}
+    .sh-card{padding:20px 18px 18px;border-radius:16px}
+    .sh-title{font-size:20px}
+  }
+
   @media (max-width:1100px){
     #sidebar{width:200px;flex-basis:200px}
     #listPane{width:280px;flex-basis:280px}
@@ -465,6 +544,8 @@
     if (t === "light" || t === "dark") document.documentElement.setAttribute("data-theme", t);
     var p = localStorage.getItem("ask.pin");
     if (p && /^\d{4}$/.test(p)) document.documentElement.classList.add("has-pin");
+    /* v20: #share=… 공유 링크로 열었으면 잠금 화면 대신 공유 메모 화면을 먼저 그린다 */
+    if (/^#share=/.test(location.hash || "")) document.documentElement.classList.add("share-mode");
   } catch (e) {}
 })();
 </script>
@@ -484,6 +565,21 @@
     </div>
     <div><button id="pinGo" type="button">열기</button></div>
     <p id="pinMsg"></p>
+  </div>
+</section>
+
+<!-- ── 공유 메모 (읽기 전용 · v20) ── -->
+<section id="shareView" hidden>
+  <div class="sh-wrap">
+    <article class="sh-card" id="shCard" hidden>
+      <div class="sh-badge">🔗 공유된 메모</div>
+      <h1 class="sh-title" id="shTitle" hidden></h1>
+      <div class="sh-notice" id="shNotice" hidden></div>
+      <div class="sh-body" id="shBody"></div>
+      <div class="sh-meta" id="shMeta">읽기 전용 · 공유된 메모</div>
+    </article>
+    <div class="sh-err" id="shErr" hidden>공유 링크가 올바르지 않거나 손상됐어요.<br>링크를 다시 확인해 주세요.</div>
+    <a class="sh-home" id="shHome" href="./">내 메모장으로 가기</a>
   </div>
 </section>
 
@@ -582,6 +678,9 @@
         <span class="sp"></span>
         <button class="btn-txt" id="btnRestore" type="button" hidden>복원</button>
         <button class="btn-txt danger" id="btnPurge" type="button" hidden>영구 삭제</button>
+        <button class="btn-txt share-btn" id="btnShare" type="button" title="이 메모를 읽기 전용 링크로 공유" aria-label="공유">
+          <span class="share-emoji" aria-hidden="true">🔗</span><span class="share-lbl">공유</span>
+        </button>
         <button class="icon-btn" id="btnPreview" type="button" title="미리보기" aria-label="미리보기" hidden>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3"/></svg>
         </button>
@@ -685,6 +784,10 @@
         <span class="sheet-cur" id="sheetCurFolder"></span>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
       </button>
+      <button class="sheet-item" id="sheetShare" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.07 0l3-3a5 5 0 0 0-7.07-7.07l-1.5 1.5"/><path d="M14 11a5 5 0 0 0-7.07 0l-3 3a5 5 0 0 0 7.07 7.07l1.5-1.5"/></svg>
+        <span class="sheet-label">🔗 공유</span>
+      </button>
       <button class="sheet-item danger" id="sheetDelete" type="button">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 6h17"/><path d="M8 6V4.5A1.5 1.5 0 0 1 9.5 3h5A1.5 1.5 0 0 1 16 4.5V6"/><path d="M18.5 6l-.9 13a2 2 0 0 1-2 1.9H8.4a2 2 0 0 1-2-1.9L5.5 6"/></svg>
         <span class="sheet-label">삭제</span>
@@ -745,6 +848,33 @@
       <button id="imgViewDel" class="danger" type="button">삭제</button>
       <button id="imgViewClose" type="button">닫기</button>
     </div>
+  </div>
+
+  <!-- ── 메모 공유 시트/모달 (v20) ── -->
+  <div id="shareBg"></div>
+  <div id="shareModal" role="dialog" aria-modal="true" aria-labelledby="shareHdTitle" aria-hidden="true">
+    <div class="share-head">
+      <div class="share-ico" aria-hidden="true">🔗</div>
+      <div class="share-hd-txt">
+        <h3 id="shareHdTitle">메모 공유</h3>
+        <p class="share-sub">이 메모 하나만 볼 수 있는 읽기 전용 링크예요.<br>다른 메모와 PIN은 담기지 않아요.</p>
+      </div>
+      <button class="icon-btn" id="shareClose" type="button" title="닫기" aria-label="닫기">✕</button>
+    </div>
+    <div id="shareMemoName"></div>
+    <button class="share-act primary" id="shareLinkBtn" type="button">
+      <span class="share-act-ic" aria-hidden="true">🔗</span>
+      <span class="share-act-tx"><b>읽기 전용 링크 복사</b><small>링크를 받은 사람은 PIN 없이 이 메모만 볼 수 있어요</small></span>
+    </button>
+    <div class="share-out" id="shareOut" hidden>
+      <input id="shareUrl" type="text" readonly aria-label="공유 링크">
+      <p class="share-note" id="shareNote"></p>
+    </div>
+    <button class="share-act" id="shareTextBtn" type="button">
+      <span class="share-act-ic" aria-hidden="true">📋</span>
+      <span class="share-act-tx"><b>텍스트 그대로 복사</b><small>카카오톡 등에 붙여넣을 평문이에요</small></span>
+    </button>
+    <p class="share-foot">링크 안에는 이 메모의 제목·본문만 담겨요. 쓰레기통에 버린 메모는 공유할 수 없어요.</p>
   </div>
   <input type="file" id="imgFile" accept="image/*" multiple hidden>
   <div id="toast" role="status" aria-live="polite"></div>
@@ -2124,6 +2254,7 @@
     $("btnPin").classList.toggle("on", !!m.meta.pinned);
     $("btnPin").title = m.meta.pinned ? "고정 풀기" : "맨 위에 고정";
     folderSel.hidden = trashed;
+    $("btnShare").hidden = trashed;
     $("btnTrash").hidden = trashed;
     $("btnRestore").hidden = !trashed;
     $("btnPurge").hidden = !trashed;
@@ -3111,6 +3242,7 @@
   document.addEventListener("keydown", function (e) {
     if (e.key !== "Escape") return;
     if (imgViewEl && !imgViewEl.hidden) { closeImgView(); return; }
+    if (document.body.classList.contains("share-open")) { closeShareModal(); return; }
     if (document.body.classList.contains("fsheet-open")) { closeFolderSheet(); return; }
     if (document.body.classList.contains("sheet-open")) { closeMemoSheet(); return; }
     if (!drawerIsOpen()) return;
@@ -3150,6 +3282,7 @@
     var trashed = isTrash(m);
     $("sheetPin").hidden = trashed;
     $("sheetMove").hidden = trashed;
+    $("sheetShare").hidden = trashed;
     $("sheetDelete").hidden = trashed;
     $("sheetRestore").hidden = !trashed;
     $("sheetPurge").hidden = !trashed;
@@ -3852,6 +3985,278 @@
     }
   }
 
+  /* ── 메모 공유 링크 (v20) ───────────────────────
+     링크 하나에 이 메모 1개(제목·본문 HTML)만 담는다. PIN·메모 id·다른 메모는 절대 넣지 않는다.
+     payload(UTF-8 JSON) → CompressionStream('deflate-raw') 있으면 압축, 없으면 평문 → base64url
+     #share=z.<…>(압축) / #share=p.<…>(평문 폴백) */
+  var SHARE_BASE = "https://eblovekk-blip.github.io/ask/memo/";
+  var SHARE_MAX = 12000;              // 공유 링크 전체 글자 수 상한(넘으면 data 사진을 빼고, 그래도 넘으면 뒤쪽 내용을 덜어 낸다)
+  var SHARE_VER = 1;
+
+  function b64urlFromBytes(bytes) {
+    var s = "", CH = 0x8000;
+    for (var i = 0; i < bytes.length; i += CH) {
+      s += String.fromCharCode.apply(null, bytes.subarray(i, i + CH));
+    }
+    return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  }
+  function bytesFromB64url(str) {
+    var b = String(str || "").replace(/-/g, "+").replace(/_/g, "/");
+    while (b.length % 4) b += "=";
+    var bin = atob(b);
+    var out = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+  async function deflateRawBytes(bytes) {
+    if (typeof CompressionStream !== "function") return null;
+    try {
+      var st = new Blob([bytes]).stream().pipeThrough(new CompressionStream("deflate-raw"));
+      return new Uint8Array(await new Response(st).arrayBuffer());
+    } catch (e) { return null; }
+  }
+  async function inflateRawBytes(bytes) {
+    if (typeof DecompressionStream !== "function") throw new Error("NO_DECOMPRESS");
+    var st = new Blob([bytes]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
+    return new Uint8Array(await new Response(st).arrayBuffer());
+  }
+  async function encodeShareToken(obj) {
+    var bytes = new TextEncoder().encode(JSON.stringify(obj));
+    var comp = await deflateRawBytes(bytes);
+    if (comp && comp.length) return "z." + b64urlFromBytes(comp);
+    return "p." + b64urlFromBytes(bytes);
+  }
+  async function decodeShareToken(tok) {
+    var mode = "p", data = String(tok || "");
+    var dot = data.indexOf(".");
+    if (dot === 1) { mode = data.charAt(0); data = data.slice(2); }
+    if (mode !== "z" && mode !== "p") throw new Error("MODE");
+    if (!data || data.length > 400000 || !/^[A-Za-z0-9_-]+$/.test(data)) throw new Error("DATA");
+    var bytes = bytesFromB64url(data);
+    if (mode === "z") bytes = await inflateRawBytes(bytes);
+    var o = JSON.parse(new TextDecoder("utf-8").decode(bytes));
+    if (!o || typeof o !== "object" || typeof o.h !== "string") throw new Error("PAYLOAD");
+    if (o.h.length > 200000) throw new Error("TOO_BIG");
+    return o;
+  }
+  /* 메모 한 건 → 공유 링크. data: 사진은 링크가 길어지면 빼고(i 에 장수), 그래도 길면 뒤쪽 블록을 덜어 낸다(c=1). */
+  async function shareLinkForMemo(m) {
+    var title = titlePreview(plainOf(m)).title || "";
+    var sb = sanitizedBox(m.body);
+    var box = sb.box;
+    var imgs = Array.prototype.slice.call(box.querySelectorAll("img")).filter(function (im) {
+      return /^data:image\//i.test(String(im.getAttribute("src") || ""));
+    });
+    var mk = async function (root, omitted, cut) {
+      var token = await encodeShareToken({ v: SHARE_VER, t: title, h: root.innerHTML, i: omitted || 0, c: cut ? 1 : 0 });
+      return SHARE_BASE + "#share=" + token;
+    };
+    var url = await mk(box, 0, false);
+    if (url.length <= SHARE_MAX) return { url: url, omitted: 0, cut: false };
+    if (imgs.length) {
+      for (var i = 0; i < imgs.length; i++) if (imgs[i].parentNode) imgs[i].parentNode.removeChild(imgs[i]);
+      url = await mk(box, imgs.length, false);
+      if (url.length <= SHARE_MAX) return { url: url, omitted: imgs.length, cut: false };
+    }
+    var kids = Array.prototype.slice.call(box.childNodes);
+    if (kids.length > 1) {
+      var cutBox = function (k) {
+        var t = box.cloneNode(false);
+        for (var j = 0; j < k; j++) t.appendChild(kids[j].cloneNode(true));
+        return t;
+      };
+      var lo = 0, hi = kids.length - 1, best = null;
+      while (lo <= hi) {
+        var mid = (lo + hi) >> 1;
+        var u = await mk(cutBox(mid), imgs.length, true);
+        if (u.length <= SHARE_MAX) { best = { url: u, k: mid }; lo = mid + 1; }
+        else hi = mid - 1;
+      }
+      if (best && best.k > 0) return { url: best.url, omitted: imgs.length, cut: true };
+    }
+    /* 첫 블록 하나가 통째로 너무 긴 경우: 평문 앞부분만 남긴다 */
+    var plain = htmlToText(box.innerHTML);
+    var plo = 1, phi = plain.length, pbest = null;
+    while (plo <= phi) {
+      var pm = (plo + phi) >> 1;
+      var pd = document.createElement("div");
+      pd.innerHTML = plainToHtml(plain.slice(0, pm));
+      var pu = await mk(pd, imgs.length, true);
+      if (pu.length <= SHARE_MAX) { pbest = pu; plo = pm + 1; } else phi = pm - 1;
+    }
+    if (pbest) return { url: pbest, omitted: imgs.length, cut: true };
+    return null;
+  }
+  /* 공유 보기용 안전 정제 — DOMParser 로 파싱(스크립트 실행 없음) → 허용 태그·속성만 남긴다.
+     script·onerror·javascript: 등은 기존 저장용 화이트리스트(cleanChildren)로 모두 걷어 낸다. */
+  function shareSanitizeBox(html) {
+    var doc = inertDoc();
+    var box = doc.createElement("div");
+    try {
+      var parsed = new DOMParser().parseFromString(String(html == null ? "" : html), "text/html");
+      var body = parsed && parsed.body;
+      if (body) {
+        var nodes = Array.prototype.slice.call(body.childNodes);
+        for (var i = 0; i < nodes.length; i++) {
+          var n = nodes[i];
+          if (n.nodeType === 1 || n.nodeType === 3) box.appendChild(doc.importNode(n, true));
+        }
+      }
+    } catch (e) {}
+    cleanChildren(box, doc);
+    wrapLeadingBlock(box, doc);
+    linkifyTree(box, doc);
+    return { doc: doc, box: box };
+  }
+  /* 본문 첫 블록이 평범한 문단(DIV/P)이면 제목으로 빼낸다. 빼지 못하면 null(본문에 제목 줄이 그대로 보임) */
+  function splitShareTitle(box) {
+    var nodes = Array.prototype.slice.call(box.childNodes);
+    for (var i = 0; i < nodes.length; i++) {
+      var n = nodes[i];
+      if (n.nodeType !== 1) return null;
+      if (n.tagName === "HR") continue;
+      if (n.tagName === "DIV" || n.tagName === "P") {
+        var t = String(n.textContent || "").replace(/[\u200b\u00a0]/g, " ").trim();
+        if (!t) continue;
+        if (n.querySelector && n.querySelector("img,ul,ol,details")) return null;
+        box.removeChild(n);
+        t = t.replace(/^#{1,3}\s+/, "").replace(/^[-*+]\s+/, "").replace(/^\[[ xX]?\]\s*/, "");
+        return t.slice(0, 200);
+      }
+      return null;
+    }
+    return null;
+  }
+  var shareSeq = 0;
+  async function renderShareFromHash() {
+    var seq = ++shareSeq;
+    var card = $("shCard"), titleEl = $("shTitle"), noticeEl = $("shNotice"), bodyEl = $("shBody"), errEl = $("shErr"), metaEl = $("shMeta");
+    var tok = "";
+    var h = String(location.hash || "");
+    if (h.indexOf("#share=") === 0) {
+      tok = h.slice(7);
+      try { tok = decodeURIComponent(tok); } catch (e) {}
+    }
+    card.hidden = true; errEl.hidden = true; bodyEl.hidden = false; bodyEl.textContent = "";
+    noticeEl.hidden = true; noticeEl.textContent = ""; titleEl.hidden = true; titleEl.textContent = "";
+    try {
+      if (!tok) throw new Error("EMPTY");
+      var o = await decodeShareToken(tok);
+      if (seq !== shareSeq) return;
+      var box = shareSanitizeBox(o.h).box;
+      var gotTitle = splitShareTitle(box);
+      var title = gotTitle || String(o.t || "").replace(/[\u200b\u00a0]/g, " ").trim().slice(0, 200);
+      titleEl.textContent = gotTitle || "";
+      titleEl.hidden = !gotTitle;
+      bodyEl.innerHTML = box.innerHTML;
+      Array.prototype.forEach.call(bodyEl.querySelectorAll("[contenteditable]"), function (el) { el.removeAttribute("contenteditable"); });
+      var notes = [];
+      var ni = Math.max(0, Math.floor(Number(o.i) || 0));
+      if (ni > 0) notes.push("🖼 사진 " + ni + "장은 링크에 담지 않았어요.");
+      if (o.c) notes.push("✂️ 메모가 길어 앞부분까지만 담았어요.");
+      noticeEl.textContent = notes.join(" ");
+      noticeEl.hidden = !notes.length;
+      if (!String(bodyEl.textContent || "").trim() && !bodyEl.querySelector("img,hr")) bodyEl.hidden = true;
+      metaEl.textContent = "읽기 전용 · 공유된 메모";
+      document.title = title ? (title + " · 메모 공유") : "공유된 메모";
+      card.hidden = false;
+    } catch (e) {
+      if (seq !== shareSeq) return;
+      card.hidden = true;
+      errEl.hidden = false;
+      document.title = "메모 공유";
+    }
+  }
+  function isShareHash() { return String(location.hash || "").indexOf("#share=") === 0; }
+  async function bootShareView() {
+    document.documentElement.classList.add("share-mode");
+    lockEl.hidden = true;
+    appEl.hidden = true;
+    $("shareView").hidden = false;
+    await renderShareFromHash();
+  }
+  async function onShareHashChange() {
+    if (isShareHash()) {
+      clearPoll();
+      collapseDrawer();
+      closeMemoSheet(); closeFolderSheet(); closeShareModal();
+      document.body.classList.remove("editing");
+      await bootShareView();
+    } else if (document.documentElement.classList.contains("share-mode")) {
+      location.reload();
+    }
+  }
+  window.addEventListener("hashchange", onShareHashChange);
+
+  /* 공유 시트/모달 */
+  var shareMemoId = "", shareWorking = false;
+  function openShareModal(id) {
+    var m = memoById(id || state.selectedId);
+    if (!m || isTrash(m)) return;
+    closeMemoSheet();
+    shareMemoId = m.id;
+    $("shareMemoName").textContent = titlePreview(plainOf(m)).title || "(빈 메모)";
+    $("shareOut").hidden = true;
+    $("shareUrl").value = "";
+    $("shareNote").textContent = "";
+    $("shareLinkBtn").disabled = false;
+    $("shareModal").setAttribute("aria-hidden", "false");
+    document.body.classList.add("share-open");
+    setTimeout(function () { try { $("shareLinkBtn").focus(); } catch (e) {} }, 30);
+  }
+  function closeShareModal() {
+    if (!document.body.classList.contains("share-open")) return;
+    shareMemoId = "";
+    document.body.classList.remove("share-open");
+    $("shareModal").setAttribute("aria-hidden", "true");
+  }
+  async function shareCopyText(text) {
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) { await navigator.clipboard.writeText(text); return true; }
+    } catch (e) {}
+    return fallbackCopy(text);
+  }
+  async function doShareLink() {
+    if (shareWorking) return;
+    var m = memoById(shareMemoId);
+    if (!m) return;
+    shareWorking = true;
+    $("shareLinkBtn").disabled = true;
+    $("shareNote").hidden = false;
+    $("shareNote").textContent = "링크를 만드는 중…";
+    try {
+      var res = await shareLinkForMemo(m);
+      if (!res) {
+        $("shareOut").hidden = true;
+        $("shareNote").textContent = "메모가 너무 길어 링크로 만들 수 없어요. ‘텍스트 그대로 복사’를 이용해 주세요.";
+        return;
+      }
+      $("shareUrl").value = res.url;
+      $("shareOut").hidden = false;
+      var notes = [];
+      if (res.omitted) notes.push("사진 " + res.omitted + "장은 링크에 담지 않았어요.");
+      if (res.cut) notes.push("메모가 길어 앞부분까지만 담았어요.");
+      var copied = await shareCopyText(res.url);
+      var note = copied ? "✓ 링크를 복사했어요." : "자동 복사가 안 됐어요. 위 링크를 길게 눌러 복사해 주세요.";
+      if (notes.length) note += " " + notes.join(" ");
+      $("shareNote").textContent = note;
+      toast(copied ? "읽기 전용 링크를 복사했어요" : "링크를 만들었어요 · 길게 눌러 복사해 주세요", copied ? "" : "warn");
+    } catch (e) {
+      $("shareOut").hidden = true;
+      $("shareNote").textContent = "링크를 만들지 못했어요. 다시 시도해 주세요.";
+    } finally {
+      shareWorking = false;
+      $("shareLinkBtn").disabled = false;
+    }
+  }
+  async function doShareText() {
+    var m = memoById(shareMemoId);
+    if (!m) return;
+    var ok = await shareCopyText(plainOf(m));
+    if (ok) { toast("메모 텍스트를 복사했어요"); closeShareModal(); }
+    else toast("복사하지 못했어요", "warn");
+  }
+
   /* ── 테마 ───────────────────────────────────── */
   var MOON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11Z"/></svg>';
   var SUN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6 5.9 5.9M18.1 18.1l1.3 1.3M2.5 12h2M19.5 12h2M4.6 19.4 5.9 18.1M18.1 5.9l1.3-1.3"/></svg>';
@@ -4143,6 +4548,13 @@
     applyPreviewMode();
   });
   $("btnCopy").addEventListener("click", copyCurrent);
+  $("btnShare").addEventListener("click", function () { openShareModal(state.selectedId); });
+  $("sheetShare").addEventListener("click", function () { var sid = sheetMemoId; openShareModal(sid); });
+  $("shareClose").addEventListener("click", closeShareModal);
+  $("shareBg").addEventListener("click", closeShareModal);
+  $("shareLinkBtn").addEventListener("click", doShareLink);
+  $("shareTextBtn").addEventListener("click", doShareText);
+  $("shareUrl").addEventListener("focus", function () { try { this.select(); } catch (e) {} });
   $("btnTrash").addEventListener("click", function () { trashMemo(currentMemo()); });
   $("btnRestore").addEventListener("click", function () { restoreMemo(currentMemo()); });
   $("btnPurge").addEventListener("click", function () { purgeMemo(currentMemo()); });
@@ -5512,6 +5924,7 @@
 
   /* ── 시작 ───────────────────────────────────── */
   (async function init() {
+    if (isShareHash()) { await bootShareView(); return; }
     loadCollapsed();
     paintTheme();
     if (window.matchMedia) {
@@ -5538,7 +5951,7 @@
 <script>
 (function () {
   "use strict";
-  /* 서비스워커 등록 — /ask/memo/ 스코프 오프라인 셸 (v19) */
+  /* 서비스워커 등록 — /ask/memo/ 스코프 오프라인 셸 (v20) */
   if ("serviceWorker" in navigator) {
     window.addEventListener("load", function () {
       try {
@@ -5550,7 +5963,7 @@
         }).catch(function () {});
       } catch (e) {}
     });
-    // 새 버전(v19) 서비스워커가 활성화되면 구버전 화면을 붙들고 있지 않도록 새로고침 안내를 띄운다
+    // 새 버전(v20) 서비스워커가 활성화되면 구버전 화면을 붙들고 있지 않도록 새로고침 안내를 띄운다
     var hadSwController = !!navigator.serviceWorker.controller;
     navigator.serviceWorker.addEventListener("controllerchange", function () {
       if (!hadSwController) { hadSwController = true; return; }   // 첫 설치(claim)는 안내 없음
