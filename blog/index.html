@@ -534,10 +534,22 @@
     var my = ++listSeq;
     var params = { pin: pin, action: "qna_list" };
     if (opts && opts.noimages) params.noimage = "1";
-    var d = await jsonp(params);
+    var d = await jsonp(params, opts && opts.timeout);
     if (!d) throw new Error("empty");
     d.__seq = my;
     return d;
+  }
+  // 가벼운 목록(사진 없음)으로 먼저 열고, 사진은 뒤에서 따로 받아 붙인다.
+  // 사진까지 담은 전체 목록은 2MB가 넘어 느린 회선에서 첫 화면이 늦어지기 때문.
+  var photoBusy = false;
+  async function loadPhotos() {
+    if (!state.pin || photoBusy) return;
+    photoBusy = true;
+    try {
+      var d = await fetchList(state.pin, { timeout: 90000 });
+      if (d && d.ok && applyList(d)) render();
+    } catch (e) {}
+    photoBusy = false;
   }
 
   // ── 글 파싱 ──────────────────────────────
@@ -694,7 +706,7 @@
     $("pinMsg").textContent = "확인 중…";
     $("pinMsg").className = "pin-msg";
     try {
-      var d = await fetchList(pin);
+      var d = await fetchList(pin, { noimages: true });
       if (d.ok) {
         state.pin = pin;
         try { localStorage.setItem(PIN_KEY, pin); } catch (e) {}
@@ -702,6 +714,7 @@
         applyList(d);
         showApp();
         scrollStart();
+        loadPhotos();
         $("pinMsg").textContent = "";
       } else if (d.error === "INVALID_PIN") {
         pinWrong("PIN이 맞지 않아요. 다시 입력해 주세요.");
@@ -963,7 +976,7 @@
     btn.classList.add("spin");
     var wasBottom = nearBottom();
     try {
-      var d = await fetchList(state.pin, { noimages: !!silent });
+      var d = await fetchList(state.pin, { noimages: true });
       if (!d || !d.ok) {
         if (d && d.error === "INVALID_PIN") { lockNow("다시 PIN을 입력해 주세요."); return; }
         throw new Error("bad");
@@ -977,6 +990,7 @@
         if (added && silent) toast(added + "건 새 글이 도착했어요");
         else if (!silent) toast(added ? added + "건 새 글" : "새 글이 없어요");
       }
+      if (!silent) loadPhotos();
     } catch (e) {
       if (!silent) toast("연결이 안 됐어요. 잠시 뒤 다시 시도해 주세요.", "warn");
     }
@@ -1030,10 +1044,10 @@
         for (var i = 0; i < 6 && !saved; i++) {
           if (i) await sleep(700);
           try {
-            var d2 = await fetchList(state.pin);
+            var d2 = await fetchList(state.pin, { noimages: true });
             if (applyList(d2)) {
               saved = state.msgs.some(function (m) { return before.indexOf(m.id) < 0; });
-              if (saved) { seenNow(); render(); scrollEnd(true); }
+              if (saved) { seenNow(); render(); scrollEnd(true); loadPhotos(); }
             }
           } catch (e) {}
         }
@@ -1200,7 +1214,7 @@
 
     // 사진은 아직 안 받아 둔 경우(가벼운 새로고침만 한 상태)에만 한 번 더 받아 온다
     if (m.has_image && !state.images[id]) {
-      try { var df = await fetchList(state.pin); if (applyList(df)) render(); } catch (e) {}
+      try { var df = await fetchList(state.pin, { timeout: 60000 }); if (applyList(df)) render(); } catch (e) {}
     }
     var img = state.images[id] || "";
     var text = boxMemoText(m);
@@ -1527,13 +1541,14 @@
       if (had) { showApp(); scrollStart(); updateSendState(); }
       $("pinMsg").textContent = had ? "" : "여는 중…";
       try {
-        var d = await fetchList(saved, { noimages: had });
+        var d = await fetchList(saved, { noimages: true });
         if (d && d.ok) {
           applyList(d);
           showApp();
-          // 새로 받은 목록(사진 포함)으로 다시 그린 뒤에도 맨 아래에 붙인다
+          // 새로 받은 목록으로 다시 그린 뒤에도 맨 아래에 붙인다. 사진은 따로 받아 붙인다.
           if (!had) scrollStart(); else pinBottom(1500, false);
           updateSendState();
+          loadPhotos();
           return;
         }
         if (d && d.error === "INVALID_PIN") { lockNow("다시 PIN을 입력해 주세요."); return; }
