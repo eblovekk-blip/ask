@@ -2,8 +2,9 @@
  * 네트워크 우선, 오프라인일 때만 캐시 셸로 응답한다.
  * Apps Script API(script.google.com 등 외부 요청)는 절대 가로채거나 캐시하지 않는다.
  * v19: HTML 문서(index.html) 요청은 HTTP 캐시를 건너뛰고 항상 서버에 다시 물어 최신 버전을 받는다.
- * v20: 개별 메모 공유 링크(#share=…) 추가에 맞춰 캐시를 올리고 manifest 쿼리스트링을 v4 로 바꿨다. */
-const CACHE = "ask-memo-shell-v20";
+ * v20: 개별 메모 공유 링크(#share=…) 추가에 맞춰 캐시를 올리고 manifest 쿼리스트링을 v4 로 바꿨다.
+ * v21: 메모를 끌어내거나 ⧉ 로 띄우는 참고 창(분할·팝업·모바일 시트) 추가에 맞춰 캐시를 올렸다. */
+const CACHE = "ask-memo-shell-v21";
 const SHELL = [
   "./",
   "./index.html",

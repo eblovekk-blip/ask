@@ -7,7 +7,7 @@
 <meta http-equiv="Content-Language" content="ko">
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#3361CC">
-<meta name="app-version" content="ask-memo-shell-v20">
+<meta name="app-version" content="ask-memo-shell-v21">
 <title>메모</title>
 <meta name="description" content="폰과 PC가 저절로 맞춰지는 가볍고 심플한 메모장">
 <link rel="manifest" href="manifest.json?v=4">
@@ -311,6 +311,85 @@
   .preview .pv-tgl-b{margin:2px 0 4px 10px;padding:1px 0 1px 12px;border-left:2px solid var(--tgl-line)}
   .preview code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.9em;background:var(--field);border-radius:4px;padding:1px 5px}
   .preview a{color:var(--blue);word-break:break-all;text-decoration:underline;text-underline-offset:2px;cursor:pointer}
+
+  /* ── 참고 창 (v21) — 끌어서 빼기 · ⧉ · 떠 있는 창 / 오른쪽 고정 / 모바일 시트 ── */
+  :root{ --pop-accent:#7DB87E; --pop-ink:#3F7A47; --pop-soft:#EEF6EC; --pop-line:#D5E8D1; --pop-on:#16351B; }
+  :root[data-theme="dark"]{ --pop-accent:#8FCB86; --pop-ink:#BFE6B8; --pop-soft:#273425; --pop-line:#3B4E37; --pop-on:#10210F; }
+  @media (prefers-color-scheme: dark){
+    :root:not([data-theme="light"]){ --pop-accent:#8FCB86; --pop-ink:#BFE6B8; --pop-soft:#273425; --pop-line:#3B4E37; --pop-on:#10210F; }
+  }
+  /* 목록 메모의 ⧉ 버튼 (데스크톱은 호버 때, 터치 기기는 은은하게 항상) */
+  .note-item .pop-btn{position:relative;z-index:1;width:24px;height:24px;margin:-4px -2px -4px 2px;border-radius:7px;display:grid;place-items:center;flex:0 0 auto;font-size:15px;line-height:1;color:var(--pop-ink);background:transparent;opacity:0;transition:opacity .12s ease,background .12s ease;cursor:pointer}
+  .note-item:hover .pop-btn,.note-item:focus-within .pop-btn{opacity:.9}
+  .note-item .pop-btn:hover,.note-item .pop-btn:focus-visible{background:var(--pop-soft);opacity:1}
+  .note-item .pop-btn:active{transform:scale(.94)}
+  @media (hover:none){
+    .note-item .pop-btn{opacity:.5;width:34px;height:34px;margin:-7px -4px -7px 0;font-size:16px}
+  }
+  #btnPopout .pop-glyph{font-size:17px;line-height:1;font-weight:600}
+  #btnPopout:hover{background:var(--pop-soft);color:var(--pop-ink)}
+  .sheet-item > .sheet-pop-ic{width:18px;height:18px;display:grid;place-items:center;font-size:16px;line-height:1;color:var(--pop-ink);flex:0 0 auto}
+  /* 끌어 놓기 안내 (편집기 위 점선 영역) */
+  #popCue{position:fixed;z-index:58;pointer-events:none;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(125,184,126,.12);border:2px dashed var(--pop-accent);border-radius:16px}
+  .pop-cue-box{display:flex;flex-direction:column;align-items:center;gap:3px;padding:18px 26px 16px;border-radius:18px;background:var(--bg);border:1px solid var(--pop-line);box-shadow:var(--shadow);color:var(--pop-ink);text-align:center}
+  .pop-cue-ic{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:var(--pop-soft);border:1px solid var(--pop-line);font-size:20px;line-height:1;margin-bottom:4px}
+  .pop-cue-box b{font-size:15.5px;font-weight:750;letter-spacing:-.02em;color:var(--ink)}
+  .pop-cue-box small{font-size:12px;color:var(--muted)}
+  /* 참고 창 레이어·창 */
+  #popLayer{position:fixed;inset:0;z-index:56;pointer-events:none}
+  .popwin{position:fixed;display:flex;flex-direction:column;min-width:240px;min-height:180px;background:var(--bg);color:var(--ink);border:1px solid var(--pop-line);border-radius:16px;box-shadow:0 16px 44px rgba(18,38,22,.18),0 2px 8px rgba(18,38,22,.08);pointer-events:auto;overflow:hidden;font-family:var(--font-text);animation:popIn .2s cubic-bezier(.2,.9,.3,1.08) both}
+  @keyframes popIn{from{opacity:0;transform:translateY(10px) scale(.95)}to{opacity:1;transform:none}}
+  .popwin.focused{border-color:var(--pop-accent);box-shadow:0 18px 48px rgba(18,38,22,.24),0 0 0 2px rgba(125,184,126,.28)}
+  .popwin.flash{animation:popFlash .55s ease}
+  @keyframes popFlash{0%,100%{box-shadow:0 18px 48px rgba(18,38,22,.24)}35%{box-shadow:0 0 0 5px rgba(125,184,126,.55),0 18px 48px rgba(18,38,22,.24)}}
+  .popwin.docked{border-radius:0;border-width:0 0 0 1px;top:0 !important;right:0 !important;bottom:0 !important;left:auto !important;height:auto !important;animation:popDock .2s ease both}
+  @keyframes popDock{from{opacity:0;transform:translateX(26px)}to{opacity:1;transform:none}}
+  .popwin.sheet{left:0 !important;right:0 !important;top:auto !important;bottom:0 !important;width:auto !important;min-width:0;border-radius:18px 18px 0 0;border-width:1px 0 0;box-shadow:0 -10px 34px rgba(18,38,22,.2);animation:popSheet .22s cubic-bezier(.2,.9,.3,1.05) both}
+  @keyframes popSheet{from{opacity:.4;transform:translateY(40%)}to{opacity:1;transform:none}}
+  .popwin.sheet.collapsed{height:auto !important;min-height:0}
+  .popwin.sheet.collapsed .pop-body{display:none}
+  .pop-grip{display:none;flex:0 0 auto;height:22px;align-items:center;justify-content:center;cursor:ns-resize;touch-action:none;background:var(--pop-soft)}
+  .pop-grip span{width:38px;height:4px;border-radius:99px;background:var(--pop-accent);opacity:.7}
+  .popwin.sheet .pop-grip{display:flex}
+  .popwin.sheet.collapsed .pop-grip{display:none}
+  .pop-head{display:flex;align-items:center;gap:5px;flex:0 0 auto;min-height:46px;padding:6px 8px 6px 10px;background:var(--pop-soft);border-bottom:1px solid var(--pop-line);cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
+  .popwin.docked .pop-head{cursor:default;touch-action:auto}
+  .popwin.dragging .pop-head{cursor:grabbing}
+  .popwin.sheet .pop-head{touch-action:manipulation}
+  .pop-badge{display:grid;place-items:center;width:25px;height:25px;border-radius:8px;background:var(--bg);border:1px solid var(--pop-line);color:var(--pop-ink);font-size:14px;line-height:1;flex:0 0 auto}
+  .pop-titles{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+  .pop-folder{font-size:11px;font-weight:650;color:var(--pop-ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.25}
+  .pop-title{font-size:13.5px;font-weight:700;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:-.01em;line-height:1.3}
+  .pop-act{display:inline-flex;align-items:center;justify-content:center;gap:3px;height:30px;padding:0 8px;border-radius:8px;font-size:12px;font-weight:650;color:var(--pop-ink);white-space:nowrap;flex:0 0 auto;cursor:pointer;touch-action:manipulation}
+  .pop-act:hover{background:var(--pop-line)}
+  .pop-act:active{transform:scale(.97)}
+  .pop-act.primary{background:var(--pop-accent);color:var(--pop-on);padding:0 10px}
+  .pop-act.primary:hover{background:var(--pop-accent);filter:brightness(.96)}
+  .pop-act:disabled{opacity:.45;cursor:default}
+  .pop-act.pop-close{width:30px;padding:0;font-size:14px;color:var(--ink-soft)}
+  .pop-act.pop-close:hover{background:var(--danger-soft);color:var(--danger)}
+  .pop-act.collapse{display:none;width:30px;padding:0;font-size:13px}
+  .pop-dock-ic{font-size:13px;line-height:1}
+  .pop-body{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:16px 20px 20px;user-select:text;-webkit-user-select:text}
+  .pop-body img.memo-img{cursor:default}
+  .pop-body .pv-check input{accent-color:var(--pop-accent);opacity:1}
+  .pop-body .pv-check input:disabled{opacity:1}
+  .pop-missing,.pop-empty{padding:26px 10px;text-align:center;color:var(--muted);font-size:13.5px;line-height:1.7}
+  .pop-resize{position:absolute;right:0;bottom:0;width:20px;height:20px;cursor:nwse-resize;touch-action:none;opacity:.75}
+  .pop-resize::before{content:"";position:absolute;right:5px;bottom:5px;width:8px;height:8px;border-right:2px solid var(--pop-accent);border-bottom:2px solid var(--pop-accent);border-radius:0 0 3px 0}
+  .pop-resize:hover::before{border-color:var(--pop-ink)}
+  .popwin.docked .pop-resize,.popwin.sheet .pop-resize{display:none}
+  /* 오른쪽 고정 시 편집기를 왼쪽으로 밀어 진짜 두 창처럼 나란히 */
+  body.has-dock #editorPane{padding-right:var(--pop-dock-w,360px);transition:padding-right .16s ease}
+  @media (max-width:900px){ .pop-act.dock{display:none} }
+  @media (max-width:760px){
+    .popwin.sheet .pop-head{min-height:52px;padding:6px 8px 8px 12px;gap:6px;cursor:pointer}
+    .pop-act{height:36px;padding:0 10px;font-size:12.5px}
+    .pop-act.primary{padding:0 11px}
+    .pop-act.pop-close{width:36px}
+    .pop-act.collapse{display:inline-flex;width:36px}
+    .pop-body{padding:14px 18px calc(18px + env(safe-area-inset-bottom))}
+  }
 
   /* 태그 줄 · 상태줄 */
   .tag-row{display:flex;align-items:center;flex-wrap:wrap;gap:6px;padding:8px 16px 4px;border-top:1px solid var(--line-soft);flex:0 0 auto;font-size:12.5px}
@@ -681,6 +760,9 @@
         <button class="btn-txt share-btn" id="btnShare" type="button" title="이 메모를 읽기 전용 링크로 공유" aria-label="공유">
           <span class="share-emoji" aria-hidden="true">🔗</span><span class="share-lbl">공유</span>
         </button>
+        <button class="icon-btn" id="btnPopout" type="button" title="참고 창으로 빼기 (⧉) — 다른 메모를 쓰면서 이 메모를 함께 봐요" aria-label="참고 창으로 빼기">
+          <span class="pop-glyph" aria-hidden="true">⧉</span>
+        </button>
         <button class="icon-btn" id="btnPreview" type="button" title="미리보기" aria-label="미리보기" hidden>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3"/></svg>
         </button>
@@ -788,6 +870,10 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.07 0l3-3a5 5 0 0 0-7.07-7.07l-1.5 1.5"/><path d="M14 11a5 5 0 0 0-7.07 0l-3 3a5 5 0 0 0 7.07 7.07l1.5-1.5"/></svg>
         <span class="sheet-label">🔗 공유</span>
       </button>
+      <button class="sheet-item" id="sheetPop" type="button">
+        <span class="sheet-pop-ic" aria-hidden="true">⧉</span>
+        <span class="sheet-label">새 참고 창으로 빼서 보기</span>
+      </button>
       <button class="sheet-item danger" id="sheetDelete" type="button">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 6h17"/><path d="M8 6V4.5A1.5 1.5 0 0 1 9.5 3h5A1.5 1.5 0 0 1 16 4.5V6"/><path d="M18.5 6l-.9 13a2 2 0 0 1-2 1.9H8.4a2 2 0 0 1-2-1.9L5.5 6"/></svg>
         <span class="sheet-label">삭제</span>
@@ -875,6 +961,15 @@
       <span class="share-act-tx"><b>텍스트 그대로 복사</b><small>카카오톡 등에 붙여넣을 평문이에요</small></span>
     </button>
     <p class="share-foot">링크 안에는 이 메모의 제목·본문만 담겨요. 쓰레기통에 버린 메모는 공유할 수 없어요.</p>
+  </div>
+  <!-- ── 참고 창 (v21) — 끌어서 빼기 · ⧉ 새 창 · 오른쪽 고정 · 모바일 시트 ── -->
+  <div id="popLayer"></div>
+  <div id="popCue" hidden aria-hidden="true">
+    <div class="pop-cue-box">
+      <span class="pop-cue-ic" aria-hidden="true">⧉</span>
+      <b>여기에 놓으면 새 창으로 열려요</b>
+      <small>지금 쓰고 있는 메모는 그대로 있어요</small>
+    </div>
   </div>
   <input type="file" id="imgFile" accept="image/*" multiple hidden>
   <div id="toast" role="status" aria-live="polite"></div>
@@ -2122,6 +2217,7 @@
 
     renderFolderSelect();
     updateTitle();
+    syncPopouts();
   }
   function renderFolderSelect() {
     var cur = currentMemo();
@@ -2203,7 +2299,7 @@
     if (dragMemoId) { pendingListRender = true; return; }   // 드래그 중에는 다시 그리지 않는다(폴링·저장이 끼어들어 끊기지 않게)
     pendingListRender = false;
     var list = visibleMemos();
-    var canDrag = memoDragAllowed();
+    var canDragDesktop = !isMobile();
     noteListEl.innerHTML = list.map(function (m) {
       var tp = titlePreview(plainOf(m));
       var empty = !tp.title && !tp.preview;
@@ -2216,11 +2312,12 @@
         var efm2 = effectiveFolder(m);
         if (efm2 && efm2 !== state.filter.folder) subPath = folderRelativePath(efm2, state.filter.folder);
       }
-      return '<div class="note-item' + (active ? " active" : "") + '" role="listitem" tabindex="0" data-id="' + esc(m.id) + '"' + (canDrag ? ' draggable="true"' : "") + '>' +
+      return '<div class="note-item' + (active ? " active" : "") + '" role="listitem" tabindex="0" data-id="' + esc(m.id) + '"' + ((canDragDesktop && !isTrash(m)) ? ' draggable="true"' : "") + '>' +
         '<div class="trow">' + (pinned ? PIN_SVG : "") +
           '<span class="t">' + esc(title) + '</span>' +
           (subPath ? '<span class="fpath">↳ ' + esc(subPath) + '</span>' : "") +
           (when ? '<span class="when">' + esc(when) + '</span>' : "") +
+          (isTrash(m) ? "" : '<button class="pop-btn" type="button" data-popout="' + esc(m.id) + '" draggable="false" title="새 참고 창으로 빼서 보기 (⧉)" aria-label="새 참고 창으로 빼서 보기">⧉</button>') +
         '</div>' +
         '<div class="p">' + esc(tp.preview) + '</div>' +
       '</div>';
@@ -2229,6 +2326,7 @@
     if (!list.length) listEmptyEl.innerHTML = listEmptyText();
     searchClear.hidden = !String(state.q || "").length;
     updateTitle();
+    syncPopouts();
   }
 
   /* ── 에디터 ─────────────────────────────────── */
@@ -2255,6 +2353,7 @@
     $("btnPin").title = m.meta.pinned ? "고정 풀기" : "맨 위에 고정";
     folderSel.hidden = trashed;
     $("btnShare").hidden = trashed;
+    $("btnPopout").hidden = trashed;
     $("btnTrash").hidden = trashed;
     $("btnRestore").hidden = !trashed;
     $("btnPurge").hidden = !trashed;
@@ -3245,6 +3344,7 @@
     if (document.body.classList.contains("share-open")) { closeShareModal(); return; }
     if (document.body.classList.contains("fsheet-open")) { closeFolderSheet(); return; }
     if (document.body.classList.contains("sheet-open")) { closeMemoSheet(); return; }
+    if (popWins.length) { closePopout(popTopWin()); return; }
     if (!drawerIsOpen()) return;
     var tg = e.target;
     if (tg && tg.matches && tg.matches("input,textarea,select")) return;
@@ -3283,6 +3383,7 @@
     $("sheetPin").hidden = trashed;
     $("sheetMove").hidden = trashed;
     $("sheetShare").hidden = trashed;
+    $("sheetPop").hidden = trashed || isTmp(m);
     $("sheetDelete").hidden = trashed;
     $("sheetRestore").hidden = !trashed;
     $("sheetPurge").hidden = !trashed;
@@ -3356,6 +3457,7 @@
   }
   noteListEl.addEventListener("touchstart", function (e) {
     if (drawerLocked() || drawerIsOpen() || e.touches.length !== 1) return;
+    if (e.target.closest && e.target.closest(".pop-btn")) return;   // ⧉ 버튼은 길게 누르기 메뉴를 띄우지 않는다
     var it = e.target.closest ? e.target.closest(".note-item") : null;
     if (!it) return;
     cancelLongPress();
@@ -3715,6 +3817,7 @@
     });
   }
   function endMemoDrag() {
+    hidePopCue();
     clearMemoDropMarks();
     Array.prototype.forEach.call(noteListEl.querySelectorAll(".note-item.dragging"), function (el) { el.classList.remove("dragging"); });
     document.body.classList.remove("memo-dragging");
@@ -3743,6 +3846,417 @@
       return true;
     });
   }
+
+  /* ── 참고 창 (v21) — 메모를 끌어내거나 ⧉ 를 눌러 별도 창으로 띄운다 ──
+     · 왼쪽 목록의 메모를 편집기 쪽으로 끌어 놓거나, 목록·편집기 헤더의 ⧉ 를 누르면 참고 창이 쏙 빠져나온다.
+     · 지금 편집 중인 메모와 폴더는 그대로 두고, 참고 창은 여러 개까지 겹치지 않게 놓는다.
+     · 데스크톱: 떠 있는 창(머리 끌기·모서리 크기 조절) ↔ 오른쪽 고정(편집기와 나란히)
+     · 모바일: 아래에서 올라오는 접이식 시트(손잡이로 높이 조절, 머리를 누르면 접기/펼치기) */
+  var popLayerEl = $("popLayer"), popCueEl = $("popCue");
+  var popSeq = 0, popZ = 10, popWins = [], popResizeT = 0;
+  function popWinByKey(k) {
+    for (var i = 0; i < popWins.length; i++) if (popWins[i].key === k) return popWins[i];
+    return null;
+  }
+  function popWinByEl(el) {
+    var w = el && el.closest ? el.closest(".popwin") : null;
+    return w ? popWinByKey(w.getAttribute("data-pop-key")) : null;
+  }
+  function popTopWin() {
+    var top = null;
+    popWins.forEach(function (w) { if (!top || w.z > top.z) top = w; });
+    return top;
+  }
+  function popFocus(w) {
+    if (!w) return;
+    w.z = ++popZ;
+    try { w.el.style.zIndex = String(w.z); } catch (e) {}
+    popWins.forEach(function (o) { if (o.el) o.el.classList.toggle("focused", o === w); });
+  }
+  function popSig(m) {
+    var fid = effectiveFolder(m);
+    return m.body + "\u0001" + fid + "\u0001" + (fid ? folderPathName(fid, "›") : "") +
+      "\u0001" + (m.meta.deleted_at || "") + "\u0001" + (m.meta.updated_at || "");
+  }
+  /* 목록·사이드바·동기화가 바뀔 때마다 참고 창 내용을 안전하게 맞춘다(창을 닫거나 지우지 않는다) */
+  function syncPopouts() {
+    if (!popWins.length) return;
+    for (var i = 0; i < popWins.length; i++) {
+      var w = popWins[i];
+      var m = memoById(w.memoId);
+      var sig = m ? popSig(m) : "__missing__";
+      if (sig === w._renderedSig) { w._wantSig = sig; continue; }
+      if (sig === w._wantSig) continue;
+      w._wantSig = sig;
+      clearTimeout(w._t);
+      w._t = setTimeout((function (ww) {
+        return function () { if (popWins.indexOf(ww) >= 0 && ww.el && ww.el.parentNode) popRender(ww); };
+      })(w), 150);
+    }
+  }
+  function popRender(w) {
+    clearTimeout(w._t); w._t = 0;
+    var m = memoById(w.memoId);
+    if (!m) {
+      w._renderedSig = "__missing__"; w._wantSig = "__missing__";
+      w.titleEl.textContent = "없는 메모";
+      w.folderEl.textContent = "참고 창";
+      w.titleEl.title = "";
+      w.bodyEl.innerHTML = '<div class="pop-missing">이 메모는 더 이상 없어요.<br>닫아 주세요.</div>';
+      w.editBtn.disabled = true;
+      w.el.setAttribute("aria-label", "참고 창: 없는 메모");
+      return;
+    }
+    w._renderedSig = popSig(m); w._wantSig = w._renderedSig;
+    w.editBtn.disabled = false;
+    var sb = shareSanitizeBox(m.body);
+    var box = sb.box;
+    var gotTitle = splitShareTitle(box);
+    var tp = titlePreview(plainOf(m));
+    var title = gotTitle || tp.title || "(빈 메모)";
+    var trashed = isTrash(m);
+    var fid = effectiveFolder(m);
+    var flabel = trashed ? "휴지통" : (fid ? folderPathName(fid, "›") : "미분류");
+    w.titleEl.textContent = title;
+    w.titleEl.title = title;
+    w.folderEl.textContent = flabel + " · 참고 창";
+    w.folderEl.title = flabel;
+    var html = previewChildren(box, sb.doc, { n: 0 });
+    var oldScroll = w.bodyEl.scrollTop;
+    w.bodyEl.innerHTML = html || ('<div class="pop-empty">' + (gotTitle ? "제목만 있는 메모예요." : "빈 메모예요.") + "</div>");
+    Array.prototype.forEach.call(w.bodyEl.querySelectorAll("input"), function (inp) { inp.disabled = true; inp.tabIndex = -1; });
+    Array.prototype.forEach.call(w.bodyEl.querySelectorAll("[contenteditable]"), function (el) { el.removeAttribute("contenteditable"); });
+    w.bodyEl.scrollTop = oldScroll;
+    w.el.setAttribute("aria-label", "참고 창: " + title);
+  }
+  function updatePopChrome(w) {
+    var docked = w.mode === "dock";
+    if (w.dockBtn) {
+      w.dockBtn.title = docked ? "떠 있게 (자유롭게 옮기기)" : "오른쪽에 고정해서 나란히 보기";
+      w.dockBtn.setAttribute("aria-label", w.dockBtn.title);
+      w.dockBtn.setAttribute("aria-pressed", docked ? "true" : "false");
+      var ic = w.dockBtn.querySelector(".pop-dock-ic"), lb = w.dockBtn.querySelector(".pop-dock-lbl");
+      if (ic) ic.textContent = docked ? "⧉" : "⇥";
+      if (lb) lb.textContent = docked ? "풀기" : "고정";
+    }
+    if (w.collapseBtn) {
+      w.collapseBtn.textContent = w.collapsed ? "▴" : "▾";
+      w.collapseBtn.title = w.collapsed ? "펼치기" : "접기";
+      w.collapseBtn.setAttribute("aria-label", w.collapsed ? "펼치기" : "접기");
+    }
+    if (w.el) w.el.classList.toggle("collapsed", !!w.collapsed && w.mode === "sheet");
+  }
+  function syncPopDockSpace() {
+    var dw = 0;
+    popWins.forEach(function (o) { if (o.mode === "dock") dw = Math.max(dw, o.w || 0); });
+    if (dw && !isMobile()) {
+      appEl.style.setProperty("--pop-dock-w", dw + "px");
+      document.body.classList.add("has-dock");
+    } else {
+      appEl.style.removeProperty("--pop-dock-w");
+      document.body.classList.remove("has-dock");
+    }
+  }
+  function popEditorLeft() {
+    try { var r = listPaneEl.getBoundingClientRect(); if (r.width > 0 && r.right > 0) return r.right + 8; } catch (e) {}
+    return 8;
+  }
+  /* 기본 창 크기 — 목록을 가리지 않고 편집기 영역 안에 두 창이 나란히 들어가는 너비 */
+  function popDefaultSize() {
+    var vw = window.innerWidth, vh = window.innerHeight;
+    var left = popEditorLeft();
+    var avail = vw - left - 18;
+    if (avail < 260) { avail = vw - 26; left = 8; }
+    var w = Math.round(Math.min(400, Math.max(240, Math.floor((avail - 12) / 2))));
+    return { w: w, h: Math.round(Math.min(560, Math.max(320, vh * 0.68))) };
+  }
+  function popRectsOverlap(a, b) {
+    return a.x < b.x + b.w + 8 && a.x + a.w + 8 > b.x && a.y < b.y + b.h + 8 && a.y + a.h + 8 > b.y;
+  }
+  /* 새 창이 기존에 떠 있는 창과 겹치지 않는 자리를 찾는다(편집기 영역의 오른쪽 위에서 왼쪽·아래로) */
+  function popFreeSpot(w, h) {
+    var vw = window.innerWidth, vh = window.innerHeight;
+    var top = 62, right = 18, bottom = 14, left = popEditorLeft();
+    if (left > vw - 260) left = 8;
+    var used = [];
+    popWins.forEach(function (o) { if (o.mode === "float" && !o.collapsed) used.push({ x: o.x, y: o.y, w: o.w, h: o.h }); });
+    if (!used.length) return { x: Math.max(8, vw - right - w), y: top };
+    var xs = [];
+    for (var x = vw - right - w; x >= left; x -= (w + 12)) xs.push(x);
+    if (!xs.length) xs.push(Math.max(8, Math.min(left, vw - right - w)));
+    var maxY = Math.max(top, vh - bottom - h);
+    for (var y = top; y <= maxY; y += 36) {
+      for (var i = 0; i < xs.length; i++) {
+        var cand = { x: xs[i], y: y, w: w, h: h }, hit = false;
+        for (var j = 0; j < used.length; j++) if (popRectsOverlap(cand, used[j])) { hit = true; break; }
+        if (!hit) return { x: cand.x, y: cand.y };
+      }
+    }
+    var last = popWins[popWins.length - 1];
+    return {
+      x: Math.max(left, Math.min((last.x || vw - w - right) - 26, vw - w - right)),
+      y: Math.min(maxY, Math.max(top, (last.y || top) + 26))
+    };
+  }
+  function applyPopLayout(w) {
+    var el = w.el, vw = window.innerWidth, vh = window.innerHeight;
+    el.classList.toggle("docked", w.mode === "dock");
+    el.classList.toggle("sheet", w.mode === "sheet");
+    el.classList.toggle("float", w.mode === "float");
+    if (w.mode === "dock") {
+      var dw = Math.min(Math.max(w.w || 380, 300), Math.max(300, Math.round(vw * 0.42)));
+      w.w = dw;
+      el.style.left = ""; el.style.top = ""; el.style.bottom = ""; el.style.right = ""; el.style.height = "";
+      el.style.width = dw + "px";
+    } else if (w.mode === "sheet") {
+      el.style.left = ""; el.style.top = ""; el.style.right = ""; el.style.bottom = ""; el.style.width = "";
+      if (!w.sheetH) w.sheetH = Math.round(vh * 0.46);
+      w.sheetH = Math.min(Math.max(w.sheetH, 150), Math.round(vh * 0.86));
+      el.style.height = w.collapsed ? "" : (w.sheetH + "px");
+    } else {
+      if (!w.w) w.w = 380;
+      if (!w.h) w.h = 540;
+      w.w = Math.min(Math.max(w.w, 240), Math.max(240, vw - 16));
+      w.h = Math.min(Math.max(w.h, 200), Math.max(200, vh - 16));
+      if (w.x == null) w.x = Math.max(8, vw - w.w - 20);
+      if (w.y == null) w.y = 62;
+      w.x = Math.min(Math.max(w.x, 96 - w.w), vw - 96);
+      w.y = Math.min(Math.max(w.y, 0), vh - 46);
+      el.style.width = w.w + "px"; el.style.height = w.h + "px";
+      el.style.left = w.x + "px"; el.style.top = w.y + "px";
+    }
+    syncPopDockSpace();
+    updatePopChrome(w);
+  }
+  function createPopWin(m) {
+    var mobile = isMobile();
+    var key = "pw" + (++popSeq);
+    var el = document.createElement("div");
+    el.className = "popwin" + (mobile ? " sheet" : " float");
+    el.setAttribute("data-pop-key", key);
+    el.setAttribute("role", "dialog");
+    el.innerHTML =
+      '<div class="pop-grip" data-pop-grip aria-hidden="true"><span></span></div>' +
+      '<div class="pop-head" data-pop-drag>' +
+        '<span class="pop-badge" aria-hidden="true">⧉</span>' +
+        '<div class="pop-titles"><div class="pop-folder"></div><div class="pop-title"></div></div>' +
+        '<button class="pop-act primary" type="button" data-pop-edit title="편집기에서 이 메모를 열어요">편집으로 열기</button>' +
+        '<button class="pop-act dock" type="button" data-pop-dock title="오른쪽에 고정"><span class="pop-dock-ic" aria-hidden="true">⇥</span><span class="pop-dock-lbl">고정</span></button>' +
+        '<button class="pop-act collapse" type="button" data-pop-collapse title="접기" aria-label="접기">▾</button>' +
+        '<button class="pop-act pop-close" type="button" data-pop-close title="닫기" aria-label="참고 창 닫기">✕</button>' +
+      '</div>' +
+      '<div class="pop-body preview" data-pop-body></div>' +
+      '<div class="pop-resize" data-pop-resize aria-hidden="true"></div>';
+    popLayerEl.appendChild(el);
+    var w = {
+      key: key, memoId: m.id, mode: mobile ? "sheet" : "float", el: el,
+      titleEl: el.querySelector(".pop-title"), folderEl: el.querySelector(".pop-folder"),
+      bodyEl: el.querySelector("[data-pop-body]"), editBtn: el.querySelector("[data-pop-edit]"),
+      dockBtn: el.querySelector("[data-pop-dock]"), collapseBtn: el.querySelector("[data-pop-collapse]"),
+      x: null, y: null, w: 0, h: 0, z: 0, collapsed: false, sheetH: 0,
+      _t: 0, _flashT: 0, _renderedSig: "", _wantSig: ""
+    };
+    if (!mobile) {
+      var sz = popDefaultSize();
+      var spot = popFreeSpot(sz.w, sz.h);
+      w.x = spot.x; w.y = spot.y; w.w = sz.w; w.h = sz.h;
+    } else {
+      w.sheetH = Math.min(Math.max(Math.round(window.innerHeight * 0.46), 240), Math.round(window.innerHeight * 0.72));
+    }
+    applyPopLayout(w);
+    popFocus(w);
+    popRender(w);
+    return w;
+  }
+  function openPopout(id) {
+    var m = memoById(id);
+    if (!m) return null;
+    if (isTmp(m)) { toast("메모가 저장된 뒤에 참고 창으로 뺄 수 있어요"); return null; }
+    for (var i = 0; i < popWins.length; i++) {
+      if (popWins[i].memoId === m.id) { flashPop(popWins[i]); return popWins[i]; }
+    }
+    var w = createPopWin(m);
+    popWins.push(w);
+    popFocus(w);
+    syncPopDockSpace();
+    var t = titlePreview(plainOf(m)).title || "메모";
+    toast("‘" + (t.length > 20 ? t.slice(0, 20) + "…" : t) + "’ 참고 창으로 뺐어요 ⧉");
+    return w;
+  }
+  function flashPop(w) {
+    popFocus(w);
+    w.el.classList.remove("flash");
+    void w.el.offsetWidth;
+    w.el.classList.add("flash");
+    clearTimeout(w._flashT);
+    w._flashT = setTimeout(function () { if (w.el) w.el.classList.remove("flash"); }, 650);
+    toast("이미 참고 창으로 열려 있어요");
+  }
+  function closePopout(w) {
+    if (!w) return;
+    clearTimeout(w._t); clearTimeout(w._flashT);
+    try { if (w.el && w.el.parentNode) w.el.parentNode.removeChild(w.el); } catch (e) {}
+    popWins = popWins.filter(function (o) { return o !== w; });
+    syncPopDockSpace();
+  }
+  function openInEditorFromPop(w) {
+    var m = memoById(w.memoId);
+    if (!m) { toast("메모를 찾을 수 없어요", "warn"); return; }
+    if (isTrash(m)) { toast("휴지통 메모는 편집기로 열 수 없어요", "warn"); return; }
+    closePopout(w);
+    selectMemo(m.id, true);
+    if (!isMobile()) setTimeout(function () { try { editor.focus(); } catch (e) {} }, 50);
+  }
+  function togglePopDock(w) {
+    if (!w || isMobile()) return;
+    if (w.mode === "dock") {
+      w.mode = "float";
+      var fr = w.floatRect || { x: null, y: 62, w: 380, h: Math.min(540, window.innerHeight - 90) };
+      w.w = fr.w; w.h = fr.h;
+      if (fr.x == null) { var spot = popFreeSpot(fr.w, fr.h); w.x = spot.x; w.y = spot.y; }
+      else { w.x = fr.x; w.y = fr.y; }
+      applyPopLayout(w);
+      toast("참고 창을 떠 있게 바꿨어요");
+    } else if (w.mode === "float") {
+      w.floatRect = { x: w.x, y: w.y, w: w.w, h: w.h };
+      popWins.forEach(function (o) {
+        if (o !== w && o.mode === "dock") {
+          o.mode = "float";
+          var ofr = o.floatRect || { x: 0, y: 62, w: 380, h: Math.min(520, window.innerHeight - 90) };
+          o.w = ofr.w; o.h = ofr.h;
+          if (ofr.x == null) { var s2 = popFreeSpot(ofr.w, ofr.h); o.x = s2.x; o.y = s2.y; } else { o.x = ofr.x; o.y = ofr.y; }
+          applyPopLayout(o);
+        }
+      });
+      w.mode = "dock";
+      applyPopLayout(w);
+      popFocus(w);
+      toast("오른쪽에 고정했어요 · 편집기와 나란히 봐요");
+    }
+  }
+  function setPopCollapsed(w, on) {
+    if (!w || w.mode !== "sheet") return;
+    w.collapsed = !!on;
+    if (w.collapsed) {
+      w.el.classList.add("collapsed");
+      w.el.style.height = "";
+    } else {
+      w.el.classList.remove("collapsed");
+      if (!w.sheetH) w.sheetH = Math.round(window.innerHeight * 0.46);
+      w.sheetH = Math.min(Math.max(w.sheetH, 150), Math.round(window.innerHeight * 0.86));
+      w.el.style.height = w.sheetH + "px";
+    }
+    updatePopChrome(w);
+  }
+  /* 참고 창 끌기(머리) · 크기 조절(모서리) · 모바일 시트 높이 조절(손잡이) */
+  function popStartDrag(w, e, kind) {
+    if (!w || (e.button !== undefined && e.button !== 0)) return;
+    var el = w.el, handle = e.currentTarget;
+    e.preventDefault();
+    var startX = e.clientX, startY = e.clientY;
+    var rect = el.getBoundingClientRect();
+    var sx = rect.left, sy = rect.top, sw = rect.width, sh = rect.height;
+    var baseH = w.sheetH || sh;
+    el.classList.add(kind === "resize" ? "resizing" : "dragging");
+    try { handle.setPointerCapture(e.pointerId); } catch (err) {}
+    function move(ev) {
+      var dx = ev.clientX - startX, dy = ev.clientY - startY;
+      if (kind === "move") {
+        if (w.mode !== "float") return;
+        var vw = window.innerWidth, vh = window.innerHeight;
+        w.x = Math.min(Math.max(sx + dx, 96 - sw), vw - 96);
+        w.y = Math.min(Math.max(sy + dy, 0), vh - 46);
+        el.style.left = w.x + "px"; el.style.top = w.y + "px";
+      } else if (kind === "resize") {
+        if (w.mode !== "float") return;
+        var vw2 = window.innerWidth, vh2 = window.innerHeight;
+        w.w = Math.min(Math.max(sw + dx, 240), vw2 - 16);
+        w.h = Math.min(Math.max(sh + dy, 200), vh2 - 16);
+        el.style.width = w.w + "px"; el.style.height = w.h + "px";
+      } else if (kind === "sheet") {
+        if (w.mode !== "sheet") return;
+        var vh3 = window.innerHeight;
+        w.sheetH = Math.min(Math.max(baseH - dy, 70), Math.round(vh3 * 0.86));
+        if (!w.collapsed) el.style.height = w.sheetH + "px";
+        el.classList.toggle("will-collapse", w.sheetH < 96);
+      }
+    }
+    function up() {
+      el.classList.remove("dragging", "resizing", "will-collapse");
+      try { handle.releasePointerCapture(e.pointerId); } catch (err) {}
+      document.removeEventListener("pointermove", move);
+      document.removeEventListener("pointerup", up);
+      document.removeEventListener("pointercancel", up);
+      if (kind === "sheet") {
+        if (w.sheetH < 96) { w.sheetH = Math.round(window.innerHeight * 0.46); setPopCollapsed(w, true); }
+        else if (!w.collapsed) el.style.height = w.sheetH + "px";
+      }
+    }
+    document.addEventListener("pointermove", move);
+    document.addEventListener("pointerup", up);
+    document.addEventListener("pointercancel", up);
+  }
+  /* 끌어놓기 안내 */
+  function showPopCue() {
+    if (isMobile() || !popCueEl) return;
+    var r = listPaneEl.getBoundingClientRect();
+    popCueEl.style.left = Math.max(0, Math.round(r.right) + 6) + "px";
+    popCueEl.style.top = "8px";
+    popCueEl.style.right = "8px";
+    popCueEl.style.bottom = "8px";
+    popCueEl.hidden = false;
+  }
+  function hidePopCue() { if (popCueEl && !popCueEl.hidden) popCueEl.hidden = true; }
+  /* 창 크기·모드 전환(데스크톱 ↔ 모바일)에 맞춰 다시 배치 */
+  function relayoutPopouts() {
+    var mobile = isMobile();
+    popWins.forEach(function (w) {
+      if (mobile && w.mode !== "sheet") {
+        w.savedFloat = { x: w.x, y: w.y, w: w.w, h: w.h };
+        w.mode = "sheet";
+        w.collapsed = false;
+        w.sheetH = w.sheetH || Math.round(window.innerHeight * 0.46);
+      } else if (!mobile && w.mode === "sheet") {
+        w.mode = "float";
+        var s = w.savedFloat || null;
+        if (s && s.w) { w.x = s.x; w.y = s.y; w.w = s.w; w.h = s.h; }
+        else { var sz = popDefaultSize(); var spot = popFreeSpot(sz.w, sz.h); w.w = sz.w; w.h = sz.h; w.x = spot.x; w.y = spot.y; }
+      }
+      applyPopLayout(w);
+    });
+    syncPopDockSpace();
+  }
+  popLayerEl.addEventListener("pointerdown", function (e) {
+    var winEl = e.target.closest ? e.target.closest(".popwin") : null;
+    if (!winEl) return;
+    var w = popWinByKey(winEl.getAttribute("data-pop-key"));
+    if (!w) return;
+    popFocus(w);
+    if (e.button !== undefined && e.button !== 0) return;
+    if (e.target.closest("[data-pop-resize]")) { if (w.mode === "float") popStartDrag(w, e, "resize"); return; }
+    if (e.target.closest("[data-pop-grip]")) { if (w.mode === "sheet") popStartDrag(w, e, "sheet"); return; }
+    var head = e.target.closest(".pop-head");
+    if (!head || e.target.closest("button")) return;
+    if (w.mode === "float") popStartDrag(w, e, "move");
+  });
+  popLayerEl.addEventListener("click", function (e) {
+    var winEl = e.target.closest ? e.target.closest(".popwin") : null;
+    if (!winEl) return;
+    var w = popWinByKey(winEl.getAttribute("data-pop-key"));
+    if (!w) return;
+    if (e.target.closest("[data-pop-close]")) { closePopout(w); return; }
+    if (e.target.closest("[data-pop-edit]")) { openInEditorFromPop(w); return; }
+    if (e.target.closest("[data-pop-dock]")) { togglePopDock(w); return; }
+    if (e.target.closest("[data-pop-collapse]")) { setPopCollapsed(w, !w.collapsed); return; }
+    var head = e.target.closest(".pop-head");
+    if (head && !e.target.closest("button") && w.mode === "sheet") setPopCollapsed(w, !w.collapsed);
+  });
+  window.addEventListener("resize", function () {
+    if (!popWins.length) return;
+    clearTimeout(popResizeT);
+    popResizeT = setTimeout(relayoutPopouts, 120);
+  });
+
   function renameFolder(id, name) {
     return queueFolder(async function () {
       name = String(name || "").trim().replace(/\s+/g, " ").slice(0, 30);
@@ -4448,26 +4962,30 @@
   // 목록
   noteListEl.addEventListener("click", function (e) {
     if (Date.now() < lpSuppressClickUntil) return;   // 길게 누르기 직후의 클릭은 무시
+    var pb = e.target.closest ? e.target.closest("[data-popout]") : null;
+    if (pb) { e.preventDefault(); e.stopPropagation(); openPopout(pb.getAttribute("data-popout")); return; }
     var it = e.target.closest(".note-item");
     if (it) selectMemo(it.getAttribute("data-id"));
   });
   noteListEl.addEventListener("keydown", function (e) {
     if (e.key !== "Enter" && e.key !== " ") return;
+    if (e.target.closest && e.target.closest(".pop-btn")) return;   // ⧉ 버튼은 자기 클릭을 따로 받는다
     var it = e.target.closest(".note-item");
     if (!it) return;
     e.preventDefault();
     selectMemo(it.getAttribute("data-id"));
   });
-  // 메모 드래그 앤 드롭(PC 마우스) — 같은 고정 그룹 안에서 순서 바꾸기
+  // 메모 드래그 앤 드롭(PC 마우스) — 목록 안에서 놓으면 순서 바꾸기, 편집기 쪽으로 끌어 놓으면 참고 창으로 빼기
   noteListEl.addEventListener("dragstart", function (e) {
+    if (e.target && e.target.closest && e.target.closest(".pop-btn")) { e.preventDefault(); return; }
     var row = e.target && e.target.closest ? e.target.closest(".note-item") : null;
-    if (!row || !memoDragAllowed()) { e.preventDefault(); return; }
+    if (!row || isMobile()) { e.preventDefault(); return; }
     var mid = row.getAttribute("data-id") || "";
     var mm = memoById(mid);
     if (!mid || !mm || isTrash(mm)) { e.preventDefault(); return; }
     dragMemoId = mid;
     try {
-      e.dataTransfer.effectAllowed = "move";
+      e.dataTransfer.effectAllowed = "copyMove";
       e.dataTransfer.setData("application/x-memo-id", mid);
       e.dataTransfer.setData("text/plain", mid);
     } catch (err) {}
@@ -4517,6 +5035,31 @@
     reorderMemo(dragId, targetId, zone);
   });
   noteListEl.addEventListener("dragend", function () { endMemoDrag(); });
+  // 목록 밖(편집기 쪽)으로 끌어 놓으면 참고 창으로 쏙 빼낸다 — 지금 편집 중인 메모는 그대로
+  document.addEventListener("dragover", function (e) {
+    if (!dragMemoId) return;
+    var t = e.target;
+    if (!t || !t.closest) return;
+    if (t.closest("#noteList") || t.closest("#listPane") || t.closest("#sidebar") || t.closest("#actionSheet") || t.closest("#folderSheet")) { hidePopCue(); return; }
+    var dm = memoById(dragMemoId);
+    if (!dm || isTmp(dm) || isTrash(dm)) return;
+    e.preventDefault();
+    try { e.dataTransfer.dropEffect = "copy"; } catch (err) {}
+    showPopCue();
+  });
+  document.addEventListener("dragleave", function (e) {
+    if (!dragMemoId) return;
+    if (!e.relatedTarget) hidePopCue();
+  });
+  document.addEventListener("drop", function (e) {
+    if (!dragMemoId) return;
+    var t = e.target;
+    if (t && t.closest && (t.closest("#noteList") || t.closest("#listPane") || t.closest("#sidebar"))) { hidePopCue(); return; }
+    var dragId = dragMemoId;
+    endMemoDrag();
+    e.preventDefault();
+    openPopout(dragId);
+  });
   searchInput.addEventListener("input", function () { state.q = this.value; renderList(); });
   searchInput.addEventListener("keydown", function (e) { if (e.key === "Escape") { this.value = ""; state.q = ""; renderList(); } });
   searchClear.addEventListener("click", function () {
@@ -4550,6 +5093,8 @@
   $("btnCopy").addEventListener("click", copyCurrent);
   $("btnShare").addEventListener("click", function () { openShareModal(state.selectedId); });
   $("sheetShare").addEventListener("click", function () { var sid = sheetMemoId; openShareModal(sid); });
+  $("sheetPop").addEventListener("click", function () { var sid = sheetMemoId; closeMemoSheet(); if (sid) openPopout(sid); });
+  $("btnPopout").addEventListener("click", function () { var m = currentMemo(); if (m) openPopout(m.id); });
   $("shareClose").addEventListener("click", closeShareModal);
   $("shareBg").addEventListener("click", closeShareModal);
   $("shareLinkBtn").addEventListener("click", doShareLink);
@@ -5951,7 +6496,7 @@
 <script>
 (function () {
   "use strict";
-  /* 서비스워커 등록 — /ask/memo/ 스코프 오프라인 셸 (v20) */
+  /* 서비스워커 등록 — /ask/memo/ 스코프 오프라인 셸 (v21) */
   if ("serviceWorker" in navigator) {
     window.addEventListener("load", function () {
       try {
@@ -5963,7 +6508,7 @@
         }).catch(function () {});
       } catch (e) {}
     });
-    // 새 버전(v20) 서비스워커가 활성화되면 구버전 화면을 붙들고 있지 않도록 새로고침 안내를 띄운다
+    // 새 버전(v21) 서비스워커가 활성화되면 구버전 화면을 붙들고 있지 않도록 새로고침 안내를 띄운다
     var hadSwController = !!navigator.serviceWorker.controller;
     navigator.serviceWorker.addEventListener("controllerchange", function () {
       if (!hadSwController) { hadSwController = true; return; }   // 첫 설치(claim)는 안내 없음
